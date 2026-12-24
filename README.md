@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 2026-12-24：仓库建立，设计稿 v2.1 定稿；代码尚未开工。
+- 2026-12-24：仓库建立，设计稿 v2.1 定稿；阶段 0 骨架已落地（Flutter 工程 + 三个协议/客户端/资产包 + 金样测试，`flutter build apk --debug` 已出包，环境见 [docs/environment.md](docs/environment.md)）。
 - 第一步：M0.5 性能基准原型（Flutter + 原生渲染 / 基准线），过关后进 M0 协议内核与 M1 阅读器。
 - 电脑端协议提供者仍是 `st-remote` 仓库里的 `st-remote-poc` 插件；基线 SillyTavern 1.19.0 + 插件 0.1.22。
 

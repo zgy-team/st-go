@@ -1,0 +1,17 @@
+name: st_client
+description: 纯 Dart 客户端：认证、Cookie/CSRF、REST 与插件 API。
+publish_to: none
+version: 1.0.0
+# repository: https://github.com/my_org/my_repo
+
+environment:
+  sdk: ^3.14.4
+
+# Add regular dependencies here.
+dependencies:
+  st_protocol:
+    path: ../st_protocol
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

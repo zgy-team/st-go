@@ -1,0 +1,248 @@
+{
+  "refCases": [
+    {
+      "name": "normal",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false
+        },
+        {
+          "send_date": "2026-12-24 10:00:01",
+          "mes": "yo",
+          "name": "A",
+          "swipe_id": 0,
+          "is_user": true
+        }
+      ],
+      "index": 0,
+      "ref": {
+        "index": 0,
+        "sendDate": "2026-12-24 10:00:00",
+        "swipeId": 1,
+        "isUser": false,
+        "contentVersion": "11978548d74457"
+      }
+    },
+    {
+      "name": "missingDate",
+      "rows": [
+        {
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "emptyDate",
+      "rows": [
+        {
+          "send_date": "   ",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "longDate",
+      "rows": [
+        {
+          "send_date": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "duplicateDate",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false
+        },
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "second",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "system",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false,
+          "is_system": true
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "badMes",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": 123,
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "negSwipe",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": -1,
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "bigSwipe",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 10001,
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": null
+    },
+    {
+      "name": "defaultSwipe",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "hi",
+          "name": "A",
+          "is_user": false
+        }
+      ],
+      "index": 0,
+      "ref": {
+        "index": 0,
+        "sendDate": "2026-12-24 10:00:00",
+        "swipeId": 0,
+        "isUser": false,
+        "contentVersion": "11978548d74457"
+      }
+    },
+    {
+      "name": "narrator",
+      "rows": [
+        {
+          "send_date": "2026-12-24 10:00:00",
+          "mes": "hi",
+          "name": "A",
+          "swipe_id": 1,
+          "is_user": false,
+          "extra": {
+            "type": "narrator"
+          }
+        }
+      ],
+      "index": 0,
+      "ref": {
+        "index": 0,
+        "sendDate": "2026-12-24 10:00:00",
+        "swipeId": 1,
+        "isUser": false,
+        "contentVersion": "04250c73fb6468"
+      }
+    }
+  ],
+  "matches": [
+    {
+      "name": "exact",
+      "action": "edit",
+      "ref": {
+        "index": 0,
+        "sendDate": "2026-12-24 10:00:00",
+        "swipeId": 1,
+        "isUser": false,
+        "contentVersion": "11978548d74457"
+      },
+      "expected": true
+    },
+    {
+      "name": "tampered",
+      "action": "edit",
+      "ref": {
+        "index": 0,
+        "sendDate": "2026-12-24 10:00:00",
+        "swipeId": 1,
+        "isUser": false,
+        "contentVersion": "00000000000000"
+      },
+      "expected": false
+    },
+    {
+      "name": "rollNotLast",
+      "action": "roll",
+      "ref": {
+        "index": 0,
+        "sendDate": "2026-12-24 10:00:00",
+        "swipeId": 1,
+        "isUser": false,
+        "contentVersion": "11978548d74457"
+      },
+      "expected": false
+    },
+    {
+      "name": "deleteUser",
+      "action": "delete",
+      "ref": {
+        "index": 1,
+        "sendDate": "2026-12-24 10:00:01",
+        "swipeId": 0,
+        "isUser": true,
+        "contentVersion": "187e6dc0c1b4aa"
+      },
+      "expected": false
+    },
+    {
+      "name": "nullRef",
+      "action": "edit",
+      "ref": null,
+      "expected": false
+    }
+  ]
+}

@@ -4,8 +4,8 @@
 
 ## 当前阶段
 
-- 2026-12-24：仓库建立；设计稿 v2.1 已定，代码未开工。
-- 下一步：M0.5 性能基准原型（Flutter 工程 + 2000 楼假聊天 + 渲染路线对比）；不达标就按设计稿退路切 Kotlin/Compose。
+- 2026-12-24：仓库建立；设计稿 v2.1 已定。阶段 0 骨架完成：`app/` Flutter 工程（四栏壳）、`packages/st_protocol` 与 24/11/5 组插件金样测试、`tooling/bench/gen-fixture.mjs` 生成 2000 楼假聊天，`flutter build apk --debug` 实测出包（环境记录在 `docs/environment.md`，NDK 为手动装的 r28c）。
+- 下一步：M0.5 性能基准原型（2000 楼假聊天 + Flutter 及原生渲染路线对比）；不达标就按设计稿退路切 Kotlin/Compose。
 
 ## 结构
 
@@ -25,4 +25,7 @@
 
 ## 常用命令
 
-- Flutter 工程尚未创建（机器上还没有 Flutter SDK）；M0 时补构建、测试、基准命令。
+- 先 `. ~/.local/st-go-env.sh`（SDK/JDK/镜像变量都在里面）。
+- `cd app && flutter analyze && flutter test`；`flutter build apk --debug`（约 8 分钟，产出 `app/build/app/outputs/flutter-apk/app-debug.apk`）。
+- `cd packages/st_protocol && dart test`；金样由 `node tooling/export-goldens.mjs` 从插件导出。
+- 环境与镜像、NDK 手动安装记录：`docs/environment.md`。

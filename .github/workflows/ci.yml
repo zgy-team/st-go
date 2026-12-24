@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - name: pub get (packages)
+        run: |
+          (cd packages/st_protocol && dart pub get)
+          (cd packages/st_client && dart pub get)
+          (cd packages/st_render_assets && dart pub get)
+          (cd app && flutter pub get)
+      - name: format check
+        run: dart format --output=none --set-exit-if-changed packages app/lib app/test
+      - name: test packages
+        run: |
+          (cd packages/st_protocol && dart test)
+          (cd packages/st_client && dart test)
+      - name: analyze app
+        run: (cd app && flutter analyze)
+      - name: test app
+        run: (cd app && flutter test)

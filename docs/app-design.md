@@ -1,0 +1,406 @@
+# 独立客户端设计 v2.1（st-go）
+
+> 状态：设计稿（未开工）；v2 取代 2026-12-24 初版（Kotlin/Compose）；v2.1 补性能预算与渲染选型（2026-12-24）。
+> 参照：dsh-go（https://github.com/ccch1mneyyy/dsh-go，AGPL-3.0，2026-12 时为 2.3.3）——学产品完成度与工程分层，不复制代码。
+> 基线：SillyTavern 1.19.0 + st-remote-poc 0.1.22（桌面端契约不改）。
+> 迁移：2026-12-24 从 st-remote 仓库独立出来；电脑端协议由 st-remote-poc 插件继续提供。
+> 目标：独立 Flutter App，Android 首发；手机上不打开酒馆页面也能读聊天、遥控电脑酒馆。**完整版 = 原生主力页 + 酒馆 Web 兜底。**
+
+## 0. 一页结论
+
+- 形态：Flutter 共享 UI + Android Kotlin 宿主（平台通道 `st/*`），Riverpod 手写 Notifier；后续可扩展 iOS/桌面端，不再锁死单一平台。
+- 手机侧职责不变：读聊天（`/api/chats/get`）、看状态（`observe`）、下单（`enqueue`）、查回执（`recovery-status`）。
+- 性能是第一约束：§8 给出发布硬预算；消息列表原生渲染、不套 WebView；正则/投影/解析/入库全部在后台 isolate；M0.5 先测基准，不达标就切 Kotlin 退路。
+- 手机不加载酒馆前端框架：阅读区用原生列表 + 内置渲染引擎（QuickJS 与开源组件，见 §8）；登录、会话、同步、状态机全在 App 内。
+- 完整度策略（学 dsh-go 的 feature catalog）：高频功能做成原生页；世界书/预设/扩展设置等复杂配置用内嵌酒馆 Web 兜底；模型连接这类只放 Web。
+- 电脑端现状仍要开着酒馆页面并点「电脑接单」。M4 再补 `st-host`（无头浏览器 worker）去掉人工开页面的需求；本机跑酒馆只在 P3 做可行性研究，不承诺。
+- 规模实话：dsh-go 是 2384 个 lib 文件、3092 个测试文件的体量；本项目完整版目标 5–8 周（单人），核心闭环 2 周，先对齐它的架构与测试标准，分阶段交付。
+
+## 1. 参考 dsh-go 的取舍
+
+| dsh-go 的做法 | st-remote 的对应 |
+|---|---|
+| Flutter 共享 UI + Kotlin/Swift/ArkTS 原生宿主 | 采用：Flutter + Android Kotlin 首发，iOS 预留 |
+| 纯 Dart 包 `dsh_client` / `dsh_remote` / `dsh_tavern` | 采用：`packages/st_protocol`、`packages/st_client`、渲染资源包 |
+| 三模式外壳（工作 / 伙伴 / 酒馆） | 改造为四栏：对话 / 角色 / 电脑 / 我的 |
+| 本机 runtime（PRoot + NodeMobile） | v1 不做；P3 仅研究「本机酒馆」 |
+| 多宿主 + SSH 隧道 + Relay | 多服务器 + 可选 SSH 隧道（P2）；自有服务端时再考虑 relay |
+| 插件市场 / 原生插件 / 交互卡片 | 不做市场；显示正则、Reader 标签作为数据驱动能力 |
+| 原生聊天流式 / steer / 排队 | 酒馆插件不支持中途 steer；流式留到 st-host 之后（插件 v0.2） |
+| Companion Room / Live2D / 桌宠 | P3 可选：角色立绘页、主题包、桌宠；不进 v1 主线 |
+| 语音通话 / ASR / TTS | P2：系统 TTS 朗读；P3：语音输入（sherpa_onnx） |
+| 六语言 + 应用内更新 | ARB 先 zh/en 可扩展；GitHub Release + SHA-256 应用内更新 |
+| 每个官方 Web 功能都标注 native/内嵌web | 采用为功能地图（§3） |
+| 测试体量（单元、金样、集成） | 协议层金样 + 契约测试 + Widget 金样 + 集成测试（§14） |
+
+许可提醒：dsh-go 与 SillyTavern 都是 AGPL-3.0，我们只借鉴思路和交互，不搬代码；凡要抄的一段先过许可审查。
+
+## 2. 产品目标与原则
+
+1. **酒馆是唯一事实源**：手机不攒本地聊天状态；所有突变都以插件收据 + 重新拉快照为准。
+2. **幂等优先**：`requestId` 先落盘再发；超时只查 `recovery-status`，不自动重发；`unknown` 必须用户去电脑核对后手动重试。
+3. **能力按协议门降级**：`serverVersion`、`tagProtocol`、`recoveryProtocol`、`canSwitch` 任何一项不匹配，只禁用对应入口并提示，不猜语义。
+4. **完整但不臃肿**：高频做原生；低频复杂配置用内嵌酒馆 Web；不重写一个酒馆。
+5. **失败可解释**：每个错误码都有中文文案和下一步动作；离线和电脑阻塞状态一眼可见。
+6. **离线可读、在线可控**：最近聊天有本地快照；无网时可以翻看，不能发送。
+7. **数据最小化**：不接统计 SDK；正文、cookie、密码不进日志和诊断导出。
+
+## 3. 功能地图（v1.0 目标）
+
+| 用户面 | App 呈现 | 优先级 | 说明 |
+|---|---|---|---|
+| 多服务器、登录、会话续期 | 原生 | P0 | HTTPS 默认；自签证书按指纹信任；会话失效回登录 |
+| 角色列表 / 详情 / 开场白 | 原生 | P0 | 搜索、收藏、最近使用、标签（本地） |
+| 聊天列表 / 新建 / 重命名 / 删除 | 原生 | P0 | 删除需二次确认；草稿按聊天隔离 |
+| 聊天阅读（Markdown、正则、Reader 标签、代码块） | 原生列表 + 内置渲染页 | P0 | 与现有手机面板观感一致；长聊天虚拟滚动 |
+| 楼层管理（编辑/删除/重 roll/复制） | 原生 | P0 | 走插件 `edit/delete/roll`，楼层引用校验 |
+| swipe 切换 | 原生只读切换 | P1 | 不改酒馆当前 swipe，写回能力留服务端 v0.2 |
+| 带图楼层、图片查看/保存/重试 | 原生 | P0 | 只认同源合法路径；区分「电脑未写入」与「加载失败」 |
+| 遥控发送 / 草稿 / 恢复 / 切换电脑聊天 | 原生 | P0 | 状态卡展示阻塞原因；前台服务保活 |
+| 柏宝绘手动 tag | 原生 | P1 | 依赖 `tagProtocol`；永不自动重试 |
+| 后台通知 / 点击深链 | 原生 | P1 | 回复到达、错误、阻塞；Android 14 前台服务类型 |
+| 搜索聊天内消息 | 原生 | P1 | 本地快照搜索；高亮并跳楼 |
+| 导出 / 分享（TXT/MD/JSON、分享卡片） | 原生 | P1 | 导出前脱敏确认；分享卡片 P2 |
+| 外观（主题、字号、行高、背景、图标） | 原生 | P1 | Material 3 动态色 + 主题包；深色模式必选 |
+| 语音朗读 / 语音输入 | 原生 | P2/P3 | 系统 TTS 先上；ASR 后置 |
+| 世界书 / 预设 / 正则 / 扩展管理 | 内嵌酒馆 Web | P2 | 复用登录 cookie；非原生重写 |
+| 酒馆全站设置、API key、模型连接 | 内嵌酒馆 Web 或电脑 | P2 | App 只读展示关键状态，不承载密钥 |
+| 应用内更新 / 诊断 / 连接日志 | 原生 | P1 | 更新需 SHA-256 校验；诊断导出脱敏 |
+| st-host（电脑免开浏览器） | 电脑端组件 + App 状态展示 | P2 | 见 §11 |
+| 本机酒馆（手机本地跑 ST） | 仅研究 | P3 | 不承诺时间；单独评估 |
+
+## 4. 技术架构
+
+```
+┌──────────────────────────── Flutter App ────────────────────────────┐
+│  app/lib  (widgets/pages/shell/router/theme/l10n)                    │
+│        │ Riverpod controllers (手写 Notifier)                        │
+│  features/{hosts,characters,chats,reader,remote,media,settings,...} │
+│        │                                                             │
+│  repositories ──► packages/st_client ──► packages/st_protocol       │
+│        │                 │                                           │
+│  local_store(sqlite3)    └── HTTPS/Cookie/CSRF/轮询/恢复             │
+│        │                                                             │
+│  platform channel st/*  ◄──► Android Kotlin 宿主                     │
+│    foreground service / notification / updater / TTS / lock          │
+│  渲染 worker isolate（QuickJS 正则/投影 + 原生 Markdown/HTML 组件）  │
+│  内嵌酒馆 Web 仅作配置兜底；消息列表零 WebView                       │
+└──────────────────────────────┬───────────────────────────────────────┘
+                               │ HTTPS（同源 cookie）
+┌──────────────────────────────▼──────────── SillyTavern 1.19.0 ──────┐
+│ 核心接口 + 插件 /api/plugins/st-remote-poc/{observe,enqueue,        │
+│ recovery-status}；电脑页面 worker 执行生成/编辑/柏宝绘              │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+### 4.1 仓库布局
+
+```
+app/
+  lib/
+    main.dart
+    app/                路由、外壳、主题、依赖装配
+    l10n/               ARB：zh / en
+    core/               通用组件、错误、格式化
+    state/              Riverpod providers
+    features/
+      hosts/            服务器档案、登录、连通性
+      characters/       角色列表/详情
+      chats/            聊天列表
+      reader/           阅读区、楼层操作、搜索
+      remote/           遥控状态机、草稿、待定请求
+      media/            图片、语音、导出分享
+      web/              内嵌酒馆 Web 兜底
+      diagnostics/      诊断与日志
+      settings/         外观、阅读、安全、关于/更新
+  android/              宿主工程（Kotlin 插件、签名、Manifest）
+  ios/                  预留
+packages/
+  st_protocol/          纯 Dart：DTO、digest、contentVersion、错误码、状态机、引用校验
+  st_client/            纯 Dart：认证、Cookie/CSRF、REST、插件 API、轮询与恢复
+  st_render_assets/     渲染资源（JS 引擎脚本、清洗规则、HTML 白名单、金样）
+tooling/                版本戳、构建、发布清单脚本
+docs/
+```
+
+依赖规则：`app/features → app/core`，feature 之间不直接 import，跨页走路由；`st_client → st_protocol`；平台能力只经 `st/*` 通道；纯 Dart 包不依赖 Flutter。
+
+### 4.2 技术选型
+
+| 层 | 选型 | 理由 |
+|---|---|---|
+| UI | Flutter（stable）、Material 3、go_router | 跨平台；参考项目已验证 |
+| 状态 | flutter_riverpod，手写 Notifier | 同 dsh-go，少 codegen 变量 |
+| 网络 | dio + 自管 Cookie 存储 + CSRF 拦截器 | Cookie 加密落盘、可控重试 |
+| 本地 | sqlite3（WAL）、shared_preferences、flutter_secure_storage | 快照/草稿/待定请求/偏好/凭据分离 |
+| 渲染 | 后台 isolate（QuickJS 正则 + 原生 Markdown/HTML 组件）；webview_flutter 仅内嵌 Web 兜底 | 性能优先，同时对齐显示语义 |
+| 图片 | 复用网络栈的自定义缓存加载 | 必须带会话 cookie |
+| 后台 | Android 原生前台服务 + 本地通知；MethodChannel/EventChannel | 秒级轮询不交给 WorkManager |
+| 平台 | minSdk 26、target/compile 35；ABI：arm64-v8a 为主，x86_64 仅调试 | 现代设备；模拟器可跑 |
+| 其他 | crypto、connectivity_plus、url_launcher、share_plus、image_picker、file_picker、local_auth、flutter_local_notifications、dynamic_color | 按需，版本锁进 lockfile |
+| 构建 | Flutter 构建 + Gradle；versionName 语义化，versionCode 用构建分钟戳（学 dsh-go 单调递增） | 避免手动 bump 撞号 |
+
+DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n`。
+
+框架结论：选 Flutter。同一套性能纪律（后台 isolate、原生渲染、虚拟化、缓存）下它能达到 §8 预算，同时保留 iOS/桌面扩展路径；不选「全部 WebView」路线（内存与帧率不可控），也不选纯 Kotlin（失去跨平台，而性能收益不足以抵消维护成本）。退路闸门是 M0.5：中端机基准不达标，渲染与 UI 层切 Kotlin/Compose，`st_protocol`/`st_client` 契约不变。
+
+## 5. 页面与导航
+
+```
+底部导航：对话 · 角色 · 电脑 · 我的
+对话：角色/最近聊天 → 聊天阅读页（顶部：角色名/聊天名/电脑状态）
+角色：角色列表 → 角色详情（头像、简介、开场白、聊天列表）
+电脑：连接状态卡（online/workerPresence/workerBlocker）、当前目标、队列、st-host 状态、诊断入口
+我的：服务器档案、外观、阅读偏好、安全、语言、关于/更新、诊断
+```
+
+- 阅读页：原生虚拟滚动列表（见 §8）；底部输入栏只依赖 `ready` 状态；「⋯」出楼层操作；「有新内容」徽标不强制跳到底部。
+- 电脑页：展示 `observe` 原始状态的中文映射；`BUSY`、`GENERATING`、`ATTACHMENT`、`MODEL_OFFLINE`、`EDITING`、`DRAFT`、`INPUT_MISSING` 分别给下一步建议；可一键让电脑切到当前聊天。
+- 内嵌 Web 兜底：同源加载酒馆页面，登录 cookie 同步到 WebView 的 CookieManager；只作为配置入口，不注入脚本，不替代原生主权。离开时清理或保留由设置决定。
+- 深链：通知点击 → 对应服务器/角色/聊天的指定楼层；`st://` 仅用于内部直达。
+
+## 6. 状态机与同步引擎
+
+### 6.1 电脑就绪映射
+
+| observe 结果 | 文案 | 发送按钮 |
+|---|---|---|
+| `online=false`，`workerPresence=absent/expired` | 电脑页面没接单 | 禁用 |
+| `workerPresence=other-chat` | 电脑在另一条聊天 | 禁用 |
+| `workerPresence=delayed` | 电脑页面后台响应较慢 | 禁用，提示等待 |
+| `workerBlocker=GENERATING` | 电脑正在生成 | 禁用 |
+| `ATTACHMENT/DRAFT/EDITING/INPUT_MISSING/MODEL_OFFLINE` | 对应原因 | 禁用 |
+| `ready=true` | 电脑已就绪 | 可发送 |
+
+### 6.2 发送流程
+
+1. 生成 `requestId`（32 位小写 hex），连同目标、文本、`epoch`、`createdAt` 先写 `pending_request`。
+2. 调 `enqueue`；409/429 记录原因，不创建第二条请求。
+3. 按 §8.5 自适应轮询 `observe`（有任务 1s / 等回复 2s / 空闲前台 5s；后台仅待回复期间 2s）；任务进入 `claimed/replied/done` 或 `chatVersion` 变化 → 拉快照并渲染。
+4. 网络中断或进程被杀：重启后对 `pending_request` 查 `recovery-status`；`epoch` 变了（酒馆/插件重启）→ 标 `unknown`，提示去电脑核对，**不自动重发**。
+5. 用户点「重新发送」才生成新 `requestId`；`tag` 永不自动重试。
+
+### 6.3 楼层引用校验
+
+删除/编辑/重 roll/tag 前用当前快照重算 `floorRef`，与界面选择时保存的 ref 比对；不一致直接拒绝并刷新，不按楼层号盲操作。`roll` 只允许最后一楼；`delete` 不允许用户楼。
+
+### 6.4 断网与生命周期
+
+- 监听网络状态，断网时显示离线横幅并指数退避（2s→20s）；回前台、解锁、通知点击立即 `observe` + 拉快照。
+- 进入遥控模式把目标写入 `active_session`，前台服务通知显示「遥控中：角色 / 聊天」；退出或 5 分钟无活动自动停服。
+- 多服务器档案相互隔离：切换服务器时停止旧轮询，不清草稿。
+
+## 7. 本地数据
+
+| 表 | 关键字段 | 说明 |
+|---|---|---|
+| `server_profile` | id, name, baseUrl, handle, lastUsedAt | 不含密码 |
+| `server_session` | serverId, cookies(加密), csrf, updatedAt | 会话凭据 |
+| `character_cache` | serverId, avatar, name, summaryJson, updatedAt | 列表缓存 |
+| `chat_cache` | serverId, avatar, chat, fileName, lastPreview, updatedAt | 聊天列表缓存 |
+| `snapshot` | serverId, avatar, chat, chatVersion, rowCount, fetchedAt | 快照元信息（消息行在 `message` 表） |
+| `message` | serverId, avatar, chat, idx, sendDate, swipeId, json, contentVersion | 按 idx 建索引分页读，不把整包塞一列 |
+| `render_cache` | renderKey, kind(md/html), output, createdAt, hitAt | 渲染结果缓存，LRU 清理 |
+| `draft` | serverId, avatar, chat, text, updatedAt | 按聊天隔离，退出不清 |
+| `pending_request` | requestId, serverId, target, action, refJson, text, epoch, state, jobJson, createdAt, updatedAt | 幂等与恢复 |
+| `reader_pref` | serverId, scope(default/角色), tags | 正文标签 |
+| `local_pref` | key, value | 主题/字号/行高/置顶/最近/语言 |
+| `diagnostic_ring` | ts, kind, status, serverId, brief | 环形日志，无正文无 cookie |
+
+草稿与待定请求不进服务端；快照仅本地。缓存策略：每个服务器保留最近 20 条聊天完整快照，图片 LRU 上限可配，清档案一起清。
+
+性能向的数据规则：快照解析后按消息行写入 `message`，界面每页取约 100 行、内存窗口 200 行；`snapshot` 与 `message` 同一事务写；`chatVersion` 未变不重写消息；渲染结果由 `render_cache` 复用。
+
+## 8. 性能设计与渲染内核（性能是第一约束）
+
+### 8.1 性能预算（发布硬门）
+
+参考机 A：中端 Android（8GB RAM、90Hz）；B：低端 Android（4GB RAM、60Hz）。数字为 profile/release 构建、真机实测。
+
+| 指标 | 目标（A） | 底线（B） | 测法 |
+|---|---|---|---|
+| 冷启动到首帧可交互 | ≤1.8s | ≤3.0s | adb + integration_test 时间戳 |
+| 打开缓存聊天首屏（2000 楼） | ≤200ms | ≤500ms | 帧时间埋点 |
+| 列表滑动掉帧率 | <1%（p99 帧 ≤12ms） | p99 ≤24ms | DevTools timeline / frame timings |
+| 2000 楼聊天常驻 PSS | ≤220MB | ≤300MB | `adb shell dumpsys meminfo` |
+| 图片内存缓存 | ≤64MB，屏外即取消 | 同左 | 自定义缓存计数 |
+| 10k 消息 DB 分页读 | ≤50ms | ≤150ms | microbenchmark |
+| 显示正则 + 投影（单楼 p95） | ≤5ms | ≤15ms | worker isolate 计时 |
+| 10 分钟前台等待回复耗电 | ≤3% | ≤5% | Battery Historian |
+| 后台待回复 CPU | <1% | <2% | systrace / top |
+| arm64 APK（split） | ≤25MB | — | `flutter build apk --split-per-abi` |
+
+「不达标不进入下一里程碑」：M0.5 先测基准，之后每个里程碑附一张实测表。
+
+### 8.2 渲染路线：原生列表，WebView 不碰消息列表
+
+- 阅读列表用 Flutter 原生滚动（SliverList/CustomScrollView），消息**不逐条放进 WebView**；WebView 只服务 §5 的内嵌酒馆 Web 兜底，离开即销毁。
+- 渲染 worker（独立 isolate，常驻）：`mes` → 隐藏 `bbi_image` 占位 → Reader 标签投影 → 显示正则（placement 1/2/3）→ Markdown → sanitize → 得到「显示文档」。JS 引擎用 QuickJS（或等价可嵌入引擎）跑酒馆的正则/清洗语义，钉版本、带金样。
+- 显示文档两种类型：
+  - `md`：普通 Markdown → 原生 Markdown 组件（gpt_markdown / re_highlight）。绝大多数消息走这条。
+  - `html`：显示正则或模板产出 HTML（上色、卡片等）→ 原生 HTML 组件（flutter_widget_from_html_core 一类）；只放白名单标签/样式，脚本一律不执行。
+- 只有 html 组件在基准中明显撑不住时，才允许对「单条复杂卡片」用隔离子 WebView；v1 验收目标是消息列表零 WebView。
+- 正则脚本来自 `/api/settings/get` 的 `extension_settings`；只做显示阶段变换，不做生成阶段。
+- 失败降级：格式化失败只套过滤，再失败显示中性提示，绝不未清洗渲染原始 HTML。
+- 图片 URL 仅接受同源 `/user/(images|files)/` 下合法扩展名，带 cookie 加载。
+
+### 8.3 缓存与分批
+
+- `renderKey = hash(mes, name, extra.type, swipeId, regexSettingsVersion, readerTagsVersion, rendererVersion)`；同 key 只算一次。内存 LRU 300 条 / 8MB；最近 20 个聊天的结果落 SQLite `render_cache`。
+- 只处理可视窗口 + 前向 20 条；滚动预取在 worker 队列里做，主线程只取结果。
+- 大消息保护：正文 >12k 字符默认折叠「展开全文」；代码块高亮限长；LaTeX 按可视懒渲染并缓存；图片按显示宽度 `cacheWidth` 降采样。
+- 滚动：不 reload 全表；窗口分页锚定；固定 key；输入框状态单独 provider，打字只重建输入区，不重建列表；仅图片区域考虑 RepaintBoundary，避免整列表加层。
+- 内存压力：`didHaveMemoryPressure` 时先清渲染缓存与图片缓存；低内存设备走更小窗口（100 条）与更小图片缓存。
+
+### 8.4 主线程纪律
+
+- 网络、JSON 解析、快照入库、正则/渲染、hash、图片解码、APK 校验都不在主线程；大对象用 isolate + TransferableTypedData / Isolate.exit 传递。
+- 主线程单帧工作预算：构建 + 布局 + 绘制 ≤8ms（90Hz 留余量）；单次同步 I/O = 0；不在构建期算 hash/正则。
+
+### 8.5 网络与轮询（省电）
+
+- 自适应轮询：有任务 queued/claimed → 1s；等回复 → 2s；空闲前台 → 5s；后台仅在「待回复」时由前台服务 2s 轮询；任务终态或 5 分钟无活动立即停服。
+- HTTP keep-alive、gzip；请求去重（single-flight）；离开页面取消请求。
+- 只轮询当前激活服务器与目标；切换服务器停止旧循环。
+
+## 9. 后台与通知
+
+- 服务类型 `dataSync`，Android 14 声明类型；设置页引导关闭电池优化（只提示）。
+- 通知渠道：`remote_status`（常驻低优先级）、`remote_result`（高优先级）、`update`（更新）。
+- 权限：`POST_NOTIFICATIONS`（13+）运行时请求；拒绝只影响后台通知。
+- 后台仅在待回复期间 2s 轮询（见 §8.5）；服务端 `QUEUE_MS=120s` 内未认领标 `QUEUE_EXPIRED`，App 照常展示。
+
+## 10. 安全与隐私
+
+- 仅 HTTPS；`networkSecurityConfig` 禁明文。自签证书不默认放行，只按指纹信任。
+- cookie/CSRF 进加密存储；密码不落盘（可选记住密码默认关闭，用 Keystore）。
+- 可选 App 锁（生物识别/系统 PIN）；敏感页可开 FLAG_SECURE。
+- 日志/诊断导出脱敏：不写正文、cookie、token、openid；发布前跑 `~/.dsh/scripts/publish-leak-check.sh --strict`。
+- 清除服务器档案同时清快照/草稿/待定请求；图片缓存可单独清理。
+- 第三方依赖许可证清单随发布输出。
+
+## 11. 电脑端：st-host 与「本机酒馆」（P2/P3）
+
+### 11.1 st-host（M4，去掉人工开页面）
+
+- 问题：现在必须有人开着酒馆页面点「电脑接单」，与 dsh-go「装个 agent-host 就能后台跑」的完成度差距就在这里。
+- 方案 A（推荐）：独立 sidecar，用无头 Chromium/Playwright 登录酒馆、打开 worker 页面并保持接单；专用酒馆账号；随 ST 容器启动，可手动停。
+- 方案 B（后续）：插件 v0.2 把发送/生成迁到服务端原生执行，需要移植 prompt 组装；工作量大，不先做。
+- App 侧：电脑页显示 st-host 状态（运行/连接/占用），并可切换「浏览器接单 / st-host 接单」。
+- 资源：无头 Chromium 约 300–500MB 内存，8G 机器上仅按需启用；用完可关。
+
+### 11.2 本机酒馆（P3 研究）
+
+- dsh-go 能在手机里跑完整 runtime；酒馆是 Node + 前端的大型应用，PRoot Ubuntu + Node 理论上可行，但安装体积、性能、插件兼容都重。
+- 结论先写：不承诺；只做一次可行性评估报告，再决定要不要立项。
+
+## 12. 协议速查（已按实机核对）
+
+基线：ST 1.19.0（Docker 镜像）、插件 `st-remote-poc` 0.1.22。插件挂在 `/api/plugins/st-remote-poc/` 下（`src/plugin-loader.js:222`）。
+
+### 12.1 认证
+
+1. `GET /csrf-token` → `{ "token": "…" }`（同时下发会话 cookie）。
+2. `POST /api/users/login`，body `{ "handle", "password" }` → 设置会话 cookie；失败 403 `Incorrect credentials`，限流 429。
+3. 之后所有 POST 带 `x-csrf-token` 头和会话 cookie；插件路由按 `req.user.profile.handle` 取当前用户，未登录 401 `LOGIN_REQUIRED`。
+4. App 不保存密码；会话失效回登录页。「记住密码」可选且默认关闭，用 Keystore。
+
+### 12.2 核心接口
+
+| 用途 | 接口 | 请求体 | 返回要点 |
+|---|---|---|---|
+| 角色列表 | `POST /api/characters/all` | `{}` | 角色数组（含头像文件名） |
+| 聊天列表 | `POST /api/characters/chats` | `{avatar_url, simple?}` | 聊天摘要；`simple:true` 只回 `file_name/file_id` |
+| 聊天快照 | `POST /api/chats/get` | `{avatar_url, file_name}` | 数组：第 0 项非消息对象，其余为消息行（同 `parseSnapshot` 校验） |
+| 设置/正则 | `POST /api/settings/get` | `{}` | 含 `extension_settings`（正则、Reader 标签来源） |
+| 聊天图片 | `GET /user/images/…`、`/user/files/…` | — | 带会话 cookie；仅用 `extra.bbiImage[swipeId]` 中 `status:"ready"` 且路径合法、扩展名合法的图 |
+
+### 12.3 插件接口（手机只调前三个）
+
+**`POST /observe`**，body `{target:{avatar,chat}}`
+
+返回：`epoch`、`serverVersion`、`recoveryProtocol`、`tagProtocol`、`tagStatus`、`online`、`workerPresence`（`fresh|delayed|other-chat|expired|absent`）、`ready`、`canSwitch`、`workerBlocker`（`BUSY` 或 `GENERATING|ATTACHMENT|MODEL_OFFLINE|EDITING|DRAFT|INPUT_MISSING`）、`jobs[]`、`chatVersion`、`draftScope`、`readerScope`。
+
+**`POST /enqueue`**，body `{target, epoch, requestId, action, …}`
+
+- `requestId`：32 位小写十六进制，App 生成并持久化（幂等键）。
+- `action`：`send | delete | roll | edit | switch | tag`。
+- `send`：`text` 非空、≤4000 字、不能以 `/` 开头。
+- `edit`：`text` ≤20000 字；`delete/roll/edit/tag` 带 `ref`。
+- `ref`：`{index, sendDate, swipeId, isUser, contentVersion}`，`contentVersion` 为 14 位 hex（见 12.4）。
+- `switch`：带 `destination:{avatar,chat}`，必须是同角色下已保存的另一条聊天。
+- `tag`：`ref.isUser=false` 且 `observe.tagStatus === "ready"`。
+
+返回任务：`{id, action, state, created, updated, reason, steps[]}`。
+
+**`POST /recovery-status`**，body `{target, epoch, requestId}` → `{job}`；`epoch` 不一致回 409 `QUEUE_RESET`。
+
+**错误码**（App 全部映射中文）：`WORKER_OFFLINE`、`WORKER_BUSY`、`WORKER_NOT_READY`、`QUEUE_RESET`、`REQUEST_CONFLICT`、`INVALID_MESSAGE`、`SWITCH_TARGET_UNAVAILABLE`、`TEST_QUEUE_LIMIT`、`LOGIN_REQUIRED`、`UNSUPPORTED_CHAT`、`VERSION_MISMATCH`、`QUEUE_EXPIRED`、`RECEIPT_TIMEOUT`。
+
+**状态**：`queued → claimed`；`send` 加 `replied`；终态 `done | blocked | unknown | text_done | image_timeout | no_tags`。
+
+**时间常数**：入队超时 120s；claim 回执超时 600s（switch 90s）；worker 心跳 75s 内有效、12s 内 `fresh`；任务保留 30 分钟；单用户队列上限 80。
+
+**协议门**：`serverVersion`、`tagProtocol`、`recoveryProtocol`、`canSwitch`。不匹配只禁用对应能力并提示更新，不猜语义。
+
+### 12.4 contentVersion（必须逐位一致）
+
+现有实现：`st-remote-poc/extension/display.js:digest` + `st-remote-poc/extension/recovery.js:floorRef`。
+
+```
+contentVersion = digest([ row.mes, row.name ?? '', row.extra?.type ?? '' ])
+digest: h1=0xdeadbeef, h2=0x41c6ce57；对 JSON 字符串逐 UTF-16 code unit：
+  h1 = imul(h1 ^ c, 2654435761); h2 = imul(h2 ^ c, 1597334677)
+  h1 = imul(h1 ^ (h1>>>16), 2246822507) ^ imul(h2 ^ (h2>>>13), 3266489909)
+  h2 = imul(h2 ^ (h2>>>16), 2246822507) ^ imul(h1 ^ (h1>>>13), 3266489909)
+  return (4294967296*(2097151 & h2) + (h1>>>0)).toString(16).padStart(14,'0')
+```
+
+Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩展导出 ≥20 组金样进 `st_protocol` 测试。`floorRef` 拒绝对空 `send_date`、同 `send_date` 重复、`is_system` 的楼层建 ref。
+
+## 13. 里程碑（单人估算）
+
+| 阶段 | 内容 | 估时 |
+|---|---|---|
+| M0 协议内核 | Flutter 工程骨架 + CI；`st_protocol`（DTO/digest/状态机/校验）+ 金样；`st_client`（认证/Cookie/CSRF/三接口）；Mock 服务器契约测试 | 2–3 天 |
+| M0.5 性能基准 | 造 2000 楼假聊天；实测 QuickJS 管线与三种渲染（原生 Markdown / 原生 HTML / 单 WebView）；输出真机数据与选型结论；**不达标就切 Kotlin 退路或改方案** | 2–3 天 |
+| M1 阅读器 | 外壳四栏、服务器/登录、角色/聊天列表、阅读区与渲染资源、快照缓存、基础主题 | 1 周 |
+| M2 遥控闭环 | observe 轮询、ready 映射、enqueue 全动作、草稿、待定请求恢复、前台服务与通知 | 3–5 天 |
+| M3 完善度 | 图片/查看器、搜索、导出分享、TTS、多语言、主题包、App 锁、应用内更新、诊断、内嵌 Web 兜底 | 1 周 |
+| M4 st-host | 无头浏览器 worker、电脑页状态与切换；可选插件 v0.2 流式/更多动作 | 1–2 周 |
+| M5 多平台 | iOS/桌面端适配；本机酒馆可行性报告（仅研究） | 按需 |
+
+每个里程碑的退出条件是 §14 对应性能与验收项实测通过，不接受「预计没问题」。
+
+## 14. 测试与验收
+
+- 单元：digest 金样 ≥20 组；所有错误码映射；状态机转换；requestId 幂等；ref 校验边界（重复 send_date、系统楼、用户楼）。
+- 契约：Mock Web 服务器 + 真实 ST 1.19.0 容器（只测非个人数据）；验证登录、快照解析、observe 各状态、enqueue 每个动作、恢复路径。
+- Widget/金样：四栏、阅读页、状态卡、错误提示，zh/en × 深色/浅色；字号放大 1.3 倍不截断。
+- 集成（模拟器 ↔ 测试酒馆）：登录 → 读聊天 → 发送等到 done；发送中杀进程 → 恢复不重发；切聊天；图片；电脑阻塞提示。
+- 性能：按 §8.1 硬预算执行（A/B 两档参考机）；M0.5 先测基准，之后每个里程碑实测过关。
+- 性能基准（§8.1 全表，release 构建）：每个涉及渲染/DB/网络/DTO 的 PR 必须附 profile 数字；记录到 `docs/performance/`（设备、版本、方法、原始输出）。主线程同步网络/DB I/O 必须为 0。
+- 内存回归：2000 楼滑动 + 20 张大图 + 10 次进出聊天后无持续增长；图片缓存不超 64MB；`dumpsys meminfo` 对照 §8.1。
+- 省电回归：Battery Historian 跑 10 分钟待回复与 5 分钟空闲，对照 §8.1；空闲后前台服务必须已停。
+- 安全：凭据仅加密存储；明文 HTTP 被拒；防截屏开关有效；公开前跑 leak-check。
+- 发布：签名 APK、SHA-256、versionCode 单调；应用内更新校验失败拒绝安装；README/AGENTS.md 同步。
+
+## 15. 风险与边界
+
+| 风险 | 应对 |
+|---|---|
+| 电脑必须开酒馆页面接单 | 明确提示；M4 st-host 解决；初期文档写清 |
+| 酒馆 API 随版本漂移 | 协议门 + 契约测试；锁定 ST 1.19.0 基线 |
+| 列表滚动/图片内存超标 | 窗口分页、cacheWidth 降采样、内存压力清缓存；按 §8.1 实测回归 |
+| 构建资源（J1900 8G）吃紧 | 先跑 mem-precheck；优先 arm64；必要时 CI 或另一台机器构建 |
+| AGPL 污染 | 不拷代码；依赖清单与许可审查；只通过 HTTP 对接 |
+| 功能范围膨胀 | 严格按 §3 优先级；复杂配置一律内嵌 Web 兜底 |
+| st-host 无头浏览器占用内存 | 按需启动、可停、独立状态可见 |
+| 正则/渲染语义或性能不达标 | M0.5 先测；QuickJS 金样对齐；不达标换原生或调整管线（§8） |
+| HTML 组件保真/性能差 | 白名单标签先行；复杂卡片才退到隔离子 WebView；实测选型 |
+| 低端机内存紧张 | 窗口/缓存按设备档位缩放；内存压力回调 + 低内存检测 |
+
+## 16. 已定与待补
+
+- 已定（2026-12-24）：框架由我定——Flutter + Kotlin 宿主，性能为第一约束；M0.5 基准门不达标则渲染/UI 层切 Kotlin 退路；先完善设计、再开工。
+- 待补（不阻塞）：性能基准用的真机型号（没有就按中端/低端两档通用目标实测）；st-host 按 M4 排期；发布先用 GitHub Release + 应用内更新。

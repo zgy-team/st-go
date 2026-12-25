@@ -36,9 +36,10 @@ RemoteObserve _tagObserve({int tagProtocol = 2, String? tagStatus = 'ready'}) =>
 
 void main() {
   group('availableFloorActions 对应设计稿 §6.3', () {
-    test('最后一楼是角色楼：编辑、删除、重 roll、手动 tag', () {
+    test('最后一楼是角色楼：复制、编辑、删除、重 roll、手动 tag', () {
       final msgs = [_msg(0, isUser: true), _msg(1)];
       expect(_kinds(msgs, 1), const [
+        FloorActionKind.copy,
         FloorActionKind.edit,
         FloorActionKind.delete,
         FloorActionKind.roll,
@@ -49,11 +50,15 @@ void main() {
     test('非最后一楼：不给重 roll；用户楼：只给编辑', () {
       final msgs = [_msg(0), _msg(1), _msg(2, isUser: true)];
       expect(_kinds(msgs, 0), const [
+        FloorActionKind.copy,
         FloorActionKind.edit,
         FloorActionKind.delete,
         FloorActionKind.tag,
       ]);
-      expect(_kinds(msgs, 2), const [FloorActionKind.edit]);
+      expect(_kinds(msgs, 2), const [
+        FloorActionKind.copy,
+        FloorActionKind.edit,
+      ]);
     });
 
     test('已有 bbi_image 标签（含大小写/闭合/带属性）的助手楼不给手动 tag', () {
@@ -142,6 +147,20 @@ void main() {
     test('越界下标：没有操作', () {
       expect(availableFloorActions([_msg(0)], -1), isEmpty);
       expect(availableFloorActions([_msg(0)], 3), isEmpty);
+    });
+
+    test('复制正文是纯本地操作：不依赖柏宝绘状态且不属于远端 action', () {
+      final msgs = [_msg(0)];
+      final options = availableFloorActions(
+        msgs,
+        0,
+        observe: _tagObserve(tagStatus: 'TAG_PLUGIN_MISSING'),
+      );
+      final copy = options.singleWhere((o) => o.kind == FloorActionKind.copy);
+      expect(copy.label, '复制正文');
+      expect(copy.enabled, isTrue);
+      expect(copy.action, 'copy');
+      expect(RemoteActions.all, isNot(contains(copy.action)));
     });
   });
 

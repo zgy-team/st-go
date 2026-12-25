@@ -275,7 +275,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 ### 8.6 M1.5 当前实现状态（2026-12-25，部分完成）
 
 - 已落码：`packages/st_render_assets` 的正文标签投影（默认 `content`，账号级自定义）、显示正则（`POST /api/settings/get`，Dart `RegExp`，placement/depth/capture/trim/substitute）、白名单 HTML 清洗与整页/交互文档隔离、`RenderCache` 有界 LRU、`rendererVersion='m1.5.0'`；`ReaderPage` 接入 `GptMarkdown`/`HtmlWidget(buildAsync:false)`，按可视 ±2 楼保留缓存，超长 Markdown 折叠；`st_client.settingsGet()` 与 `repository.loadDisplayRegexConfig()` 按账号缓存脱敏规则。
-- 与目标路线的差距：正则/投影/清洗仍在 UI isolate，尚未使用 QuickJS 或等价受限沙箱、无正则可取消/超时限制；正文标签只有账号级全局偏好，缺角色级；同源图片加载、`cacheWidth` 降采样、64MiB 图片 LRU、全屏查看/保存与失败重试已由 v1.5.0+6 补主机侧 L1/L2（见 M3 验收记录）；`didHaveMemoryPressure` 清图片/渲染缓存与全屏查看按屏幕物理宽度（上限 2048px）降采样已由 v1.5.1+7 补主机侧 L1/L2；读者楼层操作面板改为限高可滚动媒体面板（最高 80% 屏高），修复 320dp 宽度 + 200% 字体下底部溢出 271px，已由 v1.5.2+8 补 320dp/大字体 Widget 回归；滚动离屏取消在途配图下载已由 v1.6.0+9 补主机侧 L1/L2（客户端取消令牌与流订阅取消、缓存可见引用计数、Widget 销毁即取消；见 M3 验收记录），设备内存档位分级缓存（低档 32MiB/128 条图片与 80 楼窗口，标准 64MiB/256 条与 160 楼窗口；Android 宿主只读上报 isLowRamDevice/memoryClass，探测失败回退标准档）已由 v1.7.0+10 补主机侧 L1/L2，但本机 Android SDK 36.1.0 构建时 NDK 28.2.13676358 安装因 sdkmanager 下载 Connection reset 失败，宿主 Kotlin 通道未编译、真机档位切换未验；真机图片内存与更大字体真机视觉未验；`AppDb` 快照仍全量读出/事务内删除重写，未实现窗口化分页与按楼层差量写入；`render_cache` 仍是进程内 LRU，未落 SQLite。
+- 与目标路线的差距：正则/投影/清洗仍在 UI isolate，尚未使用 QuickJS 或等价受限沙箱、无正则可取消/超时限制；正文标签只有账号级全局偏好，缺角色级；同源图片加载、`cacheWidth` 降采样、64MiB 图片 LRU、全屏查看/保存与失败重试已由 v1.5.0+6 补主机侧 L1/L2（见 M3 验收记录）；`didHaveMemoryPressure` 清图片/渲染缓存与全屏查看按屏幕物理宽度（上限 2048px）降采样已由 v1.5.1+7 补主机侧 L1/L2；读者楼层操作面板改为限高可滚动媒体面板（最高 80% 屏高），修复 320dp 宽度 + 200% 字体下底部溢出 271px，已由 v1.5.2+8 补 320dp/大字体 Widget 回归；滚动离屏取消在途配图下载已由 v1.6.0+9 补主机侧 L1/L2（客户端取消令牌与流订阅取消、缓存可见引用计数、Widget 销毁即取消；见 M3 验收记录），设备内存档位分级缓存（低档 32MiB/128 条图片与 80 楼窗口，标准 64MiB/256 条与 160 楼窗口；Android 宿主只读上报 isLowRamDevice/memoryClass，探测失败回退标准档）已由 v1.7.0+10 补主机侧 L1/L2，但本机 Android SDK 36.1.0 构建时 NDK 28.2.13676358 安装因 sdkmanager 下载 Connection reset 失败，宿主 Kotlin 通道未编译、真机档位切换未验；长按楼层本地「复制正文」已由 v1.8.0+11 补齐当前 swipe 原文复制与剪贴板失败提示（主机侧 L1/L2，见 M3 验收记录）；真机图片内存与更大字体真机视觉未验；`AppDb` 快照仍全量读出/事务内删除重写，未实现窗口化分页与按楼层差量写入；`render_cache` 仍是进程内 LRU，未落 SQLite。
 - 验收口径：主机侧 L1/L2 与 2000 楼纯函数微基准见 [M1.5 验收记录](performance/M1.5.md)；这些数据不能替代 §8.1 的 Android 真机 A/B 档门禁。显示保真、真实 ST 规则金样、JS/Dart 正则差异、真机性能与省电仍待验。
 
 ## 9. 后台与通知
@@ -441,3 +441,5 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 
 - 已定（2026-12-24）：框架由我定——Flutter + Kotlin 宿主，性能为第一约束；M0.5 基准门不达标则渲染/UI 层切 Kotlin 退路；先完善设计、再开工。
 - 待补（不阻塞）：性能基准用的真机型号（没有就按中端/低端两档通用目标实测）；st-host 按 M4 排期；发布先用 GitHub Release + 应用内更新。
+
+> M3 楼层本地复制正文（2026-12-25，v1.8.0+11）：`FloorActionKind.copy` 接入长按操作面板；复制当前只读 swipe 的原始正文，不依赖柏宝绘/电脑状态，不发起 enqueue 或任何远端写入；剪贴板异常给出重试提示。主机侧 app 127 项通过、analyze 0、复制与楼层操作回归三轮 `+11`（详见 `docs/performance/M3.md` 第 7 节）；**真机剪贴板实际写入、楼层管理进一步强化、真机视觉、低端机与真实插件 L3 仍未验收，门禁不变**。

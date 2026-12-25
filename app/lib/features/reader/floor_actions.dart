@@ -3,9 +3,9 @@ import 'package:st_protocol/st_protocol.dart';
 import '../remote/remote_status.dart';
 
 /// 阅读器里对某一楼可用的操作（设计稿 §6.3）。
-enum FloorActionKind { edit, delete, roll, tag }
+enum FloorActionKind { copy, edit, delete, roll, tag }
 
-/// 一个可点的楼层操作：中文名 + 协议动作名。
+/// 一个可点的楼层操作：中文名 + 协议动作名（copy 是纯本地操作，不发协议）。
 class FloorActionOption {
   const FloorActionOption(this.kind, this.label, {this.hint = ''});
 
@@ -18,6 +18,7 @@ class FloorActionOption {
   bool get enabled => hint.isEmpty;
 
   String get action => switch (kind) {
+    FloorActionKind.copy => 'copy',
     FloorActionKind.edit => RemoteActions.edit,
     FloorActionKind.delete => RemoteActions.delete,
     FloorActionKind.roll => RemoteActions.roll,
@@ -43,6 +44,7 @@ List<Map<String, Object?>> snapshotRows(List<ChatMessage> messages) => [
 
 /// 长按楼层时给哪些操作：
 /// - 先要能建 `floorRef`（缺时间戳 / 重复 send_date / 系统楼都没有操作）
+/// - `copy` 只复制当前 swipe 的原始正文，不发任何协议请求，也不校验电脑状态
 /// - `roll` 只给最后一楼，且用户楼不给
 /// - `delete` 不给用户楼
 /// - `tag` 只给尚无 tag 的助手楼；带给 [observe] 时按协议门禁用并附原因
@@ -60,6 +62,7 @@ List<FloorActionOption> availableFloorActions(
       ? '正在确认电脑端柏宝绘状态'
       : (tagBlockReason(observe) ?? '');
   return [
+    const FloorActionOption(FloorActionKind.copy, '复制正文'),
     const FloorActionOption(FloorActionKind.edit, '编辑'),
     if (!ref.isUser) const FloorActionOption(FloorActionKind.delete, '删除'),
     if (isLast && !ref.isUser)

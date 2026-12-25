@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
@@ -539,6 +540,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   // ---- 楼层操作（设计稿 §6.3）：长按楼层 → 编辑 / 删除 / 重 roll ----
 
   IconData _iconFor(FloorActionKind kind) => switch (kind) {
+    FloorActionKind.copy => Icons.copy_outlined,
     FloorActionKind.edit => Icons.edit_outlined,
     FloorActionKind.delete => Icons.delete_outline,
     FloorActionKind.roll => Icons.refresh,
@@ -546,11 +548,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   };
 
   String _labelOf(FloorActionKind kind) => switch (kind) {
+    FloorActionKind.copy => '复制正文',
     FloorActionKind.edit => '编辑',
     FloorActionKind.delete => '删除',
     FloorActionKind.roll => '重 roll',
     FloorActionKind.tag => '柏宝绘 tag',
   };
+
+  Future<void> _copyFloorText(ChatMessage msg) async {
+    final shown = _swipeView[msg.index] ?? initialSwipeIndex(msg);
+    final text = swipeText(msg, shown);
+    if (text.trim().isEmpty) {
+      _showSnack('这一楼没有可复制的正文');
+      return;
+    }
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) return;
+      _showSnack('已复制第 ${msg.index + 1} 楼正文');
+    } catch (_) {
+      if (!mounted) return;
+      _showSnack('复制失败，请重试');
+    }
+  }
 
   Future<void> _openFloorActions(int index) async {
     final messages = _messages;
@@ -599,6 +619,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       ),
     );
     if (kind == null || !mounted) return;
+    if (kind == FloorActionKind.copy) {
+      await _copyFloorText(msg);
+      return;
+    }
     if (kind == FloorActionKind.tag) {
       final ok = await showDialog<bool>(
         context: context,
@@ -702,6 +726,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final messages = _messages;
     if (messages == null) return;
     final action = switch (kind) {
+      FloorActionKind.copy => 'copy',
       FloorActionKind.edit => RemoteActions.edit,
       FloorActionKind.delete => RemoteActions.delete,
       FloorActionKind.roll => RemoteActions.roll,

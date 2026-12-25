@@ -61,6 +61,30 @@ class StException implements Exception {
             return '站点登录被拒（来源不在站点白名单）';
           case 'GATEWAY_BAD_RESPONSE':
             return '站点登录返回了看不懂的内容';
+          case 'WORKER_OFFLINE':
+            return '电脑页面没接单，先把酒馆页面打开';
+          case 'WORKER_BUSY':
+            return '电脑正在处理上一条请求，稍等一下';
+          case 'WORKER_NOT_READY':
+            return '电脑还没就绪，到电脑页看看原因';
+          case 'QUEUE_RESET':
+            return '电脑端队列已重置，请重新观察后再操作';
+          case 'REQUEST_CONFLICT':
+            return '这条请求和已有请求冲突，请重新发起';
+          case 'INVALID_MESSAGE':
+            return '请求内容不合法';
+          case 'SWITCH_TARGET_UNAVAILABLE':
+            return '目标聊天在电脑上找不到，先刷新列表';
+          case 'TEST_QUEUE_LIMIT':
+            return '排队的人太多了，稍后再试';
+          case 'UNSUPPORTED_CHAT':
+            return '这个聊天目标不支持';
+          case 'VERSION_MISMATCH':
+            return '电脑端插件版本不匹配，请更新插件';
+          case 'QUEUE_EXPIRED':
+            return '排队超时，请到电脑上核对后再发';
+          case 'RECEIPT_TIMEOUT':
+            return '电脑端回执超时，请到电脑上核对结果';
           default:
             return '协议错误：$code';
         }

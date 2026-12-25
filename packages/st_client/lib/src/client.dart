@@ -324,6 +324,106 @@ class SillyTavernClient {
     return _parseSnapshotInIsolate(text);
   }
 
+  /// 遥控插件挂载点（st-remote-poc 0.1.22，设计稿 §12.3）。
+  static const String remotePluginPath = '/api/plugins/st-remote-poc';
+
+  /// 观察电脑状态（`POST observe`，只读，不发任务）。
+  Future<RemoteObserve> remoteObserve(RemoteTarget target) async {
+    final data = await _postRemote('/observe', {'target': target.toJson()});
+    return RemoteObserve.fromJson(data);
+  }
+
+  /// 入队一个遥控动作（`POST enqueue`）；同一个 [requestId] 重放是幂等的。
+  Future<RemoteJob> remoteEnqueue({
+    required RemoteTarget target,
+    required String epoch,
+    required String requestId,
+    required String action,
+    String? text,
+    FloorRef? ref,
+    RemoteTarget? destination,
+  }) async {
+    final data = await _postRemote('/enqueue', {
+      'target': target.toJson(),
+      'epoch': epoch,
+      'requestId': requestId,
+      'action': action,
+      'text': ?text,
+      if (ref != null) 'ref': ref.toJson(),
+      if (destination != null) 'destination': destination.toJson(),
+    });
+    return RemoteJob.fromJson(data);
+  }
+
+  /// 重启后核对待定请求：`{job: null}` 表示电脑端没见过这条请求。
+  Future<RemoteJob?> remoteRecoveryStatus({
+    required RemoteTarget target,
+    required String epoch,
+    required String requestId,
+  }) async {
+    final data = await _postRemote('/recovery-status', {
+      'target': target.toJson(),
+      'epoch': epoch,
+      'requestId': requestId,
+    });
+    final job = data['job'];
+    if (job == null) return null;
+    if (job is! Map) {
+      throw const StException(
+        StChannel.protocol,
+        'BAD_RESPONSE',
+        detail: 'recovery-status',
+      );
+    }
+    return RemoteJob.fromJson(job.cast<String, Object?>());
+  }
+
+  Future<Map<String, Object?>> _postRemote(
+    String path,
+    Map<String, Object?> body,
+  ) async {
+    final Response<String> response;
+    try {
+      response = await _dio.post<String>(
+        '$remotePluginPath$path',
+        data: body,
+        options: Options(contentType: Headers.jsonContentType),
+      );
+    } on DioException catch (e) {
+      throw _mapDio(e);
+    }
+    final status = response.statusCode ?? 0;
+    final text = response.data ?? '';
+    final decoded = _tryDecode(text);
+    if (status == 200) {
+      if (decoded is Map) return decoded.cast<String, Object?>();
+      throw StException(
+        StChannel.protocol,
+        'BAD_RESPONSE',
+        statusCode: status,
+        detail: _short(text),
+      );
+    }
+    if (decoded is Map && decoded['error'] is String) {
+      final code = decoded['error'] as String;
+      if (code.isNotEmpty) {
+        throw StException(StChannel.protocol, code, statusCode: status);
+      }
+    }
+    if (status == 401) {
+      throw StException(StChannel.protocol, 'LOGIN_REQUIRED', statusCode: status);
+    }
+    if (status == 429) {
+      throw StException(StChannel.protocol, 'RATE_LIMITED', statusCode: status);
+    }
+    throw StException(
+      StChannel.network,
+      'HTTP',
+      statusCode: status,
+      detail: _short(text),
+    );
+  }
+
   Future<String> _send(
     Future<Response<String>> Function() request, {
     bool login = false,

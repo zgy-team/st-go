@@ -5,4 +5,5 @@ export 'src/digest.dart';
 export 'src/errors.dart';
 export 'src/floor_ref.dart';
 export 'src/models.dart';
+export 'src/remote.dart';
 export 'src/request_id.dart';

@@ -78,6 +78,11 @@ class SessionStore {
        _supportDirectory = supportDirectory ?? getApplicationSupportDirectory;
 
   static const _key = 'stgo.session.v1';
+  static const _recentServersKey = 'stgo.recent_servers.v1';
+
+  /// 登录页只保留最近用过的服务器地址（不带账号或凭据），最多 5 条。
+  static const int maxRecentServers = 5;
+
   final SecureKeyValueStore _secure;
   final Future<Directory> Function() _supportDirectory;
 
@@ -115,6 +120,47 @@ class SessionStore {
     } on Object {
       return null;
     }
+  }
+
+  /// 读取最近成功登录过的服务器地址；损坏或安全存储不可用时回退空列表。
+  Future<List<String>> loadRecentServers() async {
+    String? raw;
+    try {
+      raw = await _secure.read(_recentServersKey);
+    } on Object {
+      return const [];
+    }
+    if (raw == null) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final result = <String>[];
+      for (final value in decoded) {
+        if (value is! String) continue;
+        final server = value.trim();
+        if (server.isEmpty || result.contains(server)) continue;
+        result.add(server);
+        if (result.length >= maxRecentServers) break;
+      }
+      return result;
+    } on Object {
+      return const [];
+    }
+  }
+
+  /// 记下成功登录的服务器地址（仅地址，不写账号/密码/Cookie），最近在前、去重。
+  ///
+  /// 只写安全存储，不触碰旧版明文 `session.json`。写入失败向上抛，登录流程
+  /// 可忽略该辅助信息失败，不影响已经保存的会话。
+  Future<void> rememberServer(String baseUrl) async {
+    final server = baseUrl.trim();
+    if (server.isEmpty) return;
+    final current = await loadRecentServers();
+    final next = <String>[server, ...current.where((item) => item != server)];
+    if (next.length > maxRecentServers) {
+      next.removeRange(maxRecentServers, next.length);
+    }
+    await _secure.write(_recentServersKey, jsonEncode(next));
   }
 
   /// 旧版明文 `session.json`：仅当成功写入安全存储并删除旧文件后才返回会话。

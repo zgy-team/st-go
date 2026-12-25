@@ -138,4 +138,59 @@ void main() {
     expect(await legacy.exists(), isFalse);
     expect(await store.load(), isNull);
   });
+
+  test('最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号', () async {
+    await store.rememberServer('https://a.example');
+    await store.rememberServer('https://b.example');
+    await store.rememberServer('https://c.example');
+    await store.rememberServer('https://d.example');
+    await store.rememberServer('https://e.example');
+    await store.rememberServer('https://f.example');
+    await store.rememberServer('https://c.example');
+
+    expect(await store.loadRecentServers(), [
+      'https://c.example',
+      'https://f.example',
+      'https://e.example',
+      'https://d.example',
+      'https://b.example',
+    ]);
+    expect(await legacy.exists(), isFalse);
+    expect(secure.values.keys, ['stgo.recent_servers.v1']);
+    expect(secure.values['stgo.recent_servers.v1']!.contains('alice'), isFalse);
+  });
+
+  test('最近服务器跳过坏条目；损坏、读失败回退空列表而不崩溃', () async {
+    await store.rememberServer('https://ok.example');
+    final key = secure.values.keys.single;
+
+    secure.values[key] = jsonEncode([
+      ' https://trim.example ',
+      42,
+      '',
+      'https://ok.example',
+      'https://trim.example',
+    ]);
+    expect(await store.loadRecentServers(), [
+      'https://trim.example',
+      'https://ok.example',
+    ]);
+
+    secure.values[key] = '{not-json';
+    expect(await store.loadRecentServers(), isEmpty);
+    secure.values[key] = '{"unexpected":"object"}';
+    expect(await store.loadRecentServers(), isEmpty);
+
+    secure.failRead = true;
+    expect(await store.loadRecentServers(), isEmpty);
+  });
+
+  test('最近服务器写失败向上抛，不触碰遗留明文会话文件', () async {
+    secure.failWrite = true;
+    await expectLater(
+      store.rememberServer('https://a.example'),
+      throwsA(isA<StateError>()),
+    );
+    expect(await legacy.exists(), isFalse);
+  });
 }

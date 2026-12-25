@@ -95,6 +95,12 @@ class SessionNotifier extends Notifier<SessionState> {
       client.close();
       rethrow;
     }
+    // 最近服务器只是便利信息；安全存储失败不影响本次已保存的登录会话。
+    try {
+      await ref.read(sessionStoreProvider).rememberServer(normalized);
+    } on Object {
+      // 忽略：最近使用列表写失败不阻断登录。
+    }
     _pending = null;
     final previous = state.client;
     state = SessionState(

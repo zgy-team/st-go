@@ -28,6 +28,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _gatewayRequired = false;
   String? _totpPending;
   String? _error;
+  List<String> _recentServers = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentServers();
+  }
+
+  Future<void> _loadRecentServers() async {
+    final List<String> servers;
+    try {
+      servers = await ref.read(sessionStoreProvider).loadRecentServers();
+    } on Object {
+      return;
+    }
+    if (!mounted || servers.isEmpty) return;
+    setState(() {
+      _recentServers = servers;
+      if (_server.text.trim().isEmpty) _server.text = servers.first;
+    });
+  }
 
   @override
   void dispose() {
@@ -139,6 +160,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
+                      key: const ValueKey('login-server'),
                       controller: _server,
                       keyboardType: TextInputType.url,
                       autocorrect: false,
@@ -151,6 +173,42 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       validator: (v) =>
                           (v == null || v.trim().isEmpty) ? '填服务器地址' : null,
                     ),
+                    if (_recentServers.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        '最近使用',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final server in _recentServers)
+                            ActionChip(
+                              key: ValueKey('recent-server-$server'),
+                              avatar: const Icon(Icons.history, size: 16),
+                              label: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 160,
+                                ),
+                                child: Text(
+                                  server,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() {
+                                      _server.text = server;
+                                    }),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _handle,

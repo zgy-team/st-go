@@ -20,18 +20,29 @@ class RemoteKeepAlive {
   final Duration idleTimeout;
 
   String? _label;
+  String? _lastKey;
   Timer? _idle;
 
   bool get running => _label != null;
   String? get label => _label;
 
-  /// 开始或更新常驻通知；同样的文案不重复过通道。
-  Future<void> acquire(String text) async {
+  /// 开始或更新常驻通知；同样的文案与目标不重复过通道。
+  Future<void> acquire(
+    String text, {
+    String avatar = '',
+    String chat = '',
+  }) async {
     _armIdle();
-    if (_label == text) return;
+    final key = '$text\u0000$avatar\u0000$chat';
+    if (_label != null && _lastKey == key) return;
     final updating = _label != null;
     _label = text;
-    await _invoke(updating ? 'update' : 'start', {'text': text});
+    _lastKey = key;
+    await _invoke(updating ? 'update' : 'start', {
+      'text': text,
+      'avatar': avatar,
+      'chat': chat,
+    });
   }
 
   /// 每次拿到 observe 就续一次命。
@@ -45,6 +56,7 @@ class RemoteKeepAlive {
     _idle = null;
     if (_label == null) return;
     _label = null;
+    _lastKey = null;
     await _invoke('stop');
   }
 

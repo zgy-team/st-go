@@ -104,7 +104,15 @@ class _RemotePageState extends ConsumerState<RemotePage>
         _routeCurrent &&
         _observe?.activeJob != null;
     if (want) {
-      unawaited(ref.read(remoteKeepAliveProvider).acquire(_keepAliveLabel));
+      unawaited(
+        ref
+            .read(remoteKeepAliveProvider)
+            .acquire(
+              _keepAliveLabel,
+              avatar: _watching?.avatar ?? '',
+              chat: _watching?.chat ?? '',
+            ),
+      );
     } else {
       unawaited(ref.read(remoteKeepAliveProvider).release());
     }

@@ -18,8 +18,10 @@ class RemoteForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val text = intent?.getStringExtra(EXTRA_TEXT) ?: ""
+        val avatar = intent?.getStringExtra(EXTRA_AVATAR) ?: ""
+        val chat = intent?.getStringExtra(EXTRA_CHAT) ?: ""
         ensureChannel(this)
-        val notification = buildNotification(this, text)
+        val notification = buildNotification(this, text, avatar, chat)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -32,6 +34,8 @@ class RemoteForegroundService : Service() {
         const val CHANNEL_ID = "remote_status"
         const val NOTIFICATION_ID = 7001
         const val EXTRA_TEXT = "text"
+        const val EXTRA_AVATAR = "avatar"
+        const val EXTRA_CHAT = "chat"
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -47,13 +51,18 @@ class RemoteForegroundService : Service() {
         }
 
         @Suppress("DEPRECATION")
-        fun buildNotification(context: Context, text: String): Notification {
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            val intent = if (launch != null) {
+        fun buildNotification(
+            context: Context,
+            text: String,
+            avatar: String = "",
+            chat: String = "",
+        ): Notification {
+            val open = buildOpenIntent(context, avatar, chat)
+            val intent = if (open != null) {
                 PendingIntent.getActivity(
                     context,
-                    0,
-                    launch,
+                    NOTIFICATION_ID,
+                    open,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
             } else {
@@ -72,6 +81,18 @@ class RemoteForegroundService : Service() {
                 .setCategory(Notification.CATEGORY_SERVICE)
             if (intent != null) builder.setContentIntent(intent)
             return builder.build()
+        }
+
+        /// 通知点击深链：带着目标角色/聊天回 MainActivity；缺目标时退回普通启动。
+        private fun buildOpenIntent(context: Context, avatar: String, chat: String): Intent? {
+            if (avatar.isEmpty() || chat.isEmpty()) {
+                return context.packageManager.getLaunchIntentForPackage(context.packageName)
+            }
+            return Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_AVATAR, avatar)
+                putExtra(MainActivity.EXTRA_CHAT, chat)
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
         }
     }
 }

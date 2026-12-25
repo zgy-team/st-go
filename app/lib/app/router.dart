@@ -35,10 +35,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(
         path: '/chat',
-        builder: (context, state) => ReaderPage(
-          avatar: state.uri.queryParameters['avatar'] ?? '',
-          chat: state.uri.queryParameters['chat'] ?? '',
-        ),
+        builder: (context, state) {
+          final q = state.uri.queryParameters;
+          return ReaderPage(
+            avatar: q['avatar'] ?? '',
+            chat: q['chat'] ?? '',
+            focusFloor: int.tryParse(q['floor'] ?? ''),
+          );
+        },
       ),
       GoRoute(
         path: '/character',

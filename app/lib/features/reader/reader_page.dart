@@ -19,10 +19,18 @@ import 'swipe.dart';
 
 /// 阅读器：先显示本地缓存，再拉最新快照（替换并落盘）。
 class ReaderPage extends ConsumerStatefulWidget {
-  const ReaderPage({super.key, required this.avatar, required this.chat});
+  const ReaderPage({
+    super.key,
+    required this.avatar,
+    required this.chat,
+    this.focusFloor,
+  });
 
   final String avatar;
   final String chat;
+
+  /// 深链要定位的楼层下标（0 = 第一楼）；null 表示不跳。
+  final int? focusFloor;
 
   @override
   ConsumerState<ReaderPage> createState() => _ReaderPageState();
@@ -43,6 +51,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   final _itemScroll = ItemScrollController();
   bool _searchOpen = false;
   int? _focusIndex;
+  bool _floorJumped = false;
   final Map<int, int> _swipeView = {};
   PendingRequest? _pending;
   String _sendStatus = '';
@@ -171,6 +180,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           _fromCache = true;
           _error = null;
         });
+        _jumpToFocusFloor(cached.messages.length);
       }
     } on Object {
       // 本地缓存读失败（如损坏行）当没有缓存，继续走网络刷新。
@@ -191,6 +201,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _error = null;
         _loadingFresh = false;
       });
+      _jumpToFocusFloor(fresh.length);
     } on StException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -223,6 +234,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     });
   }
 
+  /// 通知/深链指定楼层：首次拿到消息后跳一次并高亮；越界就安静忽略。
+  void _jumpToFocusFloor(int count) {
+    final floor = widget.focusFloor;
+    if (_floorJumped || floor == null) return;
+    _floorJumped = true;
+    if (floor < 0 || floor >= count) return;
+    setState(() => _focusIndex = floor);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_itemScroll.isAttached) return;
+      _itemScroll.scrollTo(
+        index: floor,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.1,
+      );
+    });
+  }
+
   // ---- 发送与待定请求（设计稿 §6.2） ----
 
   void _stopPolling() {
@@ -249,7 +277,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _syncKeepAlive() {
     final p = _pending;
     if (p != null && pendingNeedsReconcile(p)) {
-      unawaited(ref.read(remoteKeepAliveProvider).acquire(_keepAliveLabel));
+      unawaited(
+        ref
+            .read(remoteKeepAliveProvider)
+            .acquire(_keepAliveLabel, avatar: widget.avatar, chat: _chatId),
+      );
     } else {
       unawaited(ref.read(remoteKeepAliveProvider).release());
     }

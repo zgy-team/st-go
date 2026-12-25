@@ -327,8 +327,62 @@ class AppDb {
       whereArgs: [id],
       orderBy: 'idx ASC',
     );
+    final messages = _decodeMessageRows(msgRows);
+    return (messages: messages, fetchedAt: fetchedAt);
+  }
+
+  /// 读取聊天快照的一页（keyset 分页）。
+  ///
+  /// `beforeIndex` 为空时返回最新的一页；传入上一页的 `oldestIndex` 则返回
+  /// 更早的一页。结果始终按 `idx` 升序，查询走 `messages(snapshot_id, idx)`
+  /// 复合主键索引，不会把整本聊天一次读进内存。[MessageWindow.hasMore]
+  /// 表示窗口之前仍有更早楼层。
+  Future<MessageWindow?> loadSnapshotWindow(
+    String baseUrl,
+    String account,
+    String avatar,
+    String chatFile, {
+    int? beforeIndex,
+    int limit = 80,
+  }) async {
+    if (limit <= 0) {
+      throw ArgumentError.value(limit, 'limit', 'must be > 0');
+    }
+    return _db.transaction((txn) async {
+      final rows = await txn.query(
+        'snapshots',
+        columns: ['id', 'fetched_at'],
+        where: 'base_url = ? AND account = ? AND avatar = ? AND chat_file = ?',
+        whereArgs: [baseUrl, account, avatar, chatFile],
+      );
+      if (rows.isEmpty) return null;
+      final id = rows.first['id']! as int;
+      final fetchedAt = rows.first['fetched_at']! as int;
+      final msgRows = await txn.query(
+        'messages',
+        columns: ['idx', 'payload'],
+        where: beforeIndex == null
+            ? 'snapshot_id = ?'
+            : 'snapshot_id = ? AND idx < ?',
+        whereArgs: beforeIndex == null ? [id] : [id, beforeIndex],
+        orderBy: 'idx DESC',
+        limit: limit + 1,
+      );
+      final hasMore = msgRows.length > limit;
+      final page = hasMore ? msgRows.sublist(0, limit) : msgRows;
+      final messages = _decodeMessageRows(page.reversed);
+      return MessageWindow(
+        messages: messages,
+        fetchedAt: fetchedAt,
+        hasMore: hasMore,
+        oldestIndex: messages.isEmpty ? null : messages.first.index,
+      );
+    });
+  }
+
+  List<ChatMessage> _decodeMessageRows(Iterable<Map<String, Object?>> rows) {
     final messages = <ChatMessage>[];
-    for (final r in msgRows) {
+    for (final r in rows) {
       final payload = r['payload'];
       final idx = r['idx'];
       if (payload is! String || idx is! int) continue;
@@ -343,7 +397,7 @@ class AppDb {
         // 跳过损坏的行，别让一行坏数据拖垮整本阅读。
       }
     }
-    return (messages: messages, fetchedAt: fetchedAt);
+    return messages;
   }
 
   // ---- 待定请求（设计稿 §6.2 / §7，幂等与恢复） ----
@@ -573,6 +627,23 @@ class AppDb {
       whereArgs: [key, account],
     );
   }
+}
+
+/// 聊天快照的一页消息：按楼层下标升序，附带 `hasMore` 与最早下标供继续翻页。
+class MessageWindow {
+  const MessageWindow({
+    required this.messages,
+    required this.fetchedAt,
+    required this.hasMore,
+    required this.oldestIndex,
+  });
+
+  final List<ChatMessage> messages;
+  final int fetchedAt;
+  final bool hasMore;
+
+  /// 本页最早楼层下标；空页时为 null，可直接作为下一次 `beforeIndex`。
+  final int? oldestIndex;
 }
 
 /// 本地库计数（诊断用）。

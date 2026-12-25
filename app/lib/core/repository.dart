@@ -84,6 +84,23 @@ class StRepository {
     return db.loadSnapshot(baseUrl, account, avatar, _stripJsonl(chat));
   }
 
+  /// 只读取缓存聊天的一页（最新页或更早页），供窗口化阅读按需加载。
+  Future<MessageWindow?> cachedChatWindow(
+    String avatar,
+    String chat, {
+    int? beforeIndex,
+    int limit = 80,
+  }) {
+    return db.loadSnapshotWindow(
+      baseUrl,
+      account,
+      avatar,
+      _stripJsonl(chat),
+      beforeIndex: beforeIndex,
+      limit: limit,
+    );
+  }
+
   Future<List<ChatMessage>> fetchChat(String avatar, String chat) async {
     final messages = await client.chatGet(avatar: avatar, chat: chat);
     await db.saveSnapshot(

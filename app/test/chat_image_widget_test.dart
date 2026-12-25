@@ -193,6 +193,86 @@ void main() {
       );
     });
 
+    testWidgets('同路径旧请求挂起时重试会取消旧请求，两个可见楼层都显示新图', (tester) async {
+      const path = '/user/images/shared.png';
+      final requests = <ChatImageRequest>[];
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        cancellableFetch: (p, request) {
+          requests.add(request);
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          if (requests.length == 1) {
+            c.completeError(const StException(StChannel.network, 'TIMEOUT'));
+          } else {
+            request.whenCancelled.then((_) {
+              if (!c.isCompleted) {
+                c.completeError(
+                  const StException(StChannel.network, 'CANCELED'),
+                );
+              }
+            });
+          }
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      Widget tiles({required bool second}) => _host(
+        Column(
+          key: const ValueKey('shared-tiles'),
+          children: [
+            ChatImageTile(
+              key: const ValueKey('retry-floor'),
+              cache: cache,
+              path: path,
+              debugId: 'retry-floor',
+            ),
+            if (second)
+              ChatImageTile(
+                key: const ValueKey('peer-floor'),
+                cache: cache,
+                path: path,
+                debugId: 'peer-floor',
+              ),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(tiles(second: false));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-image-retry')), findsOneWidget);
+      expect(requests, hasLength(1));
+
+      await tester.pumpWidget(tiles(second: true));
+      await tester.pump();
+      expect(requests, hasLength(2));
+      expect(requests[1].isCancelled, isFalse);
+      expect(
+        find.byKey(const ValueKey('chat-image-bytes-peer-floor')),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('chat-image-retry')));
+      await tester.pump();
+      expect(requests, hasLength(3), reason: '重试应开启新请求');
+      expect(requests[1].isCancelled, isTrue, reason: '旧的在途请求必须被取消');
+      expect(requests[2].isCancelled, isFalse);
+
+      completers[2].complete(_pngBytes);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('chat-image-bytes-retry-floor')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('chat-image-bytes-peer-floor')),
+        findsOneWidget,
+      );
+      expect(cache.peek(path), same(_pngBytes));
+      expect(cache.currentBytes, _pngBytes.length);
+    });
+
     testWidgets('路径或缓存切换时重新加载，不沿用旧图', (tester) async {
       final cacheA = ChatImageCache(fetch: (p) async => _pngBytes);
       final cacheB = ChatImageCache(fetch: (p) async => _pngBytes);

@@ -17,6 +17,11 @@ typedef CancellableChatImageFetcher = Future<Uint8List?> Function(
   ChatImageRequest request,
 );
 
+/// 一代在途请求被 refresh 取代后，记录其后继 future 供 CANCELED 的原调用方跟随。
+class _ImageLoadSlot {
+  Future<Uint8List?>? replacement;
+}
+
 /// 进程内聊天配图 LRU 缓存，按服务器 + 已认证账号作用域实例化。
 ///
 /// - 上限同时受字节数（默认 64 MiB）与条目数（默认 256）约束；
@@ -45,6 +50,7 @@ class ChatImageCache {
   final Map<String, Uint8List> _entries = {};
   final Map<String, Future<Uint8List?>> _inflight = {};
   final Map<String, ChatImageRequest> _requests = {};
+  final Map<String, _ImageLoadSlot> _slots = {};
   final Map<String, int> _watchers = {};
   final Map<String, int> _epochs = {};
   int _bytes = 0;
@@ -73,6 +79,7 @@ class ChatImageCache {
     if (!_inflight.containsKey(path)) return;
     _requests.remove(path)?.cancel();
     _inflight.remove(path);
+    _slots.remove(path);
     _epochs[path] = (_epochs[path] ?? 0) + 1;
   }
 
@@ -87,9 +94,13 @@ class ChatImageCache {
   /// 读取或下载配图。[refresh] 为 true 时忽略旧缓存并开启新一轮请求。
   Future<Uint8List?> load(String path, {bool refresh = false}) {
     if (_disposed) return Future.value(null);
+    _ImageLoadSlot? previousSlot;
     if (refresh) {
       _dropEntry(path);
       _epochs[path] = (_epochs[path] ?? 0) + 1;
+      final previous = _requests.remove(path);
+      previousSlot = _slots[path];
+      previous?.cancel();
       _inflight.remove(path);
     } else {
       final cached = peek(path);
@@ -100,6 +111,7 @@ class ChatImageCache {
     final epoch = _epochs[path] ?? 0;
     final generation = _generation;
     final request = cancellableFetch == null ? null : ChatImageRequest();
+    final slot = _ImageLoadSlot();
     late final Future<Uint8List?> future;
     future = () async {
       try {
@@ -112,7 +124,14 @@ class ChatImageCache {
             bytes = await fetch!(path);
           }
         } on StException catch (e) {
-          if (e.code == 'CANCELED') return null;
+          if (e.code == 'CANCELED') {
+            final replacement = slot.replacement;
+            if (!_disposed && replacement != null) {
+              // refresh 取消了旧请求：原调用方跟随替代请求，避免把取消误判成缺失。
+              return await replacement;
+            }
+            return null;
+          }
           rethrow;
         }
         if (_disposed || generation != _generation) return bytes;
@@ -125,11 +144,14 @@ class ChatImageCache {
             epoch == (_epochs[path] ?? 0)) {
           _inflight.remove(path);
           if (identical(_requests[path], request)) _requests.remove(path);
+          if (identical(_slots[path], slot)) _slots.remove(path);
         }
       }
     }();
     _inflight[path] = future;
+    _slots[path] = slot;
     if (request != null) _requests[path] = request;
+    previousSlot?.replacement = future;
     return future;
   }
 
@@ -160,6 +182,7 @@ class ChatImageCache {
     _bytes = 0;
     _inflight.clear();
     _requests.clear();
+    _slots.clear();
     _epochs.clear();
   }
 

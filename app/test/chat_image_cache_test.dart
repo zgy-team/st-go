@@ -131,6 +131,140 @@ void main() {
       expect(cache.peek('a'), same(newBytes));
     });
 
+    test('refresh 立即取消旧请求，原调用方复用替代请求结果', () async {
+      final requests = <ChatImageRequest>[];
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        cancellableFetch: (path, request) {
+          requests.add(request);
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          request.whenCancelled.then((_) {
+            if (!c.isCompleted) {
+              c.completeError(const StException(StChannel.network, 'CANCELED'));
+            }
+          });
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      final oldFuture = cache.load('a');
+      final newFuture = cache.load('a', refresh: true);
+      expect(requests, hasLength(2));
+      expect(requests[0].isCancelled, isTrue, reason: 'refresh 必须中断旧 HTTP');
+      expect(requests[1].isCancelled, isFalse);
+
+      final fresh = _bytes(4, 9);
+      completers[1].complete(fresh);
+      expect(await newFuture, same(fresh));
+      expect(
+        await oldFuture,
+        same(fresh),
+        reason: '旧调用方应跟随替代请求，不能把取消误当成 404 缺失',
+      );
+      expect(cache.peek('a'), same(fresh));
+      expect(cache.currentBytes, 4);
+    });
+
+    test('refresh 后替代请求失败时旧调用方收到同一错误且不写缓存', () async {
+      final requests = <ChatImageRequest>[];
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        cancellableFetch: (path, request) {
+          requests.add(request);
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          request.whenCancelled.then((_) {
+            if (!c.isCompleted) {
+              c.completeError(const StException(StChannel.network, 'CANCELED'));
+            }
+          });
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      final oldFuture = cache.load('a');
+      final newFuture = cache.load('a', refresh: true);
+      expect(requests[0].isCancelled, isTrue);
+      expect(requests, hasLength(2));
+
+      const failure = StException(StChannel.network, 'TIMEOUT');
+      completers[1].completeError(failure);
+      await expectLater(newFuture, throwsA(same(failure)));
+      await expectLater(oldFuture, throwsA(same(failure)));
+      expect(cache.peek('a'), isNull);
+      expect(cache.currentBytes, 0);
+    });
+
+    test('连续 refresh 时旧调用方跟随最新请求', () async {
+      final requests = <ChatImageRequest>[];
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        cancellableFetch: (path, request) {
+          requests.add(request);
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          request.whenCancelled.then((_) {
+            if (!c.isCompleted) {
+              c.completeError(const StException(StChannel.network, 'CANCELED'));
+            }
+          });
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      final first = cache.load('a');
+      final second = cache.load('a', refresh: true);
+      final third = cache.load('a', refresh: true);
+      expect(requests, hasLength(3));
+      expect(requests[0].isCancelled, isTrue);
+      expect(requests[1].isCancelled, isTrue);
+      expect(requests[2].isCancelled, isFalse);
+
+      final fresh = _bytes(5, 7);
+      completers[2].complete(fresh);
+      expect(await third, same(fresh));
+      expect(await second, same(fresh));
+      expect(await first, same(fresh));
+      expect(cache.peek('a'), same(fresh));
+      expect(cache.currentBytes, 5);
+    });
+
+    test('refresh 后离屏取消替代请求，所有旧调用方返回 null 且不写缓存', () async {
+      final requests = <ChatImageRequest>[];
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        cancellableFetch: (path, request) {
+          requests.add(request);
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          request.whenCancelled.then((_) {
+            if (!c.isCompleted) {
+              c.completeError(const StException(StChannel.network, 'CANCELED'));
+            }
+          });
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      cache.retain('a');
+      final oldFuture = cache.load('a');
+      final newFuture = cache.load('a', refresh: true);
+      expect(requests[0].isCancelled, isTrue);
+      expect(requests, hasLength(2));
+
+      cache.release('a');
+      expect(requests[1].isCancelled, isTrue, reason: '最后引用离开应取消当前请求');
+      expect(await oldFuture, isNull);
+      expect(await newFuture, isNull);
+      expect(cache.peek('a'), isNull);
+      expect(cache.currentBytes, 0);
+    });
+
     test('refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片', () async {
       var version = 0;
       final cache = ChatImageCache(

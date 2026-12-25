@@ -5,8 +5,10 @@ import 'package:st_protocol/st_protocol.dart';
 
 import '../core/app_db.dart';
 import '../core/reader_style.dart';
+import '../core/remote_keepalive.dart';
 import '../core/repository.dart';
 import '../core/session_store.dart';
+import '../core/sync_coordinator.dart';
 
 /// 在 main() 里用 overrideWithValue 注入。
 final appDbProvider = Provider<AppDb>(
@@ -159,6 +161,36 @@ final repositoryProvider = Provider<StRepository?>((ref) {
     db: ref.watch(appDbProvider),
     account: session.handle!,
   );
+});
+
+/// 同步协调器：作用域与仓库一致（规范化服务器 + 已认证账号）。
+///
+/// 阅读器与电脑页共用同一份任务/快照轮询、前后台切换和前台服务保活；
+/// 切账号、退出或仓库重建时旧协调器自动销毁，旧请求与定时器一并取消。
+final syncCoordinatorProvider = Provider<SyncCoordinator?>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  if (repo == null) return null;
+  final keepAlive = ref.read(remoteKeepAliveProvider);
+  final coordinator = SyncCoordinator(
+    repo: repo,
+    keepAlive: SyncKeepAliveHooks(
+      acquire: (text, {String avatar = '', String chat = ''}) =>
+          keepAlive.acquire(text, avatar: avatar, chat: chat),
+      touch: keepAlive.touch,
+      release: keepAlive.release,
+      label: (target) {
+        List<CharacterCard> cards = const [];
+        try {
+          cards = ref.read(charactersProvider).value ?? const [];
+        } on Object {
+          cards = const [];
+        }
+        return remoteKeepAliveText(target.avatar, target.chat, cards);
+      },
+    ),
+  );
+  ref.onDispose(coordinator.dispose);
+  return coordinator;
 });
 
 /// 主题模式（system / light / dark），持久化到本地库。

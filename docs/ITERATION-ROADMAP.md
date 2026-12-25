@@ -142,9 +142,9 @@ flowchart TD
 
 | 阶段 | 状态（2026-12-25） | 证据 |
 |---|---|---|
-| I0 | 本机等价检查三轮通过；提交后 CI 复核 | [I0 基线报告](performance/I0-baseline.md)；[原 CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
+| I0 | 本机等价检查三轮通过；format 修复 `b23a01d`；M2.1 提交 `e881e51` 的 CI run `51746832073` 已成功 | [I0 基线报告](performance/I0-baseline.md)；[原 CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
 | M2.1 | 主机侧 L1/L2 通过（R01–R03）；L3/真机阻塞，阶段未通过 | [M2.1 验收记录](performance/M2.1.md)：app 75 项、client 21 项、protocol 12 项 |
-| M2.2 | 待复现、实现与复验 | R04 源码审查；当前已有部分遥控路径 |
+| M2.2 | R04 核心链路主机侧 L1/L2 通过：协调器 8 项、阅读器/电脑页真实入口 Widget 各 1 项，全量 app 85 项；整列表重建、新内容提示、网络状态监听与 L3/真机阻塞，阶段未通过 | [M2.2 验收记录](performance/M2.2.md)：版本 `1.2.0+3`，基点 `e881e51`；三轮关键回归每轮 19 项 |
 | M1.5 | 待实现、验证原生渲染管线 | R05；[主机初测](performance/M0.5.md) |
 | M0.5 / L3 | 未验收 | Android 真机、完整隔离 ST、后台性能待做 |
 | M3 | 部分已有代码，待前置阶段门禁 | 搜索、只读 swipe、头像、导出与分享已有实现 |

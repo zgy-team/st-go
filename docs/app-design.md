@@ -173,7 +173,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 1. 生成 `requestId`（32 位小写 hex），连同账号作用域、目标、动作参数/ref/destination、文本、`epoch`、`createdAt` 先写 `pending_request`，状态为待提交；同账号同目标存在未解决请求时阻塞新提交。
 2. 调 `enqueue`；409/429 等明确拒绝记录原因并释放阻塞，不创建第二条请求；超时、断连、非预期响应记为结果未确认，不自动新建 ID。
-3. 按 §8.5 自适应轮询 `observe`（有任务 1s / 等回复 2s / 空闲前台 5s；后台仅待回复期间 2s）；任务进入 `claimed/replied/done` 或 `chatVersion` 变化 → 拉快照并渲染。
+3. 由账号/目标作用域的 `SyncCoordinator`（§6.5）运行两条独立通道：任务通道按 §8.5 自适应轮询 `observe` 至明确终态或 `unknown`，不因快照变化而停止；快照通道观察 `chatVersion` 变化或强制刷新时异步 `chats/get`，用增量 diff 更新受影响楼层并保留阅读状态。
 4. 网络中断或进程被杀：重启后只按原 `requestId` 对账：`send` 用 `observe.jobs`，非 send 用 `recovery-status`；`epoch` 变了（酒馆/插件重启）、列表截断或查不到 → 标 `unknown`，提示去电脑核对，**不自动重发**。
 5. 用户点「重新发送」才生成新 `requestId`；`tag` 永不自动重试。
 
@@ -184,8 +184,20 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 ### 6.4 断网与生命周期
 
 - 监听网络状态，断网时显示离线横幅并指数退避（2s→20s）；回前台、解锁、通知点击立即 `observe` + 拉快照。
+- 应用全局前后台由 `WidgetsBindingObserver` 通知 `SyncCoordinator.setAppActive`：回前台立即补轮询；后台仅保留待核对任务。当前未接入网络状态监听 Provider，网络恢复依赖现有退避重试（待补）。
 - 进入遥控模式把目标写入 `active_session`，前台服务通知显示「遥控中：角色 / 聊天」；退出或 5 分钟无活动自动停服。
+- 阅读器/电脑页通过路由观察器挂接同步：被其他路由盖住时电脑页停止空闲轮询，返回时立即补一轮；离开阅读器取消该目标的空闲与快照轮询，但有未解决任务时任务通道持续到终态/unknown。
 - 多服务器档案相互隔离：切换服务器时停止旧轮询，不清草稿。
+
+### 6.5 统一同步协调器（M2.2 已落码，主机侧 L1/L2）
+
+- `app/lib/core/sync_coordinator.dart` 的 `SyncCoordinator` 由 `syncCoordinatorProvider` 按当前仓库（服务器 + 已认证账号）创建，切账号/仓库重建时自动 `dispose` 旧实例。它取代页面各自持有的定时器，统一管理 `observe` 循环、取消/代际校验、single-flight、退避与保活。
+- 会话按 `RemoteTarget` 隔离，挂接来源：`readerAttached`（阅读器）、`statusAttached`（电脑页）、待核对 `pending`（账号 + 目标作用域）。前台有任一挂接即轮询；后台仅 `queued/unconfirmed/非终态 sent` 任务轮询。多个页面挂同一目标不会产生重复请求。
+- 任务通道：`observe` 成功后按原 `requestId` 对账（`send` 查 `observe.jobs`，非 send 查 `recovery-status`）；状态变化/终态广播 `SyncPendingEvent`。快照版本变化不结束任务轮询；`done/rejected/failed/expired/unknown` 等不再阻塞后释放保活并清理空闲会话。
+- 快照通道：`chatVersion` 变化、首次挂接或用户强制刷新才触发；独立 single-flight。请求发出时记录 `seenVersion`/`snapshotGeneration`；返回、落盘前后若账号/页面/版本已变化，结果丢弃并重取，旧版本不能覆盖新快照、缓存或 UI。成功落盘后发送 `SyncSnapshotEvent`，附带按楼层下标计算的 added/updated/removed diff。
+- 轮询节奏：前台空闲 5s；待核对 `queued/unconfirmed` 或任务 `queued/claimed` 1s；等回复 `replied` 2s；后台待核对 2s；网络失败按 `retryBackoff` 退避并在成功后清零；回前台/手动刷新立即触发。一个会话同一时刻只有一个定时器与一个 observe。
+- 可靠性与生命周期：每次回调校验会话 generation/identity；前台/手动刷新与在飞请求合并（`refreshQueued`）；回前台时若后台 observe 仍在飞，完成后立即补一轮而非等空闲定时器；`dispose` 取消所有定时器、完成等待者并释放前台服务。`RemoteKeepAlive` 仅在存在待核对任务时持有，通知跳转携带 avatar/chat/floor。
+- 已知边界（不虚报为完成）：`ReaderPage` 目前逻辑上使用 diff 结果清理 swipe/焦点，但列表仍整体 `setState` 替换 `_messages`，尚未做到只重建受影响楼层，也未实现「新内容」提示由用户决定是否跳转（滚动位置不被强制重置，搜索与草稿保留已有 Widget 回归）。这些与窗口化渲染一起纳入 M1.5；真实酒馆/真机锁屏/省电未 L3 验收。
 
 ## 7. 本地数据
 
@@ -256,16 +268,16 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 ### 8.5 网络与轮询（省电）
 
-- 自适应轮询：有任务 queued/claimed → 1s；等回复 → 2s；空闲前台 → 5s；后台仅在「待回复」时由前台服务 2s 轮询；任务终态或 5 分钟无活动立即停服。
-- HTTP keep-alive、gzip；请求去重（single-flight）；离开页面取消请求。
-- 只轮询当前激活服务器与目标；切换服务器停止旧循环。
+- 自适应轮询：有任务 queued/claimed/未确认 → 1s；等回复 → 2s；空闲前台 → 5s；后台仅在存在待核对任务（queued/unconfirmed/非终态 sent）时由前台服务 2s 轮询；任务终态或进入 unknown 立即释放保活，空闲与 5 分钟无活动停服沿用前台服务策略。
+- 每个目标只保留一个链式定时器；observe/snapshot 各自 single-flight；网络错误用 `retryBackoff` 退避；离开阅读器取消空闲与快照轮询，有未解决任务时保留任务通道到明确终态/unknown（任务连续性优先于离页取消）。
+- 请求带代际/版本校验，过期响应不入库、不进 UI；只轮询当前激活服务器与目标，切换服务器/账号停止旧循环并清理会话。
 
 ## 9. 后台与通知
 
 - 服务类型 `dataSync`，Android 14 声明类型；设置页引导关闭电池优化（只提示）。
 - 通知渠道：`remote_status`（常驻低优先级）、`remote_result`（高优先级）、`update`（更新）。
 - 权限：`POST_NOTIFICATIONS`（13+）运行时请求；拒绝只影响后台通知。
-- 后台仅在待回复期间 2s 轮询（见 §8.5）；服务端 `QUEUE_MS=120s` 内未认领标 `QUEUE_EXPIRED`，App 照常展示。
+- 后台仅在存在待核对任务期间 2s 轮询（见 §6.5、§8.5）；待核对结束立即释放保活；服务端 `QUEUE_MS=120s` 内未认领标 `QUEUE_EXPIRED`，App 照常展示为待人工核对。
 
 ## 10. 安全与隐私
 

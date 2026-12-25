@@ -7,9 +7,8 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
-import '../../core/remote_keepalive.dart';
 import '../../core/repository.dart';
-import '../../core/retry.dart';
+import '../../core/sync_coordinator.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../remote/remote_status.dart';
@@ -37,13 +36,10 @@ class ReaderPage extends ConsumerStatefulWidget {
   ConsumerState<ReaderPage> createState() => _ReaderPageState();
 }
 
-class _ReaderPageState extends ConsumerState<ReaderPage>
-    with WidgetsBindingObserver {
+class _ReaderPageState extends ConsumerState<ReaderPage> {
   List<ChatMessage>? _messages;
   int _fetchedAt = 0;
   bool _fromCache = false;
-  Timer? _retryTimer;
-  int _retryAttempt = 0;
   bool _loadingFresh = true;
   StException? _error;
 
@@ -57,10 +53,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   PendingRequest? _pending;
   String _sendStatus = '';
   bool _sending = false;
-  Timer? _pollTimer;
-  bool _polling = false;
-  int _pollGeneration = 0;
-  String? _baselineChatVersion;
+
+  SyncCoordinator? _coordinator;
+  StreamSubscription<SyncEvent>? _syncSub;
 
   Timer? _draftTimer;
   bool _draftLoaded = false;
@@ -70,19 +65,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _input.addListener(_onInputChanged);
-    _load();
-    _recoverPending();
-    _loadDraft();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _stopPolling();
-    unawaited(ref.read(remoteKeepAliveProvider).release());
-    _retryTimer?.cancel();
+    unawaited(_syncSub?.cancel());
+    _syncSub = null;
+    _coordinator?.detachReader(_target);
+    _coordinator = null;
     _draftTimer?.cancel();
     _input.removeListener(_onInputChanged);
     if (_draftLoaded) unawaited(_persistDraft(_input.text));
@@ -94,6 +85,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   // ---- 草稿：按聊天隔离，退出不清；发送成功即清（设计稿 §7） ----
 
   Future<void> _loadDraft() async {
+    if (!mounted) return;
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
     _repoRef = repo;
@@ -142,21 +134,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      // 回前台：先补一次快照；有待确认请求时恢复轮询（保留 baseline）。
-      _load();
-      final p = _pending;
-      if (p != null && _pollTimer == null && pendingNeedsReconcile(p)) {
-        _startPolling(p);
-      }
-    } else {
-      // 切后台/失焦：停轮询（设计稿 §6.4），回来再续。
-      _stopPolling();
-    }
-  }
-
   String get _characterName => widget.avatar.replaceAll(
     RegExp(r'\.(png|jpe?g|webp)$', caseSensitive: false),
     '',
@@ -172,78 +149,153 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _isCurrentRepo(StRepository repo) =>
       mounted && identical(ref.read(repositoryProvider), repo);
 
-  Future<void> _load({bool manual = false}) async {
+  /// 绑定/切换同步协调器。只在 build 或生命周期回调中调用；
+  /// 切换账号时立刻丢弃上一个仓库的展示数据，避免短暂串号。
+  void _bindCoordinator(SyncCoordinator? next) {
+    final old = _coordinator;
+    if (identical(old, next)) return;
+    final oldSub = _syncSub;
+    _syncSub = null;
+    if (oldSub != null) unawaited(oldSub.cancel());
+    old?.detachReader(_target);
+    _coordinator = next;
+    _messages = null;
+    _fetchedAt = 0;
+    _fromCache = false;
+    _error = null;
+    _loadingFresh = next != null;
+    _searchOpen = false;
+    _search.clear();
+    _focusIndex = null;
+    _floorJumped = false;
+    _swipeView.clear();
+    _pending = null;
+    _sendStatus = '';
+    _sending = false;
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    _draftLoaded = false;
+    _repoRef = null;
+    _draftSeenText = '';
+    if (_input.text.isNotEmpty) _input.clear();
+    if (next == null) return;
+    _syncSub = next.events.listen((event) {
+      if (!identical(_coordinator, next)) return;
+      _onSyncEvent(event);
+    });
+    scheduleMicrotask(_loadDraft);
     final repo = ref.read(repositoryProvider);
-    if (repo == null) return;
-    if (manual) {
-      _retryTimer?.cancel();
-      _retryTimer = null;
-      _retryAttempt = 0;
-    }
-    setState(() => _loadingFresh = true);
+    if (repo != null) unawaited(_loadCache(repo));
+    next.attachReader(_target);
+  }
 
+  /// 先展示本地缓存；协调器随后推送的新快照会无缝替换，不打断滚动。
+  Future<void> _loadCache(StRepository repo) async {
+    ({List<ChatMessage> messages, int fetchedAt})? cached;
     try {
-      final cached = await repo.cachedChat(widget.avatar, widget.chat);
-      if (!_isCurrentRepo(repo)) return;
-      if (cached != null) {
-        setState(() {
-          _messages = cached.messages;
-          _fetchedAt = cached.fetchedAt;
-          _fromCache = true;
-          _error = null;
-        });
-        _jumpToFocusFloor(cached.messages.length);
-      }
+      cached = await repo.cachedChat(widget.avatar, widget.chat);
     } on Object {
-      // 本地缓存读失败（如损坏行）当没有缓存，继续走网络刷新。
-      if (!_isCurrentRepo(repo)) return;
+      cached = null;
     }
+    if (!mounted ||
+        !identical(ref.read(repositoryProvider), repo) ||
+        _messages != null) {
+      return;
+    }
+    if (cached == null) return;
+    setState(() {
+      _messages = cached!.messages;
+      _fetchedAt = cached.fetchedAt;
+      _fromCache = true;
+      _error = null;
+    });
+    _jumpToFocusFloor(cached.messages.length);
+  }
 
-    try {
-      final fresh = await repo.fetchChat(widget.avatar, widget.chat);
-      if (!_isCurrentRepo(repo)) return;
-      _retryTimer?.cancel();
-      _retryTimer = null;
-      _retryAttempt = 0;
+  void _onSyncEvent(SyncEvent event) {
+    if (!mounted || event.target != _target) return;
+    if (event is SyncSnapshotStartEvent) {
+      // 只有用户主动刷新或首次加载时展示进度条；后台推送的增量更新静默进行。
+      if (!_loadingFresh && _messages == null) {
+        setState(() => _loadingFresh = true);
+      }
+      return;
+    }
+    if (event is SyncSnapshotEvent) {
+      final msgs = event.messages;
       setState(() {
-        _messages = fresh;
-        _swipeView.clear();
-        _fetchedAt = DateTime.now().millisecondsSinceEpoch;
+        _messages = msgs;
+        _fetchedAt = event.fetchedAt;
         _fromCache = false;
         _error = null;
         _loadingFresh = false;
+        if (event.removedIndexes.isNotEmpty) _focusIndex = null;
+        _swipeView.removeWhere((idx, view) {
+          if (idx < 0 || idx >= msgs.length) return true;
+          final m = msgs[idx];
+          if (m.index != idx) return true;
+          return view < 0 || view >= swipeTexts(m).length;
+        });
       });
-      _jumpToFocusFloor(fresh.length);
-    } on StException catch (e) {
-      if (!_isCurrentRepo(repo)) return;
+      _jumpToFocusFloor(msgs.length);
+      return;
+    }
+    if (event is SyncSnapshotErrorEvent) {
       setState(() {
-        _error = e;
+        _error = event.error;
         _loadingFresh = false;
       });
-      if (e.channel == StChannel.network) _scheduleRetry();
-    } on Object catch (e) {
-      if (!_isCurrentRepo(repo)) return;
-      setState(() {
-        _error = StException(StChannel.protocol, 'BAD_RESPONSE', detail: '$e');
-        _loadingFresh = false;
-      });
+      return;
+    }
+    if (event is SyncObserveEvent) {
+      final err = event.error;
+      if (err != null) {
+        setState(() {
+          _error = err;
+          _loadingFresh = false;
+        });
+      }
+      return;
+    }
+    if (event is SyncPendingEvent) {
+      _applyPending(event.pending);
     }
   }
 
-  /// 网络失败自动重试：2s→4s→8s→16s→20s（页面被盖住就延后，不堆定时器）。
-  void _scheduleRetry() {
-    if (_retryTimer != null) return;
-    final attempt = _retryAttempt;
-    _retryAttempt = attempt + 1;
-    _retryTimer = Timer(retryBackoff(attempt), () {
-      _retryTimer = null;
-      if (!mounted) return;
-      if (_loadingFresh || ModalRoute.of(context)?.isCurrent == false) {
-        _scheduleRetry();
-        return;
-      }
-      _load();
+  void _applyPending(PendingRequest? resolved) {
+    if (!mounted) return;
+    if (resolved == null) {
+      if (_pending == null) return;
+      setState(() {
+        _pending = null;
+        _sendStatus = '';
+      });
+      return;
+    }
+    final old = _pending;
+    final changed =
+        old == null ||
+        old.requestId != resolved.requestId ||
+        old.state != resolved.state ||
+        old.error != resolved.error ||
+        old.job?.state != resolved.job?.state ||
+        old.job?.reason != resolved.job?.reason ||
+        old.job?.updated != resolved.job?.updated;
+    if (!changed) return;
+    setState(() {
+      _pending = resolved;
+      _sendStatus = describePendingRequest(resolved);
     });
+  }
+
+  /// 手动刷新：走同一协调器的 single-flight 请求，并强制重读一次快照。
+  Future<void> _refresh({bool manual = false}) async {
+    final coordinator = _coordinator;
+    if (coordinator == null) return;
+    if (manual && mounted) {
+      setState(() => _loadingFresh = true);
+    }
+    await coordinator.refreshNow(_target, forceSnapshot: true);
   }
 
   /// 通知/深链指定楼层：首次拿到消息后跳一次并高亮；越界就安静忽略。
@@ -264,132 +316,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   }
 
   // ---- 发送与待定请求（设计稿 §6.2） ----
-
-  void _stopPolling() {
-    _pollGeneration++;
-    _pollTimer?.cancel();
-    _pollTimer = null;
-  }
-
-  void _startPolling(PendingRequest pending, {RemoteObserve? initial}) {
-    _stopPolling();
-    if (initial != null) _baselineChatVersion = initial.chatVersion;
-    _syncKeepAlive();
-    // 第一拍先快问：刚入队的任务不一定已经出现在上一份 observe 里。
-    _schedulePoll(pending, const Duration(seconds: 1));
-  }
-
-  String get _keepAliveLabel => remoteKeepAliveText(
-    widget.avatar,
-    widget.chat,
-    ref.read(charactersProvider).value ?? const <CharacterCard>[],
-  );
-
-  /// 待回复期间锁住 Android 前台服务（设计稿 §8.5）：终态 / 离页即放。
-  void _syncKeepAlive() {
-    final p = _pending;
-    if (p != null && pendingNeedsReconcile(p)) {
-      unawaited(
-        ref
-            .read(remoteKeepAliveProvider)
-            .acquire(_keepAliveLabel, avatar: widget.avatar, chat: _chatId),
-      );
-    } else {
-      unawaited(ref.read(remoteKeepAliveProvider).release());
-    }
-  }
-
-  /// 链式定时器：每拍结束按最新 observe 的 remotePollInterval 排下一拍。
-  void _schedulePoll(PendingRequest pending, Duration delay) {
-    final gen = _pollGeneration;
-    _pollTimer?.cancel();
-    _pollTimer = Timer(delay, () {
-      if (!mounted || gen != _pollGeneration) return;
-      _pollOnce(pending, gen);
-    });
-  }
-
-  Future<void> _pollOnce(PendingRequest pending, int gen) async {
-    if (_polling) {
-      if (gen == _pollGeneration) {
-        _schedulePoll(pending, const Duration(seconds: 1));
-      }
-      return;
-    }
-    if (!mounted) {
-      _stopPolling();
-      return;
-    }
-    if (ModalRoute.of(context)?.isCurrent == false) {
-      if (gen == _pollGeneration) {
-        _schedulePoll(pending, const Duration(seconds: 1));
-      }
-      return;
-    }
-    final repo = ref.read(repositoryProvider);
-    if (repo == null) {
-      _stopPolling();
-      return;
-    }
-    if (pending.account.isNotEmpty && pending.account != repo.account) {
-      _stopPolling();
-      return;
-    }
-    _polling = true;
-    var next = const Duration(seconds: 1);
-    try {
-      final observe = await repo.client.remoteObserve(pending.target);
-      next = remotePollInterval(observe);
-      if (!_isCurrentRepo(repo) || _pending?.requestId != pending.requestId) {
-        return;
-      }
-      ref.read(remoteKeepAliveProvider).touch();
-      final resolved = await repo.resolvePending(pending, observe);
-      if (!_isCurrentRepo(repo) || _pending?.requestId != pending.requestId) {
-        return;
-      }
-      final job = resolved.job;
-      final changed =
-          resolved.state != pending.state ||
-          job?.state != pending.job?.state ||
-          job?.reason != pending.job?.reason;
-      if (changed) {
-        setState(() {
-          _pending = resolved;
-          _sendStatus = describePendingRequest(resolved);
-        });
-        _syncKeepAlive();
-      }
-      if (resolved.state == PendingRequestState.unknown) {
-        _stopPolling();
-        _syncKeepAlive();
-        return;
-      }
-      final terminal = job != null && RemoteJobStates.isTerminal(job.state);
-      final versionChanged =
-          observe.chatVersion != null &&
-          observe.chatVersion != _baselineChatVersion;
-      if (terminal || versionChanged) {
-        _stopPolling();
-        _syncKeepAlive();
-        _baselineChatVersion = observe.chatVersion;
-        await _load();
-      }
-    } on StException catch (e) {
-      if (!_isCurrentRepo(repo)) return;
-      setState(() => _sendStatus = '轮询失败：${e.userMessage}（稍后重试）');
-    } on Object catch (e) {
-      if (!_isCurrentRepo(repo)) return;
-      setState(() => _sendStatus = '轮询失败：$e（稍后重试）');
-    } finally {
-      _polling = false;
-      if (_isCurrentRepo(repo) &&
-          gen == _pollGeneration &&
-          _pending?.requestId == pending.requestId) {
-        _schedulePoll(pending, next);
-      }
-    }
-  }
 
   bool _guardUnresolvedPending() {
     final active = _pending;
@@ -439,12 +365,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _pending = pending;
         _sendStatus = describePendingRequest(pending);
       });
+      _coordinator?.trackPending(pending, initialObserve: observe);
       if (pending.state == PendingRequestState.sent ||
           pending.state == PendingRequestState.unconfirmed) {
         _input.clear();
         _draftTimer?.cancel();
         unawaited(_persistDraft(''));
-        _startPolling(pending, initial: observe);
       }
     } on StException catch (e) {
       if (!_isCurrentRepo(repo)) return;
@@ -455,64 +381,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       setState(() => _sendStatus = '发送失败：$e');
     } finally {
       if (_isCurrentRepo(repo)) setState(() => _sending = false);
-    }
-  }
-
-  Future<void> _recoverPending() async {
-    final repo = ref.read(repositoryProvider);
-    if (repo == null) return;
-    List<PendingRequest> rows;
-    try {
-      rows = await repo.listPendingForTarget(widget.avatar, _chatId);
-    } on Object {
-      return;
-    }
-    PendingRequest? active;
-    for (final p in rows) {
-      if (pendingNeedsReconcile(p)) {
-        active = p;
-        break;
-      }
-    }
-    if (active == null || !_isCurrentRepo(repo)) return;
-    setState(() {
-      _pending = active;
-      _sendStatus = '有一条待确认的请求，正在核对…';
-    });
-    _syncKeepAlive();
-    final target = active;
-    try {
-      final observe = await repo.client.remoteObserve(target.target);
-      if (!_isCurrentRepo(repo) || _pending?.requestId != target.requestId) {
-        return;
-      }
-      final resolved = await repo.resolvePending(target, observe);
-      if (!_isCurrentRepo(repo) || _pending?.requestId != target.requestId) {
-        return;
-      }
-      setState(() {
-        _pending = resolved;
-        _sendStatus = describePendingRequest(resolved);
-      });
-      _syncKeepAlive();
-      final job = resolved.job;
-      if (resolved.state == PendingRequestState.sent &&
-          job != null &&
-          !RemoteJobStates.isTerminal(job.state)) {
-        _startPolling(resolved, initial: observe);
-      }
-    } on StException catch (e) {
-      if (!_isCurrentRepo(repo)) return;
-      setState(() => _sendStatus = '核对请求失败：${e.userMessage}');
-      final cur = _pending;
-      if (cur != null &&
-          cur.requestId == target.requestId &&
-          pendingNeedsReconcile(cur)) {
-        _startPolling(cur);
-      }
-    } on Object catch (e) {
-      if (!_isCurrentRepo(repo)) return;
-      setState(() => _sendStatus = '核对请求失败：$e');
     }
   }
 
@@ -663,7 +531,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
     if (!confirmFloorRef(messages, selectedRef, action)) {
       _showSnack('这一楼已经变了，已刷新，请重新选择');
-      await _load();
+      await _refresh(manual: true);
       return;
     }
     setState(() {
@@ -695,7 +563,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _pending = pending;
         _sendStatus = describePendingRequest(pending);
       });
-      _startPolling(pending, initial: observe);
+      _coordinator?.trackPending(pending, initialObserve: observe);
     } on StException catch (e) {
       if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '${_labelOf(kind)}失败：${e.userMessage}');
@@ -838,6 +706,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final title = widget.chat.endsWith('.jsonl')
         ? widget.chat.substring(0, widget.chat.length - 6)
         : widget.chat;
+    final coordinator = ref.watch(syncCoordinatorProvider);
+    _bindCoordinator(coordinator);
     final messages = _messages;
     final style = ref.watch(readerStyleProvider);
 
@@ -869,7 +739,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           IconButton(
             tooltip: '刷新',
             icon: const Icon(Icons.refresh),
-            onPressed: _loadingFresh ? null : () => _load(manual: true),
+            onPressed: _loadingFresh ? null : () => _refresh(manual: true),
           ),
         ],
         bottom: _loadingFresh
@@ -882,7 +752,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       body: messages == null
           ? (_error == null
                 ? const Center(child: CircularProgressIndicator())
-                : ErrorRetry(message: _error!.userMessage, onRetry: _load))
+                : ErrorRetry(
+                    message: _error!.userMessage,
+                    onRetry: () => _refresh(manual: true),
+                  ))
           : Column(
               children: [
                 if (_error != null)
@@ -890,7 +763,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                     text: _error!.channel == StChannel.network
                         ? '刷新失败：${_error!.userMessage}（显示的是本地缓存，会自动重试）'
                         : '刷新失败：${_error!.userMessage}（显示的是本地缓存）',
-                    onRetry: () => _load(manual: true),
+                    onRetry: () => _refresh(manual: true),
                   ),
                 if (_error == null && _fromCache)
                   _Banner(text: '离线缓存 · 更新于 ${formatDateTime(_fetchedAt)}'),

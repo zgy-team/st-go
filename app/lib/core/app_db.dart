@@ -250,6 +250,7 @@ class AppDb {
         whereArgs: [baseUrl, account, avatar, chatFile],
       );
       int id;
+      Map<int, String> previous = const {};
       if (rows.isEmpty) {
         id = await txn.insert('snapshots', {
           'base_url': baseUrl,
@@ -260,7 +261,17 @@ class AppDb {
         });
       } else {
         id = rows.first['id']! as int;
-        await txn.delete('messages', where: 'snapshot_id = ?', whereArgs: [id]);
+        final oldRows = await txn.query(
+          'messages',
+          columns: ['idx', 'payload'],
+          where: 'snapshot_id = ?',
+          whereArgs: [id],
+        );
+        previous = {
+          for (final r in oldRows)
+            if (r['idx'] is int && r['payload'] is String)
+              r['idx']! as int: r['payload']! as String,
+        };
         await txn.update(
           'snapshots',
           {'fetched_at': now},
@@ -269,12 +280,26 @@ class AppDb {
         );
       }
       final batch = txn.batch();
+      final nextIndexes = <int>{};
       for (final m in messages) {
+        final payload = jsonEncode(m.raw);
+        nextIndexes.add(m.index);
+        if (previous[m.index] == payload) continue;
         batch.insert('messages', {
           'snapshot_id': id,
           'idx': m.index,
-          'payload': jsonEncode(m.raw),
-        });
+          'payload': payload,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      // 删除已不存在的旧楼层（idx 由 parseSnapshot 保证连续；仍按集合兜底）。
+      for (final idx in previous.keys) {
+        if (!nextIndexes.contains(idx)) {
+          batch.delete(
+            'messages',
+            where: 'snapshot_id = ? AND idx = ?',
+            whereArgs: [id, idx],
+          );
+        }
       }
       await batch.commit(noResult: true);
     });

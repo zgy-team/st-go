@@ -16,13 +16,14 @@ class StGoApp extends ConsumerStatefulWidget {
   ConsumerState<StGoApp> createState() => _StGoAppState();
 }
 
-class _StGoAppState extends ConsumerState<StGoApp> {
+class _StGoAppState extends ConsumerState<StGoApp> with WidgetsBindingObserver {
   bool _ready = false;
   NotificationTarget? _pending;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final links = ref.read(notificationLinksProvider);
     links.listen(_openFromNotification);
     unawaited(
@@ -37,6 +38,20 @@ class _StGoAppState extends ConsumerState<StGoApp> {
       _pending = null;
       if (t != null) _navigate(t);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 全局生命周期由同步协调器统一处理：回前台立即刷新，后台仅保留待核对任务。
+    ref
+        .read(syncCoordinatorProvider)
+        ?.setAppActive(state == AppLifecycleState.resumed);
   }
 
   void _openFromNotification(NotificationTarget target) {

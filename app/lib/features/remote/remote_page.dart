@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
-import '../../core/remote_keepalive.dart';
 import '../../core/repository.dart';
+import '../../core/sync_coordinator.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import 'remote_status.dart';
@@ -23,26 +23,18 @@ class RemotePage extends ConsumerStatefulWidget {
   ConsumerState<RemotePage> createState() => _RemotePageState();
 }
 
-class _RemotePageState extends ConsumerState<RemotePage>
-    with RouteAware, WidgetsBindingObserver {
-  Timer? _timer;
+class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
   RemoteTarget? _watching;
   ModalRoute<void>? _subscribed;
   RemoteObserve? _observe;
   StException? _error;
   int _updatedAt = 0;
-  bool _loading = false;
-  bool _appActive = true;
+  bool _covered = false;
+  SyncCoordinator? _coordinator;
+  StreamSubscription<SyncEvent>? _syncSub;
   List<PendingRequest> _pendingRows = const [];
   bool _pendingBusy = false;
   bool _switchBusy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _loadPending();
-  }
 
   @override
   void didChangeDependencies() {
@@ -57,163 +49,113 @@ class _RemotePageState extends ConsumerState<RemotePage>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     remoteRouteObserver.unsubscribe(this);
-    _stopTimer();
-    unawaited(ref.read(remoteKeepAliveProvider).release());
+    final sub = _syncSub;
+    _syncSub = null;
+    if (sub != null) unawaited(sub.cancel());
+    final coordinator = _coordinator;
+    _coordinator = null;
+    if (coordinator != null) coordinator.setStatusTarget(null);
     super.dispose();
   }
 
-  /// 一次只排一个定时器；后台只在有待回复任务时走 2 秒前台服务轮询（设计稿 §8.5）。
-  void _startTimer(RemoteTarget target) {
-    _timer?.cancel();
-    final delay = _backgroundPending
-        ? remoteBackgroundPollInterval
-        : remotePollInterval(_observe);
-    _timer = Timer(delay, () {
-      if (!mounted || _watching != target || !_shouldPoll) return;
-      _refresh(target);
-    });
-  }
-
-  void _stopTimer() {
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  bool get _routeCurrent {
-    final route = ModalRoute.of(context);
-    return route == null || route.isCurrent;
-  }
-
-  /// 退到后台但还有 queued/claimed/replied 的任务：前台服务继续轮询。
-  bool get _backgroundPending => !_appActive && _observe?.activeJob != null;
-
-  bool get _shouldPoll => _routeCurrent && (_appActive || _backgroundPending);
-
-  String get _keepAliveLabel => remoteKeepAliveText(
-    _watching?.avatar ?? '',
-    _watching?.chat ?? '',
-    ref.read(charactersProvider).value ?? const <CharacterCard>[],
-  );
-
-  /// 只有退后台且有待回复任务时才挂前台服务；回前台/终态/换页/换目标即放。
-  void _syncKeepAlive() {
-    final want =
-        _watching != null &&
-        !_appActive &&
-        _routeCurrent &&
-        _observe?.activeJob != null;
-    if (want) {
-      unawaited(
-        ref
-            .read(remoteKeepAliveProvider)
-            .acquire(
-              _keepAliveLabel,
-              avatar: _watching?.avatar ?? '',
-              chat: _watching?.chat ?? '',
-            ),
-      );
-    } else {
-      unawaited(ref.read(remoteKeepAliveProvider).release());
+  /// 绑定/切换同步协调器；账号或仓库变化时立即丢弃上一个会话的展示状态。
+  void _bindCoordinator(SyncCoordinator? next) {
+    final old = _coordinator;
+    if (identical(old, next)) return;
+    final oldSub = _syncSub;
+    _syncSub = null;
+    if (oldSub != null) unawaited(oldSub.cancel());
+    if (old != null) old.setStatusTarget(null);
+    _coordinator = next;
+    _observe = null;
+    _error = null;
+    _updatedAt = 0;
+    _pendingRows = const [];
+    _pendingBusy = false;
+    _switchBusy = false;
+    if (next != null) {
+      _syncSub = next.events.listen((event) {
+        if (!identical(_coordinator, next)) return;
+        _onSyncEvent(event);
+      });
+      scheduleMicrotask(_loadPending);
     }
+    _syncStatusTarget();
   }
 
-  /// 目标变化时切换轮询（空闲前台 5 秒，设计稿 §8.5）。
+  /// 只有当前页可见且选定了目标时才观察；被新路由盖住时立即停掉空闲轮询。
+  void _syncStatusTarget() {
+    final coordinator = _coordinator;
+    if (coordinator == null) return;
+    final target = _watching;
+    coordinator.setStatusTarget(_covered ? null : target);
+  }
+
   void _syncTarget(RemoteTarget? target) {
-    if (target == null) {
-      _watching = null;
-      _stopTimer();
-      _syncKeepAlive();
-      return;
-    }
     if (_watching == target) return;
     _watching = target;
     _observe = null;
     _error = null;
     _updatedAt = 0;
-    _stopTimer();
-    _syncKeepAlive();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _watching != target) return;
-      _refresh(target);
-    });
-    _startTimer(target);
+    _syncStatusTarget();
+  }
+
+  void _onSyncEvent(SyncEvent event) {
+    if (!mounted || event.target != _watching) return;
+    if (event is SyncObserveEvent) {
+      setState(() {
+        if (event.observe != null) _observe = event.observe;
+        _error = event.error;
+        _updatedAt = event.updatedAt;
+      });
+      return;
+    }
+    if (event is SyncPendingEvent) {
+      unawaited(_loadPending());
+    }
   }
 
   @override
   void didPushNext() {
-    _stopTimer();
-    _syncKeepAlive();
+    _covered = true;
+    _syncStatusTarget();
   }
 
   @override
   void didPopNext() {
-    final target = _watching;
-    if (target == null) return;
-    _syncKeepAlive();
-    if (!_shouldPoll) return;
-    _refresh(target);
-    _startTimer(target);
+    _covered = false;
+    _syncStatusTarget();
+    unawaited(_loadPending());
   }
 
   @override
   void didPop() {
-    _stopTimer();
-    _syncKeepAlive();
+    _covered = true;
+    _syncStatusTarget();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final resumed = state == AppLifecycleState.resumed;
-    if (resumed == _appActive) return;
-    _appActive = resumed;
-    _syncKeepAlive();
-    final target = _watching;
-    if (target == null) return;
-    if (_shouldPoll) {
-      if (resumed) _refresh(target);
-      _startTimer(target);
-    } else {
-      _stopTimer();
-    }
-  }
-
+  /// 手动刷新也走协调器的 single-flight，避免与后台轮询并发打服务器。
   Future<void> _refresh(RemoteTarget target) async {
-    if (_loading) return;
-    final client = ref.read(sessionProvider).client;
-    if (client == null) return;
-    _loading = true;
-    try {
-      final observe = await client.remoteObserve(target);
-      if (!mounted || _watching != target) return;
+    final coordinator = _coordinator;
+    if (coordinator == null || _watching != target) return;
+    final result = await coordinator.refreshNow(target);
+    if (!mounted ||
+        _watching != target ||
+        !identical(_coordinator, coordinator)) {
+      return;
+    }
+    if (result != null) {
       setState(() {
-        _observe = observe;
+        _observe = result;
         _error = null;
         _updatedAt = DateTime.now().millisecondsSinceEpoch;
       });
-      ref.read(remoteKeepAliveProvider).touch();
-      _syncKeepAlive();
-    } on StException catch (e) {
-      if (!mounted || _watching != target) return;
-      setState(() => _error = e);
-    } on Object catch (e) {
-      if (!mounted || _watching != target) return;
-      setState(
-        () => _error = StException(
-          StChannel.protocol,
-          'BAD_RESPONSE',
-          detail: '$e',
-        ),
-      );
-    } finally {
-      _loading = false;
-      unawaited(_loadPending());
-      if (mounted) {
-        _syncKeepAlive();
-        if (_watching == target && _shouldPoll) _startTimer(target);
-      }
+    } else {
+      final err = coordinator.latestError(target);
+      if (err != null) setState(() => _error = err);
     }
+    unawaited(_loadPending());
   }
 
   // ---- 待确认请求（电脑页列表；不自动重发，只做 observe 核对） ----
@@ -244,6 +186,9 @@ class _RemotePageState extends ConsumerState<RemotePage>
       if (!_isCurrentRepo(repo)) return;
       final resolved = await repo.resolvePending(p, observe);
       if (!_isCurrentRepo(repo)) return;
+      if (p.target == _watching) {
+        _coordinator?.trackPending(resolved, initialObserve: observe);
+      }
       setState(() {
         _pendingRows = [
           for (final r in _pendingRows)
@@ -283,7 +228,10 @@ class _RemotePageState extends ConsumerState<RemotePage>
   Future<void> _runSwitch(RemoteTarget target, RemoteTarget dest) async {
     final observe = _observe;
     final repo = ref.read(repositoryProvider);
-    if (observe == null || repo == null || _switchBusy) return;
+    final coordinator = _coordinator;
+    if (observe == null || repo == null || coordinator == null || _switchBusy) {
+      return;
+    }
     if (!observe.canSwitch) {
       _snack('电脑端还没上报切聊天能力（插件版本旧或页面不在当前聊天）');
       return;
@@ -321,25 +269,18 @@ class _RemotePageState extends ConsumerState<RemotePage>
         serverVersion: observe.serverVersion,
       );
       if (!_isCurrentRepo(repo) || _watching != target) return;
+      coordinator.trackPending(p, initialObserve: observe);
       // 切聊天 claim 回执超时是 90 秒（设计稿 §12.3）；最多等 30 秒，超了交给轮询与队列卡。
       final deadline = DateTime.now().add(const Duration(seconds: 30));
       while (mounted &&
           _watching == target &&
           !pendingSettled(p) &&
           DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(seconds: 1));
+        await Future<void>.delayed(const Duration(milliseconds: 400));
         if (!mounted || _watching != target) break;
-        final fresh = await repo.client.remoteObserve(target);
-        if (!_isCurrentRepo(repo) || _watching != target) break;
-        setState(() {
-          _observe = fresh;
-          _error = null;
-          _updatedAt = DateTime.now().millisecondsSinceEpoch;
-        });
-        p = await repo.resolvePending(p, fresh);
-        if (!_isCurrentRepo(repo) || _watching != target) return;
+        p = coordinator.pendingFor(target) ?? p;
       }
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentRepo(repo) || !mounted) return;
       final job = p.job;
       if (job != null && job.state == RemoteJobStates.done) {
         // 电脑已经在新聊天里：手机端目标跟着切过去。
@@ -463,6 +404,8 @@ class _RemotePageState extends ConsumerState<RemotePage>
   @override
   Widget build(BuildContext context) {
     final target = ref.watch(remoteTargetProvider);
+    final coordinator = ref.watch(syncCoordinatorProvider);
+    _bindCoordinator(coordinator);
     _syncTarget(target);
     return Scaffold(
       appBar: AppBar(

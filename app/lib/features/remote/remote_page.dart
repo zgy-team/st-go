@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
+import '../../core/remote_keepalive.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import 'remote_status.dart';
@@ -58,14 +59,18 @@ class _RemotePageState extends ConsumerState<RemotePage>
     WidgetsBinding.instance.removeObserver(this);
     remoteRouteObserver.unsubscribe(this);
     _stopTimer();
+    unawaited(ref.read(remoteKeepAliveProvider).release());
     super.dispose();
   }
 
-  /// 一次只排一个定时器；间隔跟着 observe 走（设计稿 §8.5）。
+  /// 一次只排一个定时器；后台只在有待回复任务时走 2 秒前台服务轮询（设计稿 §8.5）。
   void _startTimer(RemoteTarget target) {
     _timer?.cancel();
-    _timer = Timer(remotePollInterval(_observe), () {
-      if (!mounted || _watching != target || !_visible) return;
+    final delay = _backgroundPending
+        ? remoteBackgroundPollInterval
+        : remotePollInterval(_observe);
+    _timer = Timer(delay, () {
+      if (!mounted || _watching != target || !_shouldPoll) return;
       _refresh(target);
     });
   }
@@ -75,10 +80,34 @@ class _RemotePageState extends ConsumerState<RemotePage>
     _timer = null;
   }
 
-  bool get _visible {
-    if (!_appActive) return false;
+  bool get _routeCurrent {
     final route = ModalRoute.of(context);
     return route == null || route.isCurrent;
+  }
+
+  /// 退到后台但还有 queued/claimed/replied 的任务：前台服务继续轮询。
+  bool get _backgroundPending => !_appActive && _observe?.activeJob != null;
+
+  bool get _shouldPoll => _routeCurrent && (_appActive || _backgroundPending);
+
+  String get _keepAliveLabel => remoteKeepAliveText(
+    _watching?.avatar ?? '',
+    _watching?.chat ?? '',
+    ref.read(charactersProvider).value ?? const <CharacterCard>[],
+  );
+
+  /// 只有退后台且有待回复任务时才挂前台服务；回前台/终态/换页/换目标即放。
+  void _syncKeepAlive() {
+    final want =
+        _watching != null &&
+        !_appActive &&
+        _routeCurrent &&
+        _observe?.activeJob != null;
+    if (want) {
+      unawaited(ref.read(remoteKeepAliveProvider).acquire(_keepAliveLabel));
+    } else {
+      unawaited(ref.read(remoteKeepAliveProvider).release());
+    }
   }
 
   /// 目标变化时切换轮询（空闲前台 5 秒，设计稿 §8.5）。
@@ -86,6 +115,7 @@ class _RemotePageState extends ConsumerState<RemotePage>
     if (target == null) {
       _watching = null;
       _stopTimer();
+      _syncKeepAlive();
       return;
     }
     if (_watching == target) return;
@@ -94,6 +124,7 @@ class _RemotePageState extends ConsumerState<RemotePage>
     _error = null;
     _updatedAt = 0;
     _stopTimer();
+    _syncKeepAlive();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _watching != target) return;
       _refresh(target);
@@ -102,28 +133,37 @@ class _RemotePageState extends ConsumerState<RemotePage>
   }
 
   @override
-  void didPushNext() => _stopTimer();
+  void didPushNext() {
+    _stopTimer();
+    _syncKeepAlive();
+  }
 
   @override
   void didPopNext() {
     final target = _watching;
-    if (target == null || !_appActive) return;
+    if (target == null) return;
+    _syncKeepAlive();
+    if (!_shouldPoll) return;
     _refresh(target);
     _startTimer(target);
   }
 
   @override
-  void didPop() => _stopTimer();
+  void didPop() {
+    _stopTimer();
+    _syncKeepAlive();
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final resumed = state == AppLifecycleState.resumed;
     if (resumed == _appActive) return;
     _appActive = resumed;
+    _syncKeepAlive();
     final target = _watching;
     if (target == null) return;
-    if (resumed && _visible) {
-      _refresh(target);
+    if (_shouldPoll) {
+      if (resumed) _refresh(target);
       _startTimer(target);
     } else {
       _stopTimer();
@@ -143,6 +183,8 @@ class _RemotePageState extends ConsumerState<RemotePage>
         _error = null;
         _updatedAt = DateTime.now().millisecondsSinceEpoch;
       });
+      ref.read(remoteKeepAliveProvider).touch();
+      _syncKeepAlive();
     } on StException catch (e) {
       if (!mounted || _watching != target) return;
       setState(() => _error = e);
@@ -158,7 +200,10 @@ class _RemotePageState extends ConsumerState<RemotePage>
     } finally {
       _loading = false;
       unawaited(_loadPending());
-      if (mounted && _watching == target && _visible) _startTimer(target);
+      if (mounted) {
+        _syncKeepAlive();
+        if (_watching == target && _shouldPoll) _startTimer(target);
+      }
     }
   }
 

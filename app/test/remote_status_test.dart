@@ -259,4 +259,8 @@ void _pendingStatusTests() {
       contains('不会自动重发'),
     );
   });
+
+  test('后台待回复轮询固定 2 秒（设计稿 §8.5）', () {
+    expect(remoteBackgroundPollInterval, const Duration(seconds: 2));
+  });
 }

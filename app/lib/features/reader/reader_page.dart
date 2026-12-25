@@ -236,20 +236,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _schedulePoll(pending, const Duration(seconds: 1));
   }
 
-  String get _keepAliveLabel {
-    var name = widget.avatar;
-    if (name.toLowerCase().endsWith('.png')) {
-      name = name.substring(0, name.length - 4);
-    }
-    final chars = ref.read(charactersProvider).value ?? const <CharacterCard>[];
-    for (final c in chars) {
-      if (c.avatar == widget.avatar) {
-        name = c.name;
-        break;
-      }
-    }
-    return '$name / $_chatId';
-  }
+  String get _keepAliveLabel => remoteKeepAliveText(
+    widget.avatar,
+    widget.chat,
+    ref.read(charactersProvider).value ?? const <CharacterCard>[],
+  );
 
   /// 待回复期间锁住 Android 前台服务（设计稿 §8.5）：终态 / 离页即放。
   void _syncKeepAlive() {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:st_protocol/st_protocol.dart';
 
 const kForegroundChannel = 'stgo/foreground';
 
@@ -68,3 +69,25 @@ final remoteKeepAliveProvider = Provider<RemoteKeepAlive>((ref) {
   ref.onDispose(() => unawaited(keepAlive.release()));
   return keepAlive;
 });
+
+/// 常驻通知内容：「角色名 / 聊天 id」；角色名查不到就退回头像文件名。
+String remoteKeepAliveText(
+  String avatar,
+  String chat,
+  List<CharacterCard> characters,
+) {
+  var name = avatar;
+  if (name.toLowerCase().endsWith('.png')) {
+    name = name.substring(0, name.length - 4);
+  }
+  for (final c in characters) {
+    if (c.avatar == avatar) {
+      name = c.name;
+      break;
+    }
+  }
+  final chatId = chat.endsWith('.jsonl')
+      ? chat.substring(0, chat.length - 6)
+      : chat;
+  return '$name / $chatId';
+}

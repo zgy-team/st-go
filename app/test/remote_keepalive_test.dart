@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:st_go/core/remote_keepalive.dart';
+import 'package:st_protocol/st_protocol.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -57,5 +58,11 @@ void main() {
     expect(k.running, isTrue);
     await k.release();
     expect(k.running, isFalse);
+  });
+
+  test('通知文案：优先角色名，找不到退回头像名，聊天去掉 .jsonl', () {
+    final chars = [const CharacterCard(avatar: 'Alice.png', name: '爱丽丝')];
+    expect(remoteKeepAliveText('Alice.png', '酒馆之夜.jsonl', chars), '爱丽丝 / 酒馆之夜');
+    expect(remoteKeepAliveText('Nox.png', 'Main', chars), 'Nox / Main');
   });
 }

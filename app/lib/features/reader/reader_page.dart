@@ -60,6 +60,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   PendingRequest? _pending;
   String _sendStatus = '';
   bool _sending = false;
+  RemoteObserve? _observe;
 
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
@@ -382,6 +383,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       return;
     }
     if (event is SyncObserveEvent) {
+      final latest = event.observe;
+      if (latest != null) _observe = latest;
       final err = event.error;
       if (err != null) {
         setState(() {
@@ -529,18 +532,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     FloorActionKind.edit => Icons.edit_outlined,
     FloorActionKind.delete => Icons.delete_outline,
     FloorActionKind.roll => Icons.refresh,
+    FloorActionKind.tag => Icons.local_offer_outlined,
   };
 
   String _labelOf(FloorActionKind kind) => switch (kind) {
     FloorActionKind.edit => '编辑',
     FloorActionKind.delete => '删除',
     FloorActionKind.roll => '重 roll',
+    FloorActionKind.tag => '柏宝绘 tag',
   };
 
   Future<void> _openFloorActions(int index) async {
     final messages = _messages;
     if (messages == null || index < 0 || index >= messages.length) return;
-    final options = availableFloorActions(messages, index);
+    final options = availableFloorActions(messages, index, observe: _observe);
     if (options.isEmpty) {
       _showSnack('这一楼不能操作（缺少时间戳、重复或被系统隐藏）');
       return;
@@ -567,13 +572,40 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
               ListTile(
                 leading: Icon(_iconFor(o.kind)),
                 title: Text(o.label),
-                onTap: () => Navigator.pop(ctx, o.kind),
+                subtitle: o.hint.isEmpty ? null : Text(o.hint),
+                enabled: o.enabled,
+                onTap: o.enabled ? () => Navigator.pop(ctx, o.kind) : null,
               ),
           ],
         ),
       ),
     );
     if (kind == null || !mounted) return;
+    if (kind == FloorActionKind.tag) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('柏宝绘手动 tag'),
+          content: Text(
+            '只为第 ${index + 1} 楼当前回复生成 tag，不自动出图。\n'
+            '请先在电脑关闭柏宝绘「自动生成 tag」和「自动生成图片」。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('确认生成'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      await _runFloorAction(kind, ref);
+      return;
+    }
     if (kind == FloorActionKind.edit) {
       final text = await _promptEdit(msg);
       if (text == null || !mounted) return;
@@ -655,6 +687,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       FloorActionKind.edit => RemoteActions.edit,
       FloorActionKind.delete => RemoteActions.delete,
       FloorActionKind.roll => RemoteActions.roll,
+      FloorActionKind.tag => RemoteActions.tag,
     };
     if (kind == FloorActionKind.edit) {
       final t = text ?? '';
@@ -668,6 +701,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       await _refresh(manual: true);
       return;
     }
+    if (kind == FloorActionKind.tag &&
+        !canTagFloor(messages, selectedRef.index)) {
+      _showSnack('这楼已有 tag、不是助手回复或已编辑，不能生成');
+      return;
+    }
     setState(() {
       _sending = true;
       _sendStatus = '正在确认电脑状态…';
@@ -675,11 +713,35 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     try {
       final observe = await repo.client.remoteObserve(_target);
       if (!_isCurrentRepo(repo)) return;
+      _observe = observe;
       final view = describeRemoteStatus(observe);
       if (!view.canSend) {
         final why = view.hint.isEmpty
             ? view.title
             : '${view.title}：${view.hint}';
+        setState(() => _sendStatus = why);
+        _showSnack(why);
+        return;
+      }
+      if (kind == FloorActionKind.tag) {
+        final why = tagBlockReason(observe);
+        if (why != null) {
+          setState(() => _sendStatus = why);
+          _showSnack(why);
+          return;
+        }
+      }
+      // observe 期间快照可能已被自动同步更新：入队前再用最新快照复核一次。
+      final latest = _messages;
+      if (latest == null || !confirmFloorRef(latest, selectedRef, action)) {
+        _showSnack('这一楼已经变了，已刷新，请重新选择');
+        if (mounted) setState(() => _sending = false);
+        await _refresh(manual: true);
+        return;
+      }
+      if (kind == FloorActionKind.tag &&
+          !canTagFloor(latest, selectedRef.index)) {
+        final why = '这楼已有 tag、不是助手回复或已编辑，不能生成';
         setState(() => _sendStatus = why);
         _showSnack(why);
         return;

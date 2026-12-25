@@ -20,6 +20,34 @@ class RemoteStatusView {
   bool get canSend => tone == RemoteTone.ready;
 }
 
+/// 柏宝绘手动 tag 的能力门（设计稿 §12.3）。
+///
+/// 返回 `null` 才能显示/发起；否则是只禁用 tag 入口的中文原因。
+/// 对应插件 `manual-tag.js:manualTagStatus` 与 `server/st-remote-poc.mjs`：
+/// - `tagProtocol` 必须是 [remoteTagProtocol]（当前为 2）；
+/// - `tagStatus` 必须是 `ready`（柏宝绘版本、启用状态、关闭自动生成全部满足）。
+String? tagBlockReason(RemoteObserve o) {
+  if (o.tagProtocol != remoteTagProtocol) {
+    return '电脑端 tag 协议版本不匹配（需要 tagProtocol=$remoteTagProtocol），请更新 st-remote 插件';
+  }
+  switch (o.tagStatus) {
+    case 'ready':
+      return null;
+    case 'TAG_PLUGIN_MISSING':
+      return '电脑没有加载柏宝绘，先在电脑启用它';
+    case 'TAG_PLUGIN_VERSION':
+      return '此功能仅兼容柏宝绘 v0.3.9，请核对电脑版本';
+    case 'TAG_PLUGIN_DISABLED':
+      return '请先在电脑启用柏宝绘';
+    case 'TAG_AUTO_SETTINGS':
+      return '请在电脑柏宝绘关闭「自动生成 tag」和「自动生成图片」后再试';
+    case null:
+      return '电脑端未上报柏宝绘状态，请更新 st-remote 插件';
+    default:
+      return '电脑端柏宝绘未就绪（${o.tagStatus}）';
+  }
+}
+
 /// 把插件原始状态翻成中文文案与「能不能发」。
 RemoteStatusView describeRemoteStatus(RemoteObserve o) {
   if (o.workerPresence == 'other-chat') {
@@ -126,7 +154,7 @@ String remoteJobStateLabel(String state) {
     case RemoteJobStates.imageTimeout:
       return '图片生成超时';
     case RemoteJobStates.noTags:
-      return '没有标签';
+      return '未写入新 tag';
     default:
       return state;
   }
@@ -146,7 +174,7 @@ String remoteActionLabel(String action) {
     case RemoteActions.switchChat:
       return '切换聊天';
     case RemoteActions.tag:
-      return '打标签';
+      return '柏宝绘 tag';
     default:
       return action;
   }
@@ -158,19 +186,31 @@ String describePendingRequest(PendingRequest p) {
     final why = p.error.isEmpty
         ? ''
         : '（${StException(StChannel.protocol, p.error).userMessage}）';
-    return '无法确认这条消息的结果$why，请到电脑上核对；不会自动重发';
+    return '无法确认这次${remoteActionLabel(p.action)}的结果$why，请到电脑上核对；不会自动重发';
   }
   if (p.state == PendingRequestState.failed) {
     final why = p.error.isEmpty
         ? ''
         : '（${StException(StChannel.protocol, p.error).userMessage}）';
-    return '发送失败$why；需要时请手动重发';
+    return '${remoteActionLabel(p.action)}失败$why；需要时请手动重发';
   }
   if (p.state == PendingRequestState.unconfirmed) {
     return '已发出，但没拿到回执，正在用原请求编号向电脑核对；不会重复发送';
   }
   final job = p.job;
   if (job == null) return '已发送，等待电脑接单…';
+  if (job.action == RemoteActions.tag) {
+    final label = switch (job.state) {
+      RemoteJobStates.queued => '已排队，等待电脑接单',
+      RemoteJobStates.claimed => '电脑正在为该楼生成 tag',
+      RemoteJobStates.done => '电脑已保存该楼 tag',
+      RemoteJobStates.noTags => '柏宝绘已结束，未写入新 tag，可查看电脑端提示',
+      RemoteJobStates.blocked => '没有生成 tag',
+      RemoteJobStates.unknown => '未确认 tag 已保存',
+      _ => remoteJobStateLabel(job.state),
+    };
+    return '${remoteActionLabel(job.action)}：$label';
+  }
   return '${remoteActionLabel(job.action)}：${remoteJobStateLabel(job.state)}';
 }
 

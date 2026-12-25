@@ -65,6 +65,10 @@ class RemoteActions {
   static const all = {send, delete, roll, edit, switchChat, tag};
 }
 
+/// 柏宝绘手动 tag 的协议版本；`observe.tagProtocol` 必须逐位一致。
+/// 对应 st-remote-poc 0.1.22 `extension/manual-tag.js` 的 `TAG_PROTOCOL`。
+const int remoteTagProtocol = 2;
+
 /// 一步状态迁移记录。
 class RemoteJobStep {
   const RemoteJobStep({
@@ -224,6 +228,18 @@ const Set<String> remoteErrorCodes = {
   'VERSION_MISMATCH',
   'QUEUE_EXPIRED',
   'RECEIPT_TIMEOUT',
+  'TAG_PLUGIN_MISSING',
+  'TAG_PLUGIN_VERSION',
+  'TAG_PLUGIN_DISABLED',
+  'TAG_AUTO_SETTINGS',
+  'TAG_FLOOR_NOT_MOUNTED',
+  'TAG_PICKER_UNAVAILABLE',
+  'TAG_PICKER_CHANGED',
+  'TAG_ALREADY_EXISTS',
+  'TAG_PENDING',
+  'TAG_NO_CHANGE',
+  'TAG_NOT_OBSERVED',
+  'TAG_SAVED',
 };
 
 String? _str(Object? v) => v is String ? v : null;

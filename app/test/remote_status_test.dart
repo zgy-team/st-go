@@ -145,6 +145,105 @@ void main() {
 
   _pendingStatusTests();
 
+  test('柏宝绘手动 tag：协议门、插件状态与错误文案', () {
+    RemoteObserve tagObs({int protocol = 2, String? status = 'ready'}) =>
+        RemoteObserve(
+          epoch: 'e-1',
+          serverVersion: '0.1.22',
+          online: true,
+          workerPresence: 'fresh',
+          ready: true,
+          tagProtocol: protocol,
+          tagStatus: status,
+        );
+    expect(remoteTagProtocol, 2);
+    expect(tagBlockReason(tagObs()), isNull);
+    expect(tagBlockReason(tagObs(protocol: 1)), contains('协议版本'));
+    expect(tagBlockReason(tagObs(protocol: 3)), contains('协议版本'));
+    expect(tagBlockReason(tagObs(status: null)), isNotEmpty);
+    expect(
+      tagBlockReason(tagObs(status: 'TAG_PLUGIN_MISSING')),
+      '电脑没有加载柏宝绘，先在电脑启用它',
+    );
+    expect(
+      tagBlockReason(tagObs(status: 'TAG_PLUGIN_VERSION')),
+      '此功能仅兼容柏宝绘 v0.3.9，请核对电脑版本',
+    );
+    expect(tagBlockReason(tagObs(status: 'TAG_PLUGIN_DISABLED')), '请先在电脑启用柏宝绘');
+    expect(
+      tagBlockReason(tagObs(status: 'TAG_AUTO_SETTINGS')),
+      '请在电脑柏宝绘关闭「自动生成 tag」和「自动生成图片」后再试',
+    );
+    expect(tagBlockReason(tagObs(status: 'FUTURE')), contains('FUTURE'));
+    expect(remoteActionLabel(RemoteActions.tag), '柏宝绘 tag');
+    expect(
+      StException(StChannel.protocol, 'TAG_PLUGIN_VERSION').userMessage,
+      contains('0.3.9'),
+    );
+    expect(
+      StException(StChannel.protocol, 'TAG_SAVED').userMessage,
+      contains('已保存'),
+    );
+  });
+
+  test('待定的手动 tag 请求：失败/未知文案带动作名，不冒充发送', () {
+    PendingRequest tagReq(String state, {String error = ''}) => PendingRequest(
+      requestId: '00000000000000000000000000000000',
+      target: const RemoteTarget(avatar: 'a.png', chat: 'c'),
+      action: RemoteActions.tag,
+      epoch: 'e1',
+      state: state,
+      error: error,
+      createdAt: 0,
+      updatedAt: 0,
+    );
+    final failed = describePendingRequest(
+      tagReq(PendingRequestState.failed, error: 'TAG_PLUGIN_MISSING'),
+    );
+    expect(failed, contains('柏宝绘 tag失败'));
+    expect(failed, contains('电脑没有加载柏宝绘'));
+    final unknown = describePendingRequest(
+      tagReq(PendingRequestState.unknown, error: 'RECEIPT_TIMEOUT'),
+    );
+    expect(unknown, contains('柏宝绘 tag'));
+    expect(unknown, contains('不会自动重发'));
+
+    PendingRequest tagJob(String state) => PendingRequest(
+      requestId: '00000000000000000000000000000000',
+      target: const RemoteTarget(avatar: 'a.png', chat: 'c'),
+      action: RemoteActions.tag,
+      epoch: 'e1',
+      state: PendingRequestState.sent,
+      job: RemoteJob(
+        id: '00000000000000000000000000000000',
+        action: RemoteActions.tag,
+        state: state,
+        created: 1,
+        updated: 2,
+      ),
+      createdAt: 0,
+      updatedAt: 0,
+    );
+    expect(
+      describePendingRequest(tagJob(RemoteJobStates.queued)),
+      '柏宝绘 tag：已排队，等待电脑接单',
+    );
+    expect(
+      describePendingRequest(tagJob(RemoteJobStates.claimed)),
+      '柏宝绘 tag：电脑正在为该楼生成 tag',
+    );
+    expect(
+      describePendingRequest(tagJob(RemoteJobStates.done)),
+      '柏宝绘 tag：电脑已保存该楼 tag',
+    );
+    expect(
+      describePendingRequest(tagJob(RemoteJobStates.noTags)),
+      contains('未写入新 tag'),
+    );
+    expect(pendingSettled(tagJob(RemoteJobStates.noTags)), isTrue);
+    expect(pendingSettled(tagJob(RemoteJobStates.done)), isTrue);
+  });
+
   test('待确认请求：哪些要展示、哪些能再核对', () {
     PendingRequest req(String s, {RemoteJob? job}) => PendingRequest(
       requestId: generateRequestId(),

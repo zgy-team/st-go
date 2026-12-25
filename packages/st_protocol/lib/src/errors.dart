@@ -91,6 +91,30 @@ class StException implements Exception {
             return '电脑端回执超时，请到电脑上核对结果';
           case 'PENDING_UNRESOLVED':
             return '上一条请求还没有确认结果，请先等待或核对，不要重复发送';
+          case 'TAG_PLUGIN_MISSING':
+            return '电脑没有加载柏宝绘，先在电脑启用它';
+          case 'TAG_PLUGIN_VERSION':
+            return '此功能仅兼容柏宝绘 v0.3.9，请核对电脑版本';
+          case 'TAG_PLUGIN_DISABLED':
+            return '请先在电脑启用柏宝绘';
+          case 'TAG_AUTO_SETTINGS':
+            return '请在电脑柏宝绘关闭「自动生成 tag」和「自动生成图片」后再试';
+          case 'TAG_FLOOR_NOT_MOUNTED':
+            return '电脑还没加载这一楼的原生按钮，请先在电脑翻到该楼';
+          case 'TAG_PICKER_UNAVAILABLE':
+            return '未确认选段窗口。若电脑随后弹出选段，请取消后重新开启接单';
+          case 'TAG_PICKER_CHANGED':
+            return '原生选段窗口不是本楼的首次整楼生成，没有点击确认';
+          case 'TAG_ALREADY_EXISTS':
+            return '这楼已有 tag、不是助手回复，或已编辑；没有覆盖原内容';
+          case 'TAG_PENDING':
+            return '本楼任务或原生弹窗未结束，请先在电脑核对';
+          case 'TAG_NO_CHANGE':
+            return '柏宝绘已结束，未写入新 tag，可查看电脑端提示';
+          case 'TAG_NOT_OBSERVED':
+            return '没检测到已写入的 tag；请在电脑查看柏宝绘结果，不会自动重试';
+          case 'TAG_SAVED':
+            return '电脑已保存本楼的 tag';
           default:
             return '协议错误：$code';
         }

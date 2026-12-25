@@ -4,6 +4,12 @@
 //   STGO_BENCH_ROUTE=md|html|mixed STGO_BENCH_FIXTURE=<chat_2000.json> STGO_BENCH_OUT=out.json \
 //     build/linux/x64/profile/bundle/st_go_bench
 //
+// Android 模拟器/真机可没有进程环境变量，改用 --dart-define 传入路径与输出：
+//   flutter build apk --profile -t lib/bench/bench_main.dart \
+//     --dart-define=STGO_BENCH_ROUTE=md \
+//     --dart-define=STGO_BENCH_FIXTURE=/storage/emulated/0/Android/data/com.zgyteam.st_go/files/chat_2000.json \
+//     --dart-define=STGO_BENCH_OUT=/storage/emulated/0/Android/data/com.zgyteam.st_go/files/bench_md.json
+//
 // 观测：首屏首帧耗时（数据解析后到列表完成布局）、滚动期间 FrameTiming、进程内存。
 import 'dart:async';
 import 'dart:convert';
@@ -68,12 +74,30 @@ Future<({List<Floor> floors, int convertUs})> _loadFixture(
 }
 
 void main() {
-  final env = Platform.environment;
-  final route = env['STGO_BENCH_ROUTE'] ?? 'md';
-  final fixture =
-      env['STGO_BENCH_FIXTURE'] ?? 'tooling/bench/fixtures/chat_2000.json';
-  final out = env['STGO_BENCH_OUT'] ?? 'bench_$route.json';
+  final route = _benchSetting(
+    'STGO_BENCH_ROUTE',
+    const String.fromEnvironment('STGO_BENCH_ROUTE'),
+    'md',
+  );
+  final fixture = _benchSetting(
+    'STGO_BENCH_FIXTURE',
+    const String.fromEnvironment('STGO_BENCH_FIXTURE'),
+    'tooling/bench/fixtures/chat_2000.json',
+  );
+  final out = _benchSetting(
+    'STGO_BENCH_OUT',
+    const String.fromEnvironment('STGO_BENCH_OUT'),
+    'bench_$route.json',
+  );
   runApp(BenchApp(route: route, fixture: fixture, out: out));
+}
+
+/// Desktop 继续读取进程环境变量；Android 用 `--dart-define` 作为回退。
+String _benchSetting(String envKey, String defineValue, String fallback) {
+  final fromEnv = Platform.environment[envKey];
+  if (fromEnv != null && fromEnv.isNotEmpty) return fromEnv;
+  if (defineValue.isNotEmpty) return defineValue;
+  return fallback;
 }
 
 class BenchApp extends StatelessWidget {

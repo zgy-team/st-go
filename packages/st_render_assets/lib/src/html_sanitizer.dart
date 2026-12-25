@@ -1,0 +1,409 @@
+/// HTML 白名单清洗与文档隔离（M1.5）。
+///
+/// 显示层只允许静态排版标签；脚本、样式、内嵌框架、表单、SVG、外链资源全部
+/// 移除。整页 HTML/交互网页围栏替换为占位说明，不交给 WebView，也不执行脚本。
+library;
+
+const String omittedDocument = '此楼含交互网页，手机未运行其脚本。';
+const String blockedDisplayText = '这条消息暂时无法安全显示。';
+
+const Set<String> _voidTags = {'br', 'hr'};
+
+const Set<String> _allowedTags = {
+  'p',
+  'br',
+  'div',
+  'span',
+  'b',
+  'strong',
+  'i',
+  'em',
+  'u',
+  's',
+  'del',
+  'ins',
+  'mark',
+  'small',
+  'sub',
+  'sup',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'code',
+  'pre',
+  'table',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'th',
+  'td',
+  'caption',
+  'details',
+  'summary',
+  'a',
+};
+
+const Set<String> _removeWithContent = {
+  'script',
+  'style',
+  'iframe',
+  'object',
+  'embed',
+  'noscript',
+  'template',
+  'svg',
+  'math',
+  'form',
+  'textarea',
+  'select',
+  'button',
+  'video',
+  'audio',
+  'canvas',
+  'head',
+  'title',
+  'meta',
+  'link',
+  'base',
+  'frameset',
+  'frame',
+  'xmp',
+};
+
+const Set<String> _allowedAttrs = {
+  'class',
+  'title',
+  'colspan',
+  'rowspan',
+  'open',
+  'start',
+  'data-bbi-slot',
+};
+
+/// 将原始 HTML 片段清洗为可安全交给原生 HTML 渲染器的静态标记。
+///
+/// - 不在白名单的标签默认去掉标签保留文字；
+/// - 危险容器（script/style/iframe/svg/form 等）连同内容一起移除；
+/// - `a` 只保留文字，不保留可点击链接，避免手机端误跳转或泄露来源；
+/// - 所有属性值重新转义，事件处理器、style、src 全部丢弃；
+/// - 标签未闭合时自动补齐闭合，避免污染后续楼层。
+String sanitizeHtml(String input) {
+  if (input.isEmpty) return '';
+  final out = StringBuffer();
+  final stack = <String>[];
+  var i = 0;
+  final n = input.length;
+  while (i < n) {
+    final lt = input.indexOf('<', i);
+    if (lt < 0) {
+      out.write(_escapeText(input.substring(i)));
+      break;
+    }
+    if (lt > i) out.write(_escapeText(input.substring(i, lt)));
+    if (lt + 1 >= n) {
+      out.write('&lt;');
+      break;
+    }
+    final afterLt = input[lt + 1];
+    final startsTag =
+        afterLt == '/' ||
+        afterLt == '!' ||
+        afterLt == '?' ||
+        (afterLt.codeUnitAt(0) >= 65 && afterLt.codeUnitAt(0) <= 90) ||
+        (afterLt.codeUnitAt(0) >= 97 && afterLt.codeUnitAt(0) <= 122);
+    if (!startsTag) {
+      out.write('&lt;');
+      i = lt + 1;
+      continue;
+    }
+
+    // 注释/doctype/CDATA：整体丢弃。
+    if (input.startsWith('<!--', lt)) {
+      final end = input.indexOf('-->', lt + 4);
+      i = end < 0 ? n : end + 3;
+      continue;
+    }
+    if (input.startsWith('<![CDATA[', lt)) {
+      final end = input.indexOf(']]>', lt + 9);
+      i = end < 0 ? n : end + 3;
+      continue;
+    }
+    if (input.startsWith('<!', lt) || input.startsWith('<?', lt)) {
+      final end = input.indexOf('>', lt + 2);
+      i = end < 0 ? n : end + 1;
+      continue;
+    }
+
+    final gt = _findTagEnd(input, lt);
+    if (gt < 0) {
+      out.write(_escapeText(input.substring(lt)));
+      break;
+    }
+    final raw = input.substring(lt, gt + 1);
+    i = gt + 1;
+
+    String? name;
+    if (raw.startsWith('</')) {
+      final m = RegExp(r'^</\s*([A-Za-z][A-Za-z0-9:-]*)\s*>$').firstMatch(raw);
+      if (m == null) continue;
+      name = m.group(1)!.toLowerCase();
+      if (_removeWithContent.contains(name) || !_allowedTags.contains(name)) {
+        continue;
+      }
+      if (_voidTags.contains(name)) continue;
+      final idx = stack.lastIndexWhere((e) => e == name);
+      if (idx < 0) continue;
+      while (stack.length > idx) {
+        out.write('</${stack.removeLast()}>');
+      }
+      continue;
+    }
+
+    final open = RegExp(r'^<\s*([A-Za-z][A-Za-z0-9:-]*)([\s\S]*?)>$')
+        .firstMatch(raw);
+    if (open == null) {
+      out.write('&lt;');
+      i = lt + 1;
+      continue;
+    }
+    name = open.group(1)!.toLowerCase();
+    final attrsRaw = open.group(2) ?? '';
+    final selfClosing = attrsRaw.trimRight().endsWith('/');
+
+    if (_removeWithContent.contains(name) && !selfClosing) {
+      // 跳过整个危险容器（含嵌套同名），直到对应闭合标签或结尾。
+      i = _skipElement(input, i, name);
+      continue;
+    }
+    if (!_allowedTags.contains(name)) {
+      continue;
+    }
+    if (_voidTags.contains(name)) {
+      out.write('<$name>');
+      continue;
+    }
+
+    final attrs = _sanitizeAttrs(name, attrsRaw);
+    out.write('<$name$attrs>');
+    if (!selfClosing) {
+      stack.add(name);
+    } else if (!_voidTags.contains(name)) {
+      out.write('</$name>');
+    }
+  }
+  while (stack.isNotEmpty) {
+    out.write('</${stack.removeLast()}>');
+  }
+  return out.toString();
+}
+
+int _findTagEnd(String input, int start) {
+  var quote = 0;
+  for (var i = start + 1; i < input.length; i++) {
+    final c = input.codeUnitAt(i);
+    if (quote != 0) {
+      if (c == quote) quote = 0;
+    } else if (c == 34 || c == 39) {
+      quote = c;
+    } else if (c == 62) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+int _skipElement(String input, int from, String name) {
+  final pattern = RegExp(
+    '<(/?)${RegExp.escape(name)}(?=[\\s/>])[^>]*>',
+    caseSensitive: false,
+  );
+  var depth = 1;
+  for (final m in pattern.allMatches(input, from)) {
+    final closing = m.group(1) == '/';
+    final selfClosing = !closing && m.group(0)!.trimRight().endsWith('/>');
+    if (closing) {
+      depth--;
+      if (depth <= 0) return m.end;
+    } else if (!selfClosing) {
+      depth++;
+    }
+  }
+  return input.length;
+}
+
+String _sanitizeAttrs(String tag, String raw) {
+  final result = StringBuffer();
+  final attrPattern = RegExp(
+    r'''([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?''',
+  );
+  for (final m in attrPattern.allMatches(raw)) {
+    final key = m.group(1)!.toLowerCase();
+    if (!_allowedAttrs.contains(key)) continue;
+    if (tag == 'a' && key != 'title' && key != 'class') continue;
+    final value = m.group(2) ?? m.group(3) ?? m.group(4);
+    if (key == 'data-bbi-slot') {
+      // 只保留内部配图槽位标记，且必须是空的 div。
+      if (tag == 'div' && (value == null || value.isEmpty)) {
+        result.write(' data-bbi-slot=""');
+      }
+      continue;
+    }
+    if (key == 'open') {
+      if (tag == 'details') result.write(' open');
+      continue;
+    }
+    if (value == null) continue;
+    if (key == 'colspan' || key == 'rowspan' || key == 'start') {
+      if (!RegExp(r'^\d{1,3}$').hasMatch(value)) continue;
+    }
+    if (key == 'class' || key == 'title') {
+      if (value.length > 120) continue;
+    }
+    result.write(' $key="${_escapeAttr(value)}"');
+  }
+  return result.toString();
+}
+
+String _escapeText(String s) =>
+    s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+String _escapeAttr(String s) => s
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+/// 是否整页 HTML 文档（doctype 或 `<html>` 开头）。
+bool isFullHtmlDocument(String source) {
+  final s = source.trimLeft();
+  return RegExp(r'^<!doctype\s+html\b', caseSensitive: false).hasMatch(s) ||
+      RegExp(r'^<html(?:\s|>)', caseSensitive: false).hasMatch(s);
+}
+
+/// 是否带脚本的交互 HTML 片段。
+bool isInteractiveHtmlFragment(String source, String info) {
+  final lang = info.trim().toLowerCase();
+  if (!(lang == 'html' ||
+      lang == 'htm' ||
+      lang.startsWith('html ') ||
+      lang.startsWith('htm '))) {
+    return false;
+  }
+  return RegExp(
+        r'<(?:div|section|article|main|svg|style|details|body)\b',
+        caseSensitive: false,
+      ).hasMatch(source) &&
+      RegExp(r'<script(?:\s|>)', caseSensitive: false).hasMatch(source);
+}
+
+/// 静态 HTML 展示内容：移除脚本/样式/框架/注释，整页文档只取 body。
+String passiveDocumentBody(String source) {
+  var s = source;
+  s = s.replaceAll(RegExp(r'<!--[\s\S]*?(?:-->|$)'), '');
+  for (final tag in [
+    'script',
+    'style',
+    'iframe',
+    'object',
+    'noscript',
+    'template',
+  ]) {
+    s = s.replaceAll(
+      RegExp(
+        '<$tag\\b[^>]*>[\\s\\S]*?(?:</$tag\\s*>|\$)',
+        caseSensitive: false,
+      ),
+      '',
+    );
+  }
+  if (isFullHtmlDocument(source)) {
+    final body = RegExp(
+      r'<body\b[^>]*>([\s\S]*?)</body\s*>',
+      caseSensitive: false,
+    ).firstMatch(s);
+    return body == null ? '' : body.group(1)!.trim();
+  }
+  return s.trim();
+}
+
+/// 正文中的整页/交互文档围栏与裸 HTML 块替换为占位文本。
+///
+/// [emit] 返回占位标记（通常是以特殊字符包裹的唯一编号）；纯静态 HTML 围栏
+/// 保持原样，交给 Markdown 渲染器作为安全文本/清洗 HTML 处理。
+String projectDocuments(String text, String Function(String source) emit) {
+  if (!text.contains('<') && !text.contains('&lt;')) return text;
+  final out = StringBuffer();
+  final lines = text.split('\n');
+  var i = 0;
+  var plainStart = 0;
+
+  void flushPlain(int end) {
+    if (end <= plainStart) return;
+    final keepNewline = end < lines.length || text.endsWith('\n');
+    final plain =
+        '${lines.sublist(plainStart, end).join('\n')}${keepNewline ? '\n' : ''}';
+    out.write(_projectPlainBlocks(plain, emit));
+    plainStart = end;
+  }
+
+  while (i < lines.length) {
+    final line = lines[i];
+    final fence = RegExp(r'^( {0,3})(`{3,}|~{3,})(.*)$').firstMatch(line);
+    if (fence == null) {
+      i++;
+      continue;
+    }
+    final indent = fence.group(1)!;
+    final marker = fence.group(2)!;
+    final info = fence.group(3)!.trim();
+    final close = RegExp(
+      '^ {0,3}${RegExp.escape(marker[0])}{${marker.length},}[ \\t]*\\r?\$',
+    );
+    var end = i + 1;
+    while (end < lines.length && !close.hasMatch(lines[end])) {
+      end++;
+    }
+    if (end >= lines.length) {
+      i++;
+      continue;
+    }
+    flushPlain(i);
+    final bodyLines = lines.sublist(i + 1, end);
+    var body = bodyLines.join('\n');
+    if (body.trimLeft().startsWith('&lt;')) {
+      body = body.replaceAll('&lt;', '<').replaceAll('&gt;', '>');
+    }
+    if (isFullHtmlDocument(body) || isInteractiveHtmlFragment(body, info)) {
+      out.write('$indent$marker$info\n${emit(body)}\n\n');
+    } else {
+      out.write('${[line, ...bodyLines, lines[end]].join('\n')}\n');
+    }
+    plainStart = end + 1;
+    i = end + 1;
+  }
+  flushPlain(lines.length);
+  return out.toString();
+}
+
+String _projectPlainBlocks(String plain, String Function(String source) emit) {
+  // 裸整页文档：<!doctype html>... 或 <html>...</html>。
+  final pattern = RegExp(
+    r'(^|\n)[ \t]*((?:<!doctype\s+html\b[^>]*>\s*)?<html(?:\s|>)[\s\S]*?</html\s*>|<!doctype\s+html\b[^>]*>[\s\S]*?</body\s*>)',
+    caseSensitive: false,
+  );
+  return plain.replaceAllMapped(pattern, (m) {
+    final leading = m.group(1) ?? '';
+    final source = m.group(2)!;
+    return '$leading${emit(source)}\n\n';
+  });
+}

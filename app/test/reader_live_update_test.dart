@@ -103,32 +103,36 @@ List<ChatMessage> _msgs(
   bool imageReady = false,
 }) => [
   for (var i = 0; i < texts.length; i++)
-    ChatMessage(
-      index: i,
-      name: i.isEven ? 'Alice' : 'You',
-      isUser: i.isOdd,
-      sendDate: '2026-12-25 10:00:$i',
-      mes: texts[i],
-      swipeId: 0,
-      swipes: [texts[i]],
-      raw: {
-        'name': i.isEven ? 'Alice' : 'You',
-        'is_user': i.isOdd,
-        'send_date': '2026-12-25 10:00:$i',
-        'mes': texts[i],
-        'swipe_id': 0,
-        'swipes': [texts[i]],
-        if (i == imageOn)
-          'extra': {
-            'bbiImage': [
-              {
-                'status': imageReady ? 'ready' : 'pending',
-                'path': '/user/images/2026/late.png',
-              },
-            ],
-          },
-      },
-    ),
+    () {
+      // AI 楼按真实插件格式带正文标签；阅读器默认只显示 <content> 里的正文。
+      final mesh = i.isEven ? '<content>${texts[i]}</content>' : texts[i];
+      return ChatMessage(
+        index: i,
+        name: i.isEven ? 'Alice' : 'You',
+        isUser: i.isOdd,
+        sendDate: '2026-12-25 10:00:$i',
+        mes: mesh,
+        swipeId: 0,
+        swipes: [mesh],
+        raw: {
+          'name': i.isEven ? 'Alice' : 'You',
+          'is_user': i.isOdd,
+          'send_date': '2026-12-25 10:00:$i',
+          'mes': mesh,
+          'swipe_id': 0,
+          'swipes': [mesh],
+          if (i == imageOn)
+            'extra': {
+              'bbiImage': [
+                {
+                  'status': imageReady ? 'ready' : 'pending',
+                  'path': '/user/images/2026/late.png',
+                },
+              ],
+            },
+        },
+      );
+    }(),
 ];
 
 RemoteJob _job(String id, String state, {int updated = 1}) => RemoteJob(

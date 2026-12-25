@@ -396,6 +396,38 @@ class SillyTavernClient {
     ];
   }
 
+  /// 读取当前登录账号的 SillyTavern 设置（显示正则脚本、扩展开关等）。
+  ///
+  /// 只读接口；返回的永远不是另一账号的设置，因为服务端按当前会话身份
+  /// 返回。兼容两种响应形状：直接设置对象，或 `{settings: {...}}` 包装。
+  Future<Map<String, Object?>> settingsGet() async {
+    final text = await _send(
+      () => _dio.post<String>(
+        '/api/settings/get',
+        data: const <String, Object?>{},
+        options: Options(contentType: Headers.jsonContentType),
+      ),
+    );
+    final decoded = _tryDecode(text);
+    if (decoded is! Map) {
+      throw const StException(
+        StChannel.protocol,
+        'BAD_RESPONSE',
+        detail: 'settings',
+      );
+    }
+    final map = decoded.cast<String, Object?>();
+    final nested = map['settings'];
+    if (nested is Map) {
+      return nested.cast<String, Object?>();
+    }
+    final data = map['data'];
+    if (data is Map && data['settings'] is Map) {
+      return (data['settings'] as Map).cast<String, Object?>();
+    }
+    return map;
+  }
+
   /// 读取聊天快照；JSON 解析与模型构建放到临时 isolate，避免卡主线程。
   /// [chat] 是**不含** `.jsonl` 的文件名（SillyTavern 会自己补 `.jsonl`）。
   Future<List<ChatMessage>> chatGet({

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:st_client/st_client.dart';
 import 'package:st_protocol/st_protocol.dart';
+import 'package:st_render_assets/st_render_assets.dart';
 
 import 'app_db.dart';
 
@@ -23,6 +24,7 @@ class StRepository {
 
   String _charsKey() => 'chars|$baseUrl|$account';
   String _chatsKey(String avatar) => 'chats|$baseUrl|$account|$avatar';
+  String _regexConfigKey() => 'regex_config|$baseUrl|$account';
 
   // ---- 角色 ----
 
@@ -92,6 +94,25 @@ class StRepository {
       messages,
     );
     return messages;
+  }
+
+  // ---- 显示正则配置（只缓存脱敏后的显示规则，不落盘原始设置/API Key） ----
+
+  Future<DisplayRegexConfig> loadDisplayRegexConfig() async {
+    try {
+      final config = DisplayRegexConfig.fromSettings(
+        await client.settingsGet(),
+      );
+      await db.saveKv(_regexConfigKey(), config.toJson(), account: account);
+      return config;
+    } on StException {
+      final row = await db.loadKv(_regexConfigKey(), account: account);
+      final value = row?.value;
+      if (value is Map) {
+        return DisplayRegexConfig.fromCacheJson(value.cast<String, Object?>());
+      }
+      rethrow;
+    }
   }
 
   // ---- 草稿（不清除未确认草稿；按账号隔离） ----

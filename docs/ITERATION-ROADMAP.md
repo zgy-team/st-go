@@ -145,7 +145,7 @@ flowchart TD
 | I0 | 本机等价检查三轮通过；format 修复 `b23a01d`；M2.1 提交 `e881e51` 的 CI run `51746832073` 已成功 | [I0 基线报告](performance/I0-baseline.md)；[原 CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
 | M2.1 | 主机侧 L1/L2 通过（R01–R03）；L3/真机阻塞，阶段未通过 | [M2.1 验收记录](performance/M2.1.md)：app 75 项、client 21 项、protocol 12 项 |
 | M2.2 | R04 核心链路主机侧 L1/L2 通过：协调器 8 项、阅读器/电脑页真实入口 Widget 各 1 项，全量 app 85 项；整列表重建、新内容提示、网络状态监听与 L3/真机阻塞，阶段未通过 | [M2.2 验收记录](performance/M2.2.md)：版本 `1.2.0+3`，基点 `e881e51`；三轮关键回归每轮 19 项 |
-| M1.5 | 待实现、验证原生渲染管线 | R05；[主机初测](performance/M0.5.md) |
+| M1.5 | 部分通过（L1/L2）：正文标签/显示正则/白名单清洗/窗口 LRU/超长折叠已落码，app 88 项、render 包 34 项、client 24 项通过，关键回归三轮；窗口化 DB 分页/差量写入、真实图片加载、isolate/QuickJS、角色级标签、真机性能与真实酒馆金样未完成，阶段未通过 | [M1.5 验收记录](performance/M1.5.md)：版本 `1.3.0+4`，基点 `9754cc5`；[主机微基准](performance/raw/m1.5-host-2026-12-25.txt)（非真机） |
 | M0.5 / L3 | 未验收 | Android 真机、完整隔离 ST、后台性能待做 |
 | M3 | 部分已有代码，待前置阶段门禁 | 搜索、只读 swipe、头像、导出与分享已有实现 |
 | M4/M5 | 规划 | 未实现 |

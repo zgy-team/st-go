@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:st_client/st_client.dart';
 import 'package:st_protocol/st_protocol.dart';
+import 'package:st_render_assets/st_render_assets.dart';
 
 import '../core/app_db.dart';
 import '../core/reader_style.dart';
@@ -278,6 +279,81 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
 final readerStyleProvider = NotifierProvider<ReaderStyleNotifier, ReaderStyle>(
   ReaderStyleNotifier.new,
 );
+
+/// 正文标签偏好：按服务器 + 已认证账号隔离；改变只影响派生显示缓存。
+class ReaderTagsNotifier extends Notifier<List<String>> {
+  String? _scope;
+  String? _account;
+
+  @override
+  List<String> build() {
+    final session = ref.watch(sessionProvider);
+    final scope = _readerScope(session);
+    _scope = scope;
+    _account = scope == null ? null : session.handle;
+    if (scope != null) {
+      Future.microtask(() => _load(scope));
+    }
+    // 切换或退出先回默认标签，避免把上一账号的正文规则用于下一账号。
+    return List<String>.unmodifiable(defaultReaderTags);
+  }
+
+  Future<void> _load(String scope) async {
+    if (_scope != scope) return;
+    final account = _account;
+    if (account == null) return;
+    Object? value;
+    try {
+      value =
+          (await ref
+                  .read(appDbProvider)
+                  .loadKv('setting|reader_tags', account: account))
+              ?.value;
+    } on Object {
+      return;
+    }
+    if (_scope != scope) return;
+    if (value is List) {
+      final parsed = parseReaderTags(value.whereType<String>().join(','));
+      if (parsed != null && parsed.isNotEmpty) {
+        state = List<String>.unmodifiable(parsed);
+      }
+    }
+  }
+
+  /// 返回 false 表示输入非法（不改变当前生效标签）。
+  Future<bool> setTags(String raw) async {
+    final parsed = parseReaderTags(raw);
+    if (parsed == null || parsed.isEmpty) return false;
+    state = List<String>.unmodifiable(parsed);
+    await _save();
+    return true;
+  }
+
+  Future<void> reset() async {
+    state = List<String>.unmodifiable(defaultReaderTags);
+    await _save();
+  }
+
+  Future<void> _save() async {
+    final account = _account;
+    if (_scope == null || account == null) return;
+    await ref
+        .read(appDbProvider)
+        .saveKv('setting|reader_tags', state, account: account);
+  }
+}
+
+final readerTagsProvider = NotifierProvider<ReaderTagsNotifier, List<String>>(
+  ReaderTagsNotifier.new,
+);
+
+/// 当前账号的显示正则配置；加载中/失败时退回无脚本，不阻塞阅读。
+final displayRegexProvider = FutureProvider<DisplayRegexConfig>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  if (repo == null) return const DisplayRegexConfig();
+  return repo.loadDisplayRegexConfig();
+});
 
 /// 角色列表（仓库内部网络失败会退本地缓存）。
 final charactersProvider = FutureProvider<List<CharacterCard>>((ref) async {

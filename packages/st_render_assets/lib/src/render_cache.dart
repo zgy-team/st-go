@@ -1,0 +1,56 @@
+import 'dart:collection';
+
+import 'display_pipeline.dart';
+
+/// 有界 LRU 渲染窗口缓存。
+///
+/// 阅读器只保留当前窗口附近的渲染结果：输入（原始楼层、正文标签、正则配置、
+/// 用户/角色名、swipe、深度）不变时直接复用 [DisplayResult]，滚动、输入框
+/// 重建或窗口卡顿不会重复执行投影、正则与 HTML 清洗。
+class RenderCache {
+  RenderCache({this.capacity = 96})
+    : assert(capacity > 0, 'capacity must be positive');
+
+  final int capacity;
+  final LinkedHashMap<String, DisplayResult> _entries =
+      LinkedHashMap<String, DisplayResult>();
+
+  int _hits = 0;
+  int _misses = 0;
+
+  int get length => _entries.length;
+  int get hits => _hits;
+  int get misses => _misses;
+  Iterable<String> get keys => _entries.keys;
+
+  DisplayResult render(DisplayRequest request) {
+    final key = computeRequestKey(request);
+    final existing = _entries.remove(key);
+    if (existing != null) {
+      // 重新插入到尾部，最近使用。
+      _entries[key] = existing;
+      _hits++;
+      return existing;
+    }
+    _misses++;
+    final result = renderDisplay(request);
+    _entries[key] = result;
+    while (_entries.length > capacity) {
+      _entries.remove(_entries.keys.first);
+    }
+    return result;
+  }
+
+  DisplayResult? peek(String requestKey) => _entries[requestKey];
+
+  /// 只保留落在窗口内的 key（例如可见楼层 + 上下缓冲），其余立即释放。
+  void retainOnly(Set<String> keep) {
+    _entries.removeWhere((key, _) => !keep.contains(key));
+  }
+
+  void clear() {
+    _entries.clear();
+    _hits = 0;
+    _misses = 0;
+  }
+}

@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:st_protocol/st_protocol.dart';
+import 'package:st_render_assets/st_render_assets.dart';
 
 import '../../core/format.dart';
 import '../../core/repository.dart';
@@ -46,6 +48,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   final _input = TextEditingController();
   final _search = TextEditingController();
   final _itemScroll = ItemScrollController();
+  final _itemPositions = ItemPositionsListener.create();
+  final RenderCache _renderCache = RenderCache(capacity: 160);
+  DisplayRegexConfig _regex = const DisplayRegexConfig();
+  String? _regexScope;
+  Map<int, int> _depthByIndex = const {};
   bool _searchOpen = false;
   int? _focusIndex;
   bool _floorJumped = false;
@@ -66,6 +73,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   void initState() {
     super.initState();
     _input.addListener(_onInputChanged);
+    _itemPositions.itemPositions.addListener(_onVisiblePositionsChanged);
   }
 
   @override
@@ -75,6 +83,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _coordinator?.detachReader(_target);
     _coordinator = null;
     _draftTimer?.cancel();
+    _itemPositions.itemPositions.removeListener(_onVisiblePositionsChanged);
+    _renderCache.clear();
+    _depthByIndex = const {};
     _input.removeListener(_onInputChanged);
     if (_draftLoaded) unawaited(_persistDraft(_input.text));
     _input.dispose();
@@ -146,6 +157,125 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   RemoteTarget get _target =>
       RemoteTarget(avatar: widget.avatar, chat: _chatId);
 
+  /// 楼层深度：最新一条非系统消息为 0，越旧越大；与显示正则的 depth 过滤一致。
+  static Map<int, int> _computeDepths(List<ChatMessage> messages) {
+    final depths = <int, int>{};
+    var depth = 0;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final m = messages[i];
+      if (m.isSystem) continue;
+      depths[m.index] = depth++;
+    }
+    return depths;
+  }
+
+  DisplayRequest _requestFor(
+    ChatMessage m,
+    int shown,
+    List<String> tags,
+    DisplayRegexConfig regex,
+  ) {
+    return DisplayRequest(
+      rawText: swipeText(m, shown),
+      name: m.name,
+      characterName: m.isUser ? '你' : _characterName,
+      isUser: m.isUser,
+      isSystem: m.isSystem,
+      extraType: m.extraType,
+      depth: m.isSystem ? null : _depthByIndex[m.index],
+      readerTags: tags,
+      regex: regex,
+      swipeIndex: shown,
+      chatKey: '${widget.avatar}|${widget.chat}',
+    );
+  }
+
+  void _onVisiblePositionsChanged() {
+    if (!mounted) return;
+    final msgs = _messages;
+    if (msgs == null || msgs.isEmpty) return;
+    final positions = _itemPositions.itemPositions.value;
+    if (positions.isEmpty) return;
+    final tags = ref.read(readerTagsProvider);
+    final keep = <String>{};
+    for (final p in positions) {
+      // 当前窗口及前后各两楼预取；其余从内存缓存剔除，滚动回来再按需计算。
+      for (var i = p.index - 2; i <= p.index + 2; i++) {
+        if (i < 0 || i >= msgs.length) continue;
+        final m = msgs[i];
+        final shown = _swipeView[m.index] ?? initialSwipeIndex(m);
+        keep.add(computeRequestKey(_requestFor(m, shown, tags, _regex)));
+      }
+    }
+    if (keep.isNotEmpty) _renderCache.retainOnly(keep);
+  }
+
+  Future<void> _openReaderTagEditor(List<String> current) async {
+    var draft = current.join(', ');
+    String? error;
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('正文标签'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('只显示这些标签里的正文，用逗号分隔，例如 content, main。'),
+              const SizedBox(height: 12),
+              TextFormField(
+                initialValue: draft,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: '标签名',
+                  hintText: 'content',
+                  errorText: error,
+                ),
+                onChanged: (v) => draft = v,
+                onFieldSubmitted: (_) {
+                  if (parseReaderTags(draft) == null) {
+                    setLocal(() => error = '标签无效或为空，不能包含脚本/思考标签。');
+                  } else {
+                    Navigator.of(context).pop(draft);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(defaultReaderTags.join(', ')),
+              child: const Text('恢复默认'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (parseReaderTags(draft) == null) {
+                  setLocal(() => error = '标签无效或为空，不能包含脚本/思考标签。');
+                  return;
+                }
+                Navigator.of(context).pop(draft);
+              },
+              child: const Text('应用'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (raw == null || !mounted) return;
+    final ok = await ref.read(readerTagsProvider.notifier).setTags(raw);
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('标签无效，未应用')));
+    }
+  }
+
   bool _isCurrentRepo(StRepository repo) =>
       mounted && identical(ref.read(repositoryProvider), repo);
 
@@ -160,6 +290,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     old?.detachReader(_target);
     _coordinator = next;
     _messages = null;
+    _depthByIndex = const {};
+    _renderCache.clear();
     _fetchedAt = 0;
     _fromCache = false;
     _error = null;
@@ -205,6 +337,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     if (cached == null) return;
     setState(() {
       _messages = cached!.messages;
+      _depthByIndex = _computeDepths(cached.messages);
       _fetchedAt = cached.fetchedAt;
       _fromCache = true;
       _error = null;
@@ -225,6 +358,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       final msgs = event.messages;
       setState(() {
         _messages = msgs;
+        _depthByIndex = _computeDepths(msgs);
         _fetchedAt = event.fetchedAt;
         _fromCache = false;
         _error = null;
@@ -710,11 +844,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _bindCoordinator(coordinator);
     final messages = _messages;
     final style = ref.watch(readerStyleProvider);
+    final tags = ref.watch(readerTagsProvider);
+    final regexAsync = ref.watch(displayRegexProvider);
+    final session = ref.watch(sessionProvider);
+    final scope = session.loggedIn && session.baseUrl != null
+        ? '${session.baseUrl}|${session.handle}'
+        : null;
+    if (scope != _regexScope) {
+      _regexScope = scope;
+      _regex = const DisplayRegexConfig();
+      _renderCache.clear();
+    }
+    if (regexAsync.hasValue) _regex = regexAsync.requireValue;
+    final regex = _regex;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            tooltip: '正文标签',
+            icon: const Icon(Icons.sell_outlined),
+            onPressed: () => _openReaderTagEditor(tags),
+          ),
           IconButton(
             tooltip: '搜索消息',
             icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
@@ -803,11 +955,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                             final count = swipeTexts(m).length;
                             final shown =
                                 _swipeView[m.index] ?? initialSwipeIndex(m);
+                            final result = _renderCache.render(
+                              _requestFor(m, shown, tags, regex),
+                            );
                             return _MessageTile(
                               message: m,
                               highlight: _focusIndex == i,
                               onLongPress: () => _openFloorActions(i),
-                              displayText: swipeText(m, shown),
+                              result: result,
                               swipeIndex: count > 1 ? shown : -1,
                               swipeCount: count,
                               onShiftSwipe: (d) => _shiftSwipeView(m, d),
@@ -856,11 +1011,11 @@ class _Banner extends StatelessWidget {
   }
 }
 
-class _MessageTile extends StatelessWidget {
+class _MessageTile extends StatefulWidget {
   const _MessageTile({
     required this.message,
     required this.onLongPress,
-    required this.displayText,
+    required this.result,
     required this.swipeIndex,
     required this.swipeCount,
     required this.onShiftSwipe,
@@ -871,8 +1026,8 @@ class _MessageTile extends StatelessWidget {
   final ChatMessage message;
   final VoidCallback onLongPress;
 
-  /// 当前要渲染的文本（可能是只读切换后的另一个 swipe）。
-  final String displayText;
+  /// 投影、显示正则和白名单清洗后的派生显示文档。
+  final DisplayResult result;
 
   /// 当前 swipe 下标；-1 表示不显示切换条。
   final int swipeIndex;
@@ -882,7 +1037,67 @@ class _MessageTile extends StatelessWidget {
   final bool highlight;
 
   @override
+  State<_MessageTile> createState() => _MessageTileState();
+}
+
+class _MessageTileState extends State<_MessageTile> {
+  static const int _foldThreshold = 12000;
+  static const int _foldPreviewLength = 200;
+  bool _expanded = false;
+
+  @override
+  void didUpdateWidget(covariant _MessageTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.result.text != widget.result.text) _expanded = false;
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final theme = Theme.of(context);
+    final result = widget.result;
+    if (result.missingBody) {
+      return Text(
+        result.text,
+        style: widget.textStyle.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontStyle: FontStyle.italic,
+        ),
+      );
+    }
+    final full = result.text.replaceAll(
+      '<div data-bbi-slot=""></div>',
+      '<div data-bbi-slot="">[配图]</div>',
+    );
+    if (full.trim().isEmpty) return const SizedBox.shrink();
+    final foldable =
+        result.mode == DisplayRenderMode.markdown &&
+        full.length > _foldThreshold;
+    final text = foldable && !_expanded
+        ? '${full.substring(0, _foldPreviewLength)}…'
+        : full;
+    final rendered = result.mode == DisplayRenderMode.html
+        ? HtmlWidget(
+            text,
+            buildAsync: false,
+            textStyle: widget.textStyle,
+            onTapUrl: (_) async => false,
+          )
+        : GptMarkdown(text, style: widget.textStyle);
+    if (!foldable) return rendered;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        rendered,
+        TextButton(
+          onPressed: () => setState(() => _expanded = !_expanded),
+          child: Text(_expanded ? '收起' : '展开全文'),
+        ),
+      ],
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final message = widget.message;
     final theme = Theme.of(context);
     final isUser = message.isUser;
     final scheme = theme.colorScheme;
@@ -893,7 +1108,7 @@ class _MessageTile extends StatelessWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onLongPress: onLongPress,
+      onLongPress: widget.onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         child: Column(
@@ -919,8 +1134,8 @@ class _MessageTile extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 decoration: BoxDecoration(
-                  color: highlight ? scheme.tertiaryContainer : bg,
-                  border: highlight
+                  color: widget.highlight ? scheme.tertiaryContainer : bg,
+                  border: widget.highlight
                       ? Border.all(color: scheme.tertiary, width: 1.5)
                       : null,
                   borderRadius: BorderRadius.only(
@@ -930,12 +1145,10 @@ class _MessageTile extends StatelessWidget {
                     bottomRight: Radius.circular(isUser ? 4 : 14),
                   ),
                 ),
-                child: displayText.trim().isEmpty
-                    ? const SizedBox.shrink()
-                    : GptMarkdown(displayText, style: textStyle),
+                child: _buildBody(context),
               ),
             ),
-            if (swipeCount > 1)
+            if (widget.swipeCount > 1)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Row(
@@ -945,19 +1158,21 @@ class _MessageTile extends StatelessWidget {
                       tooltip: '上一版（只读）',
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
-                      onPressed: swipeIndex > 0 ? () => onShiftSwipe(-1) : null,
+                      onPressed: widget.swipeIndex > 0
+                          ? () => widget.onShiftSwipe(-1)
+                          : null,
                       icon: const Icon(Icons.chevron_left),
                     ),
                     Text(
-                      '${swipeIndex + 1}/$swipeCount',
+                      '${widget.swipeIndex + 1}/${widget.swipeCount}',
                       style: theme.textTheme.labelSmall,
                     ),
                     IconButton(
                       tooltip: '下一版（只读）',
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
-                      onPressed: swipeIndex < swipeCount - 1
-                          ? () => onShiftSwipe(1)
+                      onPressed: widget.swipeIndex < widget.swipeCount - 1
+                          ? () => widget.onShiftSwipe(1)
                           : null,
                       icon: const Icon(Icons.chevron_right),
                     ),

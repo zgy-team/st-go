@@ -1,0 +1,300 @@
+/// 消息显示投影管线（M1.5）。
+///
+/// 顺序与 st-remote / SillyTavern 1.19 对齐：
+/// 正文标签投影 → 隐藏配图提示标签 → 显示正则 → 移除正文标签标记
+/// → 文档隔离 → HTML 白名单清洗 → 输出渲染模式。
+library;
+
+import 'html_sanitizer.dart';
+import 'reader_tags.dart';
+import 'display_regex.dart';
+
+/// 渲染器版本进入缓存 key；规则语义变化时必须递增。
+const String rendererVersion = 'm1.5.0';
+
+const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
+
+enum DisplayRenderMode { markdown, html }
+
+class DisplayRequest {
+  const DisplayRequest({
+    required this.rawText,
+    required this.name,
+    required this.characterName,
+    this.userName = '你',
+    this.isUser = false,
+    this.isSystem = false,
+    this.extraType = '',
+    this.depth,
+    this.placement,
+    this.readerTags = defaultReaderTags,
+    this.regex = const DisplayRegexConfig(),
+    this.swipeIndex = 0,
+    this.chatKey = '',
+  });
+
+  final String rawText;
+  final String name;
+  final String characterName;
+  final String userName;
+  final bool isUser;
+  final bool isSystem;
+  final String extraType;
+
+  /// 楼层深度：0 是最新非系统消息；null 表示系统消息/不参与深度过滤。
+  final int? depth;
+
+  /// 默认由 [resolvedPlacement] 推导。
+  final int? placement;
+  final List<String> readerTags;
+  final DisplayRegexConfig regex;
+  final int swipeIndex;
+  final String chatKey;
+
+  int get resolvedPlacement {
+    if (isUser) return regexPlacementUserInput;
+    if (extraType == 'narrator') return regexPlacementSlashCommand;
+    return regexPlacementAiOutput;
+  }
+}
+
+class DisplayResult {
+  const DisplayResult({
+    required this.text,
+    required this.mode,
+    required this.cacheKey,
+    this.missingBody = false,
+  });
+
+  final String text;
+  final DisplayRenderMode mode;
+
+  /// 只依赖输入内容、渲染规则和渲染器版本，可用于按楼层缓存。
+  final String cacheKey;
+  final bool missingBody;
+
+  bool get isEmpty => text.trim().isEmpty;
+}
+
+/// 将成对的 `<bbi_image ...>...</bbi_image>` 替换为配图槽位；未配对的标签
+/// 只移除标签本身，保留其间文本（防止残缺标签把正文吞掉）。
+String hideImageTagPrompt(String text) {
+  if (!text.contains('bbi_image')) return text;
+  var out = text.replaceAll(
+    RegExp(r'<bbi_image\b[^>]*>[\s\S]*?</bbi_image\s*>', caseSensitive: false),
+    '<div data-bbi-slot=""></div>',
+  );
+  out = out.replaceAll(
+    RegExp(r'</?bbi_image\b[^>]*>', caseSensitive: false),
+    '',
+  );
+  return out;
+}
+
+bool _looksLikeHtml(String text) {
+  final trimmed = text.trimLeft();
+  if (RegExp(
+    r'^<(?:!doctype|html|body|div|table|section|article|main)\b',
+    caseSensitive: false,
+  ).hasMatch(trimmed)) {
+    return true;
+  }
+  return RegExp(
+    r'<(?:div|p|table|ul|ol|blockquote|details|section|article|main|h[1-6])\b',
+    caseSensitive: false,
+  ).hasMatch(text);
+}
+
+/// 核心纯函数：把一层消息渲染为安全的显示文档。
+DisplayResult renderDisplay(DisplayRequest request) {
+  final raw = request.rawText;
+  final characterName = request.characterName.isEmpty
+      ? request.name
+      : request.characterName;
+  final userName = request.userName.isEmpty ? '你' : request.userName;
+
+  String source;
+  var missingBody = false;
+  if (request.isUser || request.isSystem) {
+    source = raw;
+  } else {
+    // 成对配图提示在进入正文投影前先替换为槽位，提示正文不会显示。
+    final projected = projectReaderText(
+      hideImageTagPrompt(raw),
+      tags: request.readerTags,
+    );
+    if (projected == null) {
+      source = missingBodyHint;
+      missingBody = true;
+    } else {
+      source = projected;
+    }
+  }
+
+  String text;
+  if (missingBody) {
+    text = source;
+  } else {
+    text = hideImageTagPrompt(source);
+    text = request.regex.apply(
+      text,
+      placement: request.resolvedPlacement,
+      depth: request.isSystem ? null : request.depth,
+      characterName: characterName,
+      userName: userName,
+      isMarkdown: true,
+    );
+    if (!request.isUser && !request.isSystem) {
+      text = unwrapReaderTags(text, request.readerTags);
+    }
+    text = hideImageTagPrompt(text);
+    text = projectDocuments(text, (source) {
+      if (isFullHtmlDocument(source)) {
+        final body = passiveDocumentBody(source);
+        if (body.isEmpty) return '\n\n> $omittedDocument\n\n';
+        return '\n\n<div class="st-document">${sanitizeHtml(body)}</div>\n\n';
+      }
+      if (isInteractiveHtmlFragment(source, 'html')) {
+        return '\n\n> $omittedDocument\n\n';
+      }
+      return '\n\n> $omittedDocument\n\n';
+    });
+    if (text.trim().isEmpty) {
+      text = '';
+    }
+  }
+
+  final mode = !missingBody && _looksLikeHtml(text)
+      ? DisplayRenderMode.html
+      : DisplayRenderMode.markdown;
+  final safeText = missingBody
+      ? text
+      : mode == DisplayRenderMode.html
+      ? sanitizeHtml(text)
+      : _sanitizeMarkdownSources(text);
+
+  final key = computeRenderKey(request, safeText, mode);
+  return DisplayResult(
+    text: safeText,
+    mode: mode,
+    cacheKey: key,
+    missingBody: missingBody,
+  );
+}
+
+/// Markdown 模式仍可能夹带原始 HTML：清洗危险标签/属性，再交给 GptMarkdown。
+String _sanitizeMarkdownSources(String text) {
+  if (!text.contains('<')) return text;
+  // 安全展示已清洗的 HTML 标签，同时保留 Markdown 语法。
+  return sanitizeHtml(text);
+}
+
+/// 稳定缓存 key：聊天 + 楼层内容 + swipe + 深度 + 标签 + 正则/渲染器版本。
+String computeRenderKey(
+  DisplayRequest request,
+  String rendered,
+  DisplayRenderMode mode,
+) {
+  final buffer = StringBuffer(_inputFingerprint(request))
+    ..write('|')
+    ..write(mode.name)
+    ..write('|')
+    ..write(rendered);
+  final h = fnv1a64(buffer.toString());
+  return h;
+}
+
+/// 只依赖渲染输入（不含输出）的 key，用于渲染前命中窗口缓存。
+String computeRequestKey(DisplayRequest request) =>
+    fnv1a64(_inputFingerprint(request));
+
+String _inputFingerprint(DisplayRequest request) {
+  final buffer = StringBuffer()
+    ..write(rendererVersion)
+    ..write('|')
+    ..write(request.chatKey)
+    ..write('|')
+    ..write(request.swipeIndex)
+    ..write('|')
+    ..write(
+      request.isUser
+          ? 'u'
+          : request.isSystem
+          ? 's'
+          : 'a',
+    )
+    ..write('|')
+    ..write(request.placement ?? request.resolvedPlacement)
+    ..write('|')
+    ..write(request.depth ?? '-')
+    ..write('|')
+    ..write(request.extraType)
+    ..write('|')
+    ..write(request.readerTags.join(','))
+    ..write('|')
+    ..write(request.characterName)
+    ..write('|')
+    ..write(request.userName)
+    ..write('|')
+    ..write(_regexFingerprint(request.regex))
+    ..write('|')
+    ..write(request.rawText)
+    ..write('|')
+    ..write(request.name)
+    ..write('|');
+  return buffer.toString();
+}
+
+String _regexFingerprint(DisplayRegexConfig regex) {
+  final b = StringBuffer(regex.disabled ? 'd' : 'e');
+  for (final s in regex.scripts) {
+    b
+      ..write('|')
+      ..write(s.id)
+      ..write(':')
+      ..write(s.disabled ? '1' : '0')
+      ..write(s.promptOnly ? '1' : '0')
+      ..write(s.markdownOnly ? '1' : '0')
+      ..write(s.placement.join(','))
+      ..write(':')
+      ..write(s.minDepth)
+      ..write(':')
+      ..write(s.maxDepth)
+      ..write(':')
+      ..write(s.substituteRegex)
+      ..write(':')
+      ..write(s.findRegex)
+      ..write(':')
+      ..write(s.replaceString)
+      ..write(':')
+      ..write(s.trimStrings.join('\u0001'));
+  }
+  return fnv1a64(b.toString());
+}
+
+/// 64-bit FNV-1a（十六进制），用于稳定缓存 key；不是安全哈希。
+String fnv1a64(String input) {
+  var hash = BigInt.parse('cbf29ce484222325', radix: 16);
+  final prime = BigInt.parse('100000001b3', radix: 16);
+  final mask = BigInt.parse('ffffffffffffffff', radix: 16);
+  for (final unit in input.codeUnits) {
+    hash ^= BigInt.from(unit);
+    hash = (hash * prime) & mask;
+  }
+  return hash.toRadixString(16).padLeft(16, '0');
+}
+
+/// 依据整份快照计算非系统楼层 depth（0 是最新）。
+///
+/// 返回值与 `messages` 等长，系统消息对应 null。
+List<int?> computeDepths(List<({bool isSystem})> messages) {
+  final nonSystem = <int>[];
+  for (var i = 0; i < messages.length; i++) {
+    if (!messages[i].isSystem) nonSystem.add(i);
+  }
+  final result = List<int?>.filled(messages.length, null);
+  for (var j = 0; j < nonSystem.length; j++) {
+    result[nonSystem[j]] = nonSystem.length - j - 1;
+  }
+  return result;
+}

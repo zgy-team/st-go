@@ -272,6 +272,12 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 - 每个目标只保留一个链式定时器；observe/snapshot 各自 single-flight；网络错误用 `retryBackoff` 退避；离开阅读器取消空闲与快照轮询，有未解决任务时保留任务通道到明确终态/unknown（任务连续性优先于离页取消）。
 - 请求带代际/版本校验，过期响应不入库、不进 UI；只轮询当前激活服务器与目标，切换服务器/账号停止旧循环并清理会话。
 
+### 8.6 M1.5 当前实现状态（2026-12-25，部分完成）
+
+- 已落码：`packages/st_render_assets` 的正文标签投影（默认 `content`，账号级自定义）、显示正则（`POST /api/settings/get`，Dart `RegExp`，placement/depth/capture/trim/substitute）、白名单 HTML 清洗与整页/交互文档隔离、`RenderCache` 有界 LRU、`rendererVersion='m1.5.0'`；`ReaderPage` 接入 `GptMarkdown`/`HtmlWidget(buildAsync:false)`，按可视 ±2 楼保留缓存，超长 Markdown 折叠；`st_client.settingsGet()` 与 `repository.loadDisplayRegexConfig()` 按账号缓存脱敏规则。
+- 与目标路线的差距：正则/投影/清洗仍在 UI isolate，尚未使用 QuickJS 或等价受限沙箱、无正则可取消/超时限制；正文标签只有账号级全局偏好，缺角色级；图片只保留 `[配图]` 槽位，未实现同源图片加载与降采样；`AppDb` 快照仍全量读出/事务内删除重写，未实现窗口化分页与按楼层差量写入；`render_cache` 仍是进程内 LRU，未落 SQLite；`didHaveMemoryPressure` 与低端机窗口缩减未接。
+- 验收口径：主机侧 L1/L2 与 2000 楼纯函数微基准见 [M1.5 验收记录](performance/M1.5.md)；这些数据不能替代 §8.1 的 Android 真机 A/B 档门禁。显示保真、真实 ST 规则金样、JS/Dart 正则差异、真机性能与省电仍待验。
+
 ## 9. 后台与通知
 
 - 服务类型 `dataSync`，Android 14 声明类型；设置页引导关闭电池优化（只提示）。

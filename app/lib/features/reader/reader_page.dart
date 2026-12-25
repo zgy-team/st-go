@@ -1032,10 +1032,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   Future<void> _refresh({bool manual = false}) async {
     final coordinator = _coordinator;
     if (coordinator == null) return;
+    final target = _target;
     if (manual && mounted) {
       setState(() => _loadingFresh = true);
     }
-    await coordinator.refreshNow(_target, forceSnapshot: true);
+    final result = await coordinator.refreshNow(target, forceSnapshot: true);
+    if (!mounted ||
+        !identical(_coordinator, coordinator) ||
+        target != _target) {
+      return;
+    }
+    // observe 被协调器在已知离线/会话失效时立即结算为 null，不会再发出
+    // SyncObserveErrorEvent；不清进度标记会让刷新按钮永久禁用、进度条常驻。
+    if (result == null && _loadingFresh) {
+      setState(() => _loadingFresh = false);
+    }
   }
 
   /// 通知/深链指定楼层：首次拿到消息后跳一次并高亮；越界就安静忽略。
@@ -1592,8 +1603,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
               children: [
                 if (!_online) const _Banner(text: '网络已断开 · 显示本地缓存，恢复后会自动同步'),
                 if (_error != null &&
-                    !(_online &&
-                        _error!.channel == StChannel.network &&
+                    !(_error!.channel == StChannel.network &&
                         _error!.code == 'OFFLINE'))
                   _Banner(
                     text: _error!.channel == StChannel.network

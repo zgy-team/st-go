@@ -531,6 +531,12 @@ class SyncCoordinator {
   }
 
   Future<RemoteObserve?> _observeOnce(_Session s, int gen) async {
+    // 已知离线时直接结算等待者，不发起注定失败的网络请求；由网络恢复事件
+    // 负责下一轮强制对账，避免手动刷新在离线期间长时间悬挂或重复打网络。
+    if (!_online) {
+      _markOffline(s);
+      return null;
+    }
     try {
       // 在飞期间页面可能刚登记了一条新请求；旧 observe 不能用来判定新请求过期。
       final pendingAtStart = s.pending?.requestId;

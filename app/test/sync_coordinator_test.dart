@@ -994,6 +994,37 @@ void main() {
     await network.close();
     await close();
   });
+
+  test('已知离线时 refreshNow 立即返回 null 且不发起网络 observe', () async {
+    final network = _FakeNetwork();
+    await open(network: network);
+    client.onObserve = (t) async => _obs(chatVersion: 'v1');
+    client.onChat = (a, c) async => _msgs(const ['离线缓存']);
+    coordinator.attachReader(_target);
+    await _waitFor(() => hasSnapshot('v1'), reason: '首屏快照');
+    network.set(false);
+    await _waitFor(() => !coordinator.isOnline, reason: '进入离线状态');
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final offlineObserves = client.observeCalls;
+    final sw = Stopwatch()..start();
+    final result = await coordinator.refreshNow(_target, forceSnapshot: true);
+    expect(result, isNull);
+    expect(
+      sw.elapsedMilliseconds,
+      lessThan(400),
+      reason: '离线手动刷新应立即结算，不等待网络超时',
+    );
+    expect(
+      client.observeCalls,
+      offlineObserves,
+      reason: '已知离线时手动刷新不发起网络 observe',
+    );
+    expect(coordinator.latestError(_target)?.code, 'OFFLINE');
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(client.observeCalls, offlineObserves);
+    await network.close();
+    await close();
+  });
 }
 
 extension on List<SyncEvent> {

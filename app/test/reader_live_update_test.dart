@@ -833,6 +833,99 @@ void main() {
     }
   });
 
+  testWidgets('阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-reader-offline-refresh-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final network = _FakeNetwork();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      network: network,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    client.onObserve = (_) async => _obs(chatVersion: 'v1');
+    client.onChat = (a, c) async => _msgs(const ['离线缓存正文']);
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('离线缓存正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏快照',
+      );
+      network.set(false);
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('网络已断开').evaluate().isNotEmpty,
+        reason: '离线横幅出现',
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      final offlineObserves = client.observeCalls;
+      final refresh = find.widgetWithIcon(IconButton, Icons.refresh);
+      expect(refresh, findsOneWidget);
+      expect(
+        tester.widget<IconButton>(refresh).onPressed,
+        isNotNull,
+        reason: '离线进入后刷新按钮应可点击',
+      );
+      await tester.tap(refresh);
+      await tester.pump();
+      await _pumpUntil(
+        tester,
+        () => find.byType(LinearProgressIndicator).evaluate().isEmpty,
+        reason: '离线手动刷新后清除加载进度条',
+      );
+      expect(
+        tester.widget<IconButton>(refresh).onPressed,
+        isNotNull,
+        reason: '离线手动刷新后刷新按钮必须恢复可用',
+      );
+      expect(
+        client.observeCalls,
+        offlineObserves,
+        reason: '已知离线时手动刷新不发起网络 observe',
+      );
+      expect(find.textContaining('网络已断开'), findsOneWidget);
+      expect(find.textContaining('离线缓存正文', findRichText: true), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      await network.close();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建', (tester) async {
     tester.view.physicalSize = const Size(390, 1000);
     tester.view.devicePixelRatio = 1;

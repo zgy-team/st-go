@@ -13,6 +13,7 @@ import '../../core/retry.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../remote/remote_status.dart';
+import 'export_sheet.dart';
 import 'floor_actions.dart';
 import 'search.dart';
 import 'swipe.dart';
@@ -152,6 +153,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _stopPolling();
     }
   }
+
+  String get _characterName => widget.avatar.replaceAll(
+    RegExp(r'\.(png|jpe?g|webp)$', caseSensitive: false),
+    '',
+  );
 
   String get _chatId => widget.chat.endsWith('.jsonl')
       ? widget.chat.substring(0, widget.chat.length - 6)
@@ -813,6 +819,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                     _searchOpen = !_searchOpen;
                     if (!_searchOpen) _search.clear();
                   }),
+          ),
+          IconButton(
+            tooltip: '导出',
+            icon: const Icon(Icons.ios_share),
+            onPressed: messages == null
+                ? null
+                : () => showExportDialog(
+                    context,
+                    characterName: _characterName,
+                    messages: messages,
+                  ),
           ),
           IconButton(
             tooltip: '刷新',

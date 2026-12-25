@@ -1,0 +1,168 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:st_protocol/st_protocol.dart';
+
+import 'export.dart';
+
+/// 导出确认对话框：必须勾选「可以离开手机」才允许复制/保存。
+Future<void> showExportDialog(
+  BuildContext context, {
+  required String characterName,
+  required List<ChatMessage> messages,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) =>
+        _ExportDialog(characterName: characterName, messages: messages),
+  );
+}
+
+class _ExportDialog extends StatefulWidget {
+  const _ExportDialog({required this.characterName, required this.messages});
+
+  final String characterName;
+  final List<ChatMessage> messages;
+
+  @override
+  State<_ExportDialog> createState() => _ExportDialogState();
+}
+
+class _ExportDialogState extends State<_ExportDialog> {
+  ChatExportFormat _format = ChatExportFormat.md;
+  bool _includeDates = true;
+  bool _confirmed = false;
+  bool _busy = false;
+  String _saveError = '';
+
+  String get _content => buildExport(
+    _format,
+    characterName: widget.characterName,
+    messages: widget.messages,
+    includeDates: _includeDates,
+  );
+
+  Future<void> _copy() async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: _content));
+    if (mounted) Navigator.of(context).pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          '已复制 ${_format.name.toUpperCase()}（${widget.messages.length} 楼）',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _busy = true;
+      _saveError = '';
+    });
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final out = Directory('${dir.path}/exports');
+      await out.create(recursive: true);
+      final file = File(
+        '${out.path}/${exportFileName(_format, characterName: widget.characterName)}',
+      );
+      await file.writeAsString(_content, flush: true);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      messenger.showSnackBar(SnackBar(content: Text('已导出到 ${file.path}')));
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _saveError = '导出失败：$e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text('导出聊天'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SegmentedButton<ChatExportFormat>(
+              segments: const [
+                ButtonSegment(value: ChatExportFormat.md, label: Text('MD')),
+                ButtonSegment(value: ChatExportFormat.txt, label: Text('TXT')),
+                ButtonSegment(
+                  value: ChatExportFormat.json,
+                  label: Text('JSON'),
+                ),
+              ],
+              selected: {_format},
+              onSelectionChanged: _busy
+                  ? null
+                  : (s) => setState(() => _format = s.first),
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: _includeDates,
+              onChanged: _busy
+                  ? null
+                  : (v) => setState(() => _includeDates = v ?? true),
+              title: const Text('包含时间戳'),
+            ),
+            Text(
+              '共 ${widget.messages.length} 楼 · ${_content.length} 字符',
+              style: TextStyle(color: scheme.outline, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '导出文件包含完整聊天正文。文件只存在本机，不上传；离开手机前请自行脱敏。',
+              style: TextStyle(color: scheme.outline, fontSize: 12),
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: _confirmed,
+              onChanged: _busy
+                  ? null
+                  : (v) => setState(() => _confirmed = v ?? false),
+              title: const Text('我确认这份内容可以离开手机'),
+            ),
+            if (_saveError.isNotEmpty)
+              Text(
+                _saveError,
+                style: TextStyle(color: scheme.error, fontSize: 12),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        TextButton(
+          onPressed: !_confirmed || _busy ? null : _copy,
+          child: const Text('复制'),
+        ),
+        FilledButton(
+          onPressed: !_confirmed || _busy ? null : _save,
+          child: _busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('导出到文件'),
+        ),
+      ],
+    );
+  }
+}

@@ -805,6 +805,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         ? widget.chat.substring(0, widget.chat.length - 6)
         : widget.chat;
     final messages = _messages;
+    final style = ref.watch(readerStyleProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -903,6 +904,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                               swipeIndex: count > 1 ? shown : -1,
                               swipeCount: count,
                               onShiftSwipe: (d) => _shiftSwipeView(m, d),
+                              textStyle: TextStyle(
+                                fontSize: style.fontSize,
+                                height: style.lineHeight,
+                              ),
                             );
                           },
                         ),
@@ -952,6 +957,7 @@ class _MessageTile extends StatelessWidget {
     required this.swipeIndex,
     required this.swipeCount,
     required this.onShiftSwipe,
+    required this.textStyle,
     this.highlight = false,
   });
 
@@ -965,6 +971,7 @@ class _MessageTile extends StatelessWidget {
   final int swipeIndex;
   final int swipeCount;
   final ValueChanged<int> onShiftSwipe;
+  final TextStyle textStyle;
   final bool highlight;
 
   @override
@@ -976,7 +983,6 @@ class _MessageTile extends StatelessWidget {
         ? scheme.primaryContainer
         : scheme.surfaceContainerHighest;
     final maxWidth = MediaQuery.sizeOf(context).width * 0.86;
-    const mkStyle = TextStyle(fontSize: 15, height: 1.45);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1019,7 +1025,7 @@ class _MessageTile extends StatelessWidget {
                 ),
                 child: displayText.trim().isEmpty
                     ? const SizedBox.shrink()
-                    : GptMarkdown(displayText, style: mkStyle),
+                    : GptMarkdown(displayText, style: textStyle),
               ),
             ),
             if (swipeCount > 1)

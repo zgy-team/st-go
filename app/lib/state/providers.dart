@@ -4,6 +4,7 @@ import 'package:st_client/st_client.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../core/app_db.dart';
+import '../core/reader_style.dart';
 import '../core/repository.dart';
 import '../core/session_store.dart';
 
@@ -12,7 +13,8 @@ final appDbProvider = Provider<AppDb>(
   (ref) => throw UnimplementedError('appDbProvider 需要在 main() 里 override'),
 );
 final sessionStoreProvider = Provider<SessionStore>(
-  (ref) => throw UnimplementedError('sessionStoreProvider 需要在 main() 里 override'),
+  (ref) =>
+      throw UnimplementedError('sessionStoreProvider 需要在 main() 里 override'),
 );
 final initialSessionProvider = Provider<StoredSession?>((ref) => null);
 final initialThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.system);
@@ -60,13 +62,15 @@ class SessionNotifier extends Notifier<SessionState> {
     } on StException {
       rethrow;
     }
-    await ref.read(sessionStoreProvider).save(
-      StoredSession(
-        baseUrl: normalized,
-        handle: handle,
-        client: client.exportSession(),
-      ),
-    );
+    await ref
+        .read(sessionStoreProvider)
+        .save(
+          StoredSession(
+            baseUrl: normalized,
+            handle: handle,
+            client: client.exportSession(),
+          ),
+        );
     _pending = null;
     state = SessionState(client: client, baseUrl: normalized, handle: handle);
   }
@@ -148,6 +152,39 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
+/// 启动时从 kv 读回的阅读样式。
+final initialReaderStyleProvider = Provider<ReaderStyle>(
+  (ref) => const ReaderStyle(),
+);
+
+/// 阅读器正文字号 / 行高，改完立刻生效并落 kv。
+class ReaderStyleNotifier extends Notifier<ReaderStyle> {
+  @override
+  ReaderStyle build() => ref.watch(initialReaderStyleProvider);
+
+  Future<void> setFontSize(double v) async {
+    state = state.copyWith(fontSize: v);
+    await _save();
+  }
+
+  Future<void> setLineHeight(double v) async {
+    state = state.copyWith(lineHeight: v);
+    await _save();
+  }
+
+  Future<void> reset() async {
+    state = const ReaderStyle();
+    await _save();
+  }
+
+  Future<void> _save() =>
+      ref.read(appDbProvider).saveKv('setting|reader_style', state.toJson());
+}
+
+final readerStyleProvider = NotifierProvider<ReaderStyleNotifier, ReaderStyle>(
+  ReaderStyleNotifier.new,
+);
+
 /// 角色列表（仓库内部网络失败会退本地缓存）。
 final charactersProvider = FutureProvider<List<CharacterCard>>((ref) async {
   final repo = ref.watch(repositoryProvider);
@@ -156,12 +193,13 @@ final charactersProvider = FutureProvider<List<CharacterCard>>((ref) async {
 });
 
 /// 某角色的聊天列表。
-final characterChatsProvider =
-    FutureProvider.family<List<ChatSummary>, String>((ref, avatar) async {
-      final repo = ref.watch(repositoryProvider);
-      if (repo == null) return const [];
-      return repo.loadCharacterChats(avatar);
-    });
+final characterChatsProvider = FutureProvider.family<List<ChatSummary>, String>(
+  (ref, avatar) async {
+    final repo = ref.watch(repositoryProvider);
+    if (repo == null) return const [];
+    return repo.loadCharacterChats(avatar);
+  },
+);
 
 /// 电脑页当前观察的聊天目标（会话内有效，不落盘）。
 class RemoteTargetNotifier extends Notifier<RemoteTarget?> {

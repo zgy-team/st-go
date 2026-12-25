@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_db.dart';
 import '../../core/config.dart';
 import '../../core/diagnostics.dart';
+import '../../core/reader_style.dart';
 import '../../state/providers.dart';
 
 /// 「我的」：外观、服务器会话、关于。
@@ -90,6 +91,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(themeModeProvider);
     final session = ref.watch(sessionProvider);
+    final reader = ref.watch(readerStyleProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -123,6 +125,60 @@ class SettingsPage extends ConsumerWidget {
               selected: {mode},
               onSelectionChanged: (s) =>
                   ref.read(themeModeProvider.notifier).setMode(s.first),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Row(
+              children: [
+                const Expanded(child: Text('正文字号')),
+                Text('${reader.fontSize.round()}'),
+              ],
+            ),
+          ),
+          Slider(
+            value: reader.fontSize,
+            min: ReaderStyle.minFontSize,
+            max: ReaderStyle.maxFontSize,
+            divisions: 12,
+            label: '${reader.fontSize.round()}',
+            onChanged: (v) =>
+                ref.read(readerStyleProvider.notifier).setFontSize(v),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Row(
+              children: [
+                const Expanded(child: Text('行高')),
+                Text(reader.lineHeight.toStringAsFixed(2)),
+              ],
+            ),
+          ),
+          Slider(
+            value: reader.lineHeight,
+            min: ReaderStyle.minLineHeight,
+            max: ReaderStyle.maxLineHeight,
+            divisions: 9,
+            label: reader.lineHeight.toStringAsFixed(1),
+            onChanged: (v) =>
+                ref.read(readerStyleProvider.notifier).setLineHeight(v),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '预览：她抬起头，窗外的雨还没停。\n第二行看看行高合不合适。',
+                style: TextStyle(
+                  fontSize: reader.fontSize,
+                  height: reader.lineHeight,
+                ),
+              ),
             ),
           ),
           const Divider(height: 32),

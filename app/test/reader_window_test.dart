@@ -95,6 +95,14 @@ Future<void> _pumpUntil(
   fail('等待超时：$reason');
 }
 
+/// 向上拖动一小段后等待惯性滚动停下，避免残留甩动干扰锚点断言。
+Future<void> _nudgeUp(WidgetTester tester, double distance) async {
+  await tester.drag(find.byType(ScrollablePositionedList), Offset(0, distance));
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 const _budget = ReaderCacheBudget(
   imageMaxBytes: 1 << 20,
   imageMaxEntries: 4,
@@ -351,6 +359,99 @@ void main() {
             .isNotEmpty,
         reason: '点击新内容提示后定位最新追加楼层',
       );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-window-prefetch-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugWindowStart == 100 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+      expect(state.debugOlderPrefetchCount, 0, reason: '初始定位不预取旧页');
+
+      // 第一次向上滚到占位入口：先加载一页 80..99，并保持原阅读位置。
+      await tester.drag(
+        find.byType(ScrollablePositionedList),
+        const Offset(0, 220),
+      );
+      await tester.pump();
+      await _pumpUntil(
+        tester,
+        () => state.debugLoadedFloorCount == 40 && state.debugWindowStart == 80,
+        reason: '首轮向上滚动加载第一页旧楼',
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      final beforePrefetch = state.debugFirstVisibleFloor as int;
+      expect(beforePrefetch, greaterThan(82), reason: '锚点仍在窗口中部附近');
+
+      // 继续小步向上滚：当可见首楼距窗口顶部只剩两楼时，占位入口 79
+      // 仍在视口之外，应已经在后台预取 60..79。
+      for (var i = 0; i < 30; i++) {
+        if (state.debugOlderPrefetchCount > 0) break;
+        await _nudgeUp(tester, 90);
+      }
+      expect(state.debugOlderPrefetchCount, 1, reason: '接近顶部时触发预取');
+      expect(state.debugOlderPrefetchFromStart, 80);
+      final trigger = state.debugOlderPrefetchTriggerFloor as int;
+      expect(trigger, inInclusiveRange(80, 82));
+      expect(trigger, greaterThan(80), reason: '占位入口 79 尚未进入视口');
+      await _pumpUntil(
+        tester,
+        () => state.debugLoadedFloorCount == 60 && state.debugWindowStart == 60,
+        reason: '预取页合并且不整页连锁加载',
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      final afterPrefetch = state.debugFirstVisibleFloor as int?;
+      expect(afterPrefetch, isNotNull);
+      expect(
+        afterPrefetch!,
+        inInclusiveRange(trigger - 2, trigger + 4),
+        reason: '前插预取页后保持阅读锚点，不跳走',
+      );
+      expect(state.debugLoadedFloorCount, 60, reason: '一次只预取一页');
+      expect(state.debugWindowStart, 60);
+      expect(state.debugTotalFloorCount, 120);
+      expect(client.chatCalls, 1, reason: '预取只读本地缓存，不触发在线拉取');
     } finally {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();

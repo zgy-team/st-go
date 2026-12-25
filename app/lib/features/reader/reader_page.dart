@@ -71,6 +71,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   bool _windowFailed = false;
   int _windowGeneration = 0;
   bool _olderLoadScheduled = false;
+  bool _userScrolled = false;
+  int _olderPrefetchCount = 0;
+  int? _olderPrefetchTriggerFloor;
+  int? _olderPrefetchFromStart;
   bool get _isWindowed => _windowStart > 0;
   PendingRequest? _pending;
   String _sendStatus = '';
@@ -235,13 +239,32 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       }
     }
     if (keep.isNotEmpty) _renderCache.retainOnly(keep);
+    final loaderVisible = positions.any((p) => p.index < _windowStart);
+    final visible = positions.where(
+      (p) => p.itemTrailingEdge > 0 && p.itemLeadingEdge < 1,
+    );
+    final firstVisible = visible.isEmpty
+        ? null
+        : visible.map((p) => p.index).reduce((a, b) => a < b ? a : b);
+    // 用户真正滚动过、且距窗口顶部只剩两楼时，提前在后台取更早一页；
+    // 初始直接定位窗口首楼不触发。前插旧页后锚点距新窗口顶部通常还有
+    // 整页距离，因此不会连锁加载，只有继续向上滚到接近顶部才再预取。
+    final prefetchNearTop =
+        _userScrolled &&
+        firstVisible != null &&
+        firstVisible >= _windowStart &&
+        firstVisible <= _windowStart + 2;
     if (_isWindowed &&
         _hasOlder &&
         !_loadingOlder &&
         !_windowFailed &&
         !_olderLoadScheduled &&
-        positions.any((p) => p.index < _windowStart)) {
-      // 占位符真正进入视口才取更早一页；初始直接定位窗口首楼，不做预取。
+        (loaderVisible || prefetchNearTop)) {
+      if (prefetchNearTop && !loaderVisible) {
+        _olderPrefetchCount++;
+        _olderPrefetchTriggerFloor = firstVisible;
+        _olderPrefetchFromStart = _windowStart;
+      }
       final generation = _windowGeneration;
       _olderLoadScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -262,6 +285,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   int get debugLoadedFloorCount => _messages?.length ?? 0;
   int get debugWindowStart => _windowStart;
   int get debugTotalFloorCount => _totalCount;
+  int get debugOlderPrefetchCount => _olderPrefetchCount;
+  int? get debugOlderPrefetchTriggerFloor => _olderPrefetchTriggerFloor;
+  int? get debugOlderPrefetchFromStart => _olderPrefetchFromStart;
   int? get debugFirstVisibleFloor {
     final visible = _itemPositions.itemPositions.value.where(
       (p) => p.itemTrailingEdge > 0 && p.itemLeadingEdge < 1,
@@ -390,6 +416,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _loadingOlder = false;
     _windowFailed = false;
     _olderLoadScheduled = false;
+    _userScrolled = false;
+    _olderPrefetchCount = 0;
+    _olderPrefetchTriggerFloor = null;
+    _olderPrefetchFromStart = null;
     _searchOpen = false;
     _search.clear();
     _focusIndex = null;
@@ -457,6 +487,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       _loadingOlder = false;
       _windowFailed = false;
       _olderLoadScheduled = false;
+      _userScrolled = false;
     });
     final floor = widget.focusFloor;
     if (floor != null && !_floorJumped && floor >= 0 && floor < _windowStart) {
@@ -495,6 +526,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         _loadingOlder = false;
         _windowFailed = false;
         _olderLoadScheduled = false;
+        _userScrolled = false;
         _depthByIndex = _computeDepths(msgs);
         _fetchedAt = event.fetchedAt;
         _fromCache = false;
@@ -1353,75 +1385,92 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                             ? _buildSearchResults(messages)
                             : messages.isEmpty
                             ? const EmptyHint('这个聊天还没有消息')
-                            : ScrollablePositionedList.builder(
-                                itemScrollController: _itemScroll,
-                                itemPositionsListener: _itemPositions,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                initialScrollIndex: _windowStart,
-                                itemCount: _totalCount,
-                                itemBuilder: (context, i) {
-                                  if (i < _windowStart) {
-                                    // 未加载楼层只保留一个占位入口，其余占固定高度：
-                                    // 零高度会让滚动位置塌缩进虚拟历史下标，用户一
-                                    // 拖就从窗口首楼跳到很远处的空白。
-                                    if (i != _windowStart - 1) {
-                                      return const SizedBox(height: 96);
-                                    }
-                                    return _OlderFloorsTile(
-                                      key: const ValueKey(
-                                        'reader-older-loader',
-                                      ),
-                                      failed: _windowFailed,
-                                      loading: _loadingOlder,
-                                      enabled: _hasOlder,
-                                      onTap: () =>
-                                          unawaited(_loadOlder(retry: true)),
-                                    );
+                            : NotificationListener<ScrollNotification>(
+                                onNotification: (notification) {
+                                  // ScrollablePositionedList 的 ScrollPosition
+                                  // 不派发 UserScrollNotification；以拖动来源的
+                                  // ScrollStart/ScrollUpdate 识别真实用户滚动。
+                                  if ((notification
+                                              is ScrollStartNotification &&
+                                          notification.dragDetails != null) ||
+                                      (notification
+                                              is ScrollUpdateNotification &&
+                                          notification.dragDetails != null)) {
+                                    _userScrolled = true;
                                   }
-                                  final m = _messageAt(i);
-                                  if (m == null) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  final count = swipeTexts(m).length;
-                                  final shown =
-                                      _swipeView[m.index] ??
-                                      initialSwipeIndex(m);
-                                  final result = _renderCache.render(
-                                    _requestFor(m, shown, tags, regex),
-                                  );
-                                  final imagePaths = result.missingBody
-                                      ? const <String>[]
-                                      : chatImagePaths(
-                                          m,
-                                          swipeId: shown,
-                                          messageText: swipeText(m, shown),
-                                        );
-                                  final imageSlotCount = result.missingBody
-                                      ? 0
-                                      : chatImageSlotCount(
-                                          m,
-                                          messageText: swipeText(m, shown),
-                                        );
-                                  return _MessageTile(
-                                    key: ValueKey('reader-floor-${m.index}'),
-                                    message: m,
-                                    highlight: _focusIndex == i,
-                                    onLongPress: () => _openFloorActions(i),
-                                    result: result,
-                                    swipeIndex: count > 1 ? shown : -1,
-                                    swipeCount: count,
-                                    onShiftSwipe: (d) => _shiftSwipeView(m, d),
-                                    imagePaths: imagePaths,
-                                    imageSlotCount: imageSlotCount,
-                                    imageCache: imageCache,
-                                    textStyle: TextStyle(
-                                      fontSize: style.fontSize,
-                                      height: style.lineHeight,
-                                    ),
-                                  );
+                                  return false;
                                 },
+                                child: ScrollablePositionedList.builder(
+                                  itemScrollController: _itemScroll,
+                                  itemPositionsListener: _itemPositions,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  initialScrollIndex: _windowStart,
+                                  itemCount: _totalCount,
+                                  itemBuilder: (context, i) {
+                                    if (i < _windowStart) {
+                                      // 未加载楼层只保留一个占位入口，其余占固定高度：
+                                      // 零高度会让滚动位置塌缩进虚拟历史下标，用户一
+                                      // 拖就从窗口首楼跳到很远处的空白。
+                                      if (i != _windowStart - 1) {
+                                        return const SizedBox(height: 96);
+                                      }
+                                      return _OlderFloorsTile(
+                                        key: const ValueKey(
+                                          'reader-older-loader',
+                                        ),
+                                        failed: _windowFailed,
+                                        loading: _loadingOlder,
+                                        enabled: _hasOlder,
+                                        onTap: () =>
+                                            unawaited(_loadOlder(retry: true)),
+                                      );
+                                    }
+                                    final m = _messageAt(i);
+                                    if (m == null) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final count = swipeTexts(m).length;
+                                    final shown =
+                                        _swipeView[m.index] ??
+                                        initialSwipeIndex(m);
+                                    final result = _renderCache.render(
+                                      _requestFor(m, shown, tags, regex),
+                                    );
+                                    final imagePaths = result.missingBody
+                                        ? const <String>[]
+                                        : chatImagePaths(
+                                            m,
+                                            swipeId: shown,
+                                            messageText: swipeText(m, shown),
+                                          );
+                                    final imageSlotCount = result.missingBody
+                                        ? 0
+                                        : chatImageSlotCount(
+                                            m,
+                                            messageText: swipeText(m, shown),
+                                          );
+                                    return _MessageTile(
+                                      key: ValueKey('reader-floor-${m.index}'),
+                                      message: m,
+                                      highlight: _focusIndex == i,
+                                      onLongPress: () => _openFloorActions(i),
+                                      result: result,
+                                      swipeIndex: count > 1 ? shown : -1,
+                                      swipeCount: count,
+                                      onShiftSwipe: (d) =>
+                                          _shiftSwipeView(m, d),
+                                      imagePaths: imagePaths,
+                                      imageSlotCount: imageSlotCount,
+                                      imageCache: imageCache,
+                                      textStyle: TextStyle(
+                                        fontSize: style.fontSize,
+                                        height: style.lineHeight,
+                                      ),
+                                    );
+                                  },
+                                ),
                               ),
                       ),
                       if (_newContentCount > 0 &&

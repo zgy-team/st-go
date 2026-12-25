@@ -44,6 +44,14 @@ dependencies:
     path: ../packages/st_client
   st_render_assets:
     path: ../packages/st_render_assets
+  gpt_markdown: ^1.4.2
+  flutter_widget_from_html_core: ^0.18.0
+  markdown: ^7.4.0
+  shared_preferences: ^2.5.6
+  path_provider: ^2.1.7
+  flutter_secure_storage: ^11.2.0
+  sqflite: ^2.4.8
+  sqflite_common_ffi: ^2.4.8
 
 dev_dependencies:
   flutter_test:

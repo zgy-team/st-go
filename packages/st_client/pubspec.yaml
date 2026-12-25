@@ -9,6 +9,7 @@ environment:
 
 # Add regular dependencies here.
 dependencies:
+  dio: ^5.11.1
   st_protocol:
     path: ../st_protocol
 

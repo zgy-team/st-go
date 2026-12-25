@@ -6,6 +6,7 @@
 
 - 2026-12-24：仓库建立，设计稿 v2.1 定稿；阶段 0 骨架已落地（Flutter 工程 + 三个协议/客户端/资产包 + 金样测试，`flutter build apk --debug` 已出包，环境见 [docs/environment.md](docs/environment.md)）。
 - 第一步：M0.5 性能基准原型（Flutter + 原生渲染 / 基准线），过关后进 M0 协议内核与 M1 阅读器。
+- 2026-12-24：M0.5 本机 Linux host 初测已出（md/html/mixed 三条路线 + arm64 split 16.9MB），见 [docs/performance/M0.5.md](docs/performance/M0.5.md)；真机数据待补，闸门未判定，M1 暂不放行。
 - 电脑端协议提供者仍是 `st-remote` 仓库里的 `st-remote-poc` 插件；基线 SillyTavern 1.19.0 + 插件 0.1.22。
 
 ## 设计

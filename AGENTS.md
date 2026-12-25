@@ -6,6 +6,8 @@
 
 - 2026-12-24：仓库建立；设计稿 v2.1 已定。阶段 0 骨架完成：`app/` Flutter 工程（四栏壳）、`packages/st_protocol` 与 24/11/5 组插件金样测试、`tooling/bench/gen-fixture.mjs` 生成 2000 楼假聊天，`flutter build apk --debug` 实测出包（环境记录在 `docs/environment.md`，NDK 为手动装的 r28c）。
 - 下一步：M0.5 性能基准原型（2000 楼假聊天 + Flutter 及原生渲染路线对比）；不达标就按设计稿退路切 Kotlin/Compose。
+- M0.5 进展（2026-12-24）：本机 host 初测已出（md/html/mixed 三条路线、arm64 split 16.9MB），见 `docs/performance/M0.5.md`；真机数据/QuickJS/单 WebView 未测，闸门未判定，M1 暂不放行。
+- M1 进展（2026-12-24，按主人指示先开 M1，M0.5 欠账记在设计稿 §13 进度记录）：真实路由（登录/对话/角色/角色详情/阅读器/电脑/我的）、登录会话（csrf+cookie，secure storage，桌面回退文件）、sqlite 快照与 kv 缓存、GptMarkdown 阅读器、三种主题；`flutter analyze` 0 问题、`flutter test` 2 项通过；`flutter build apk --release --split-per-abi --target-platform android-arm64` 出包 26.9MB（debug 签名，未上真机）。2026-12-24 修复 release 包缺 INTERNET 权限的「连不上服务器」+ 登录支持 home-auth 站点统一登录（GATEWAY_REQUIRED）。未做：头像图片、搜索、真机实测、M1 验收表。性能欠账未清——M2 前必须补 M0.5 真机基准。
 
 ## 结构
 

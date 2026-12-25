@@ -1,0 +1,256 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:st_protocol/st_protocol.dart';
+
+import '../../core/config.dart';
+import '../../state/providers.dart';
+
+/// 登录页：服务器地址 + 账号 + 密码（密码只用于登录，不落盘）。
+///
+/// 站点前面有 home-auth 统一登录（Caddy forward_auth）时，登录会报
+/// GATEWAY_REQUIRED，此时多出一段「站点登录」账号密码，先过站点再登 ST。
+class LoginPage extends ConsumerStatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  ConsumerState<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends ConsumerState<LoginPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _server = TextEditingController(text: kDefaultServer);
+  final _handle = TextEditingController();
+  final _password = TextEditingController();
+  final _gatewayUser = TextEditingController();
+  final _gatewayPassword = TextEditingController();
+  final _gatewayCode = TextEditingController();
+  bool _busy = false;
+  bool _gatewayRequired = false;
+  String? _totpPending;
+  String? _error;
+
+  @override
+  void dispose() {
+    _server.dispose();
+    _handle.dispose();
+    _password.dispose();
+    _gatewayUser.dispose();
+    _gatewayPassword.dispose();
+    _gatewayCode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_gatewayRequired) {
+      if (_gatewayUser.text.trim().isEmpty) {
+        setState(() => _error = '填站点账号');
+        return;
+      }
+      if (_gatewayPassword.text.isEmpty) {
+        setState(() => _error = '填站点密码');
+        return;
+      }
+      if (_totpPending != null && _gatewayCode.text.trim().isEmpty) {
+        setState(() => _error = '填两步验证码');
+        return;
+      }
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final notifier = ref.read(sessionProvider.notifier);
+    try {
+      if (_gatewayRequired) {
+        await notifier.loginGateway(
+          baseUrl: _server.text,
+          user: _gatewayUser.text.trim(),
+          password: _gatewayPassword.text,
+          code: _totpPending == null ? null : _gatewayCode.text.trim(),
+          pending: _totpPending,
+        );
+      }
+      await notifier.login(
+        baseUrl: _server.text,
+        handle: _handle.text.trim(),
+        password: _password.text,
+      );
+    } on StException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.code == 'GATEWAY_REQUIRED' ||
+            e.code == 'GATEWAY_INVALID_CREDENTIALS' ||
+            e.code == 'GATEWAY_FORBIDDEN') {
+          _gatewayRequired = true;
+          if (_gatewayUser.text.isEmpty) _gatewayUser.text = _handle.text.trim();
+        }
+        if (e.code == 'GATEWAY_TOTP_REQUIRED') {
+          _gatewayRequired = true;
+          _totpPending = e.detail;
+        }
+        _error = e.userMessage;
+      });
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = '登录失败：$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Icon(
+                      Icons.auto_stories_outlined,
+                      size: 56,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'st-go',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '连接你的 SillyTavern 电脑端',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: theme.colorScheme.outline),
+                    ),
+                    const SizedBox(height: 32),
+                    TextFormField(
+                      controller: _server,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        labelText: '服务器地址',
+                        hintText: 'https://<your-host>:8443',
+                        prefixIcon: Icon(Icons.dns_outlined),
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? '填服务器地址' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _handle,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        labelText: '账号（SillyTavern）',
+                        prefixIcon: Icon(Icons.person_outline),
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? '填账号' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _password,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: '密码（SillyTavern）',
+                        prefixIcon: Icon(Icons.lock_outline),
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) =>
+                          (v == null || v.isEmpty) ? '填密码' : null,
+                      onFieldSubmitted: (_) => _busy ? null : _submit(),
+                    ),
+                    if (_gatewayRequired) ...[
+                      const SizedBox(height: 20),
+                      Text('站点统一登录（home-auth）', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 6),
+                      Text(
+                        '这个地址前面还有一层站点登录，先填它的账号密码，再登 SillyTavern。',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextFormField(
+                        controller: _gatewayUser,
+                        autocorrect: false,
+                        decoration: const InputDecoration(
+                          labelText: '站点账号',
+                          prefixIcon: Icon(Icons.badge_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _gatewayPassword,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: '站点密码',
+                          prefixIcon: Icon(Icons.key_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        onFieldSubmitted: (_) => _busy ? null : _submit(),
+                      ),
+                      if (_totpPending != null) ...[
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _gatewayCode,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: '两步验证码（6 位）',
+                            prefixIcon: Icon(Icons.timer_outlined),
+                            border: OutlineInputBorder(),
+                          ),
+                          onFieldSubmitted: (_) => _busy ? null : _submit(),
+                        ),
+                      ],
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _error!,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: _busy ? null : _submit,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: _busy
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(_gatewayRequired ? '登录站点并继续' : '登录'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '密码只用于换取登录会话，不会保存在手机上；会话凭据存在系统安全存储里。',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

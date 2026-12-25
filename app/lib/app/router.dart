@@ -1,17 +1,50 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/auth/login_page.dart';
+import '../features/characters/character_detail_page.dart';
 import '../features/characters/characters_page.dart';
 import '../features/chats/chats_page.dart';
+import '../features/reader/reader_page.dart';
 import '../features/remote/remote_page.dart';
 import '../features/settings/settings_page.dart';
+import '../state/providers.dart';
 import 'shell.dart';
 
-/// 四栏路由（设计稿 §5）：对话 / 角色 / 电脑 / 我的。
+/// 四栏路由（设计稿 §5）：对话 / 角色 / 电脑 / 我的；未登录时去 /login。
 final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.onDispose(refresh.dispose);
+  ref.listen<SessionState>(sessionProvider, (prev, next) {
+    if ((prev?.loggedIn ?? false) != next.loggedIn) refresh.value++;
+  });
+
   return GoRouter(
     initialLocation: '/chats',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final loggedIn = ref.read(sessionProvider).loggedIn;
+      final atLogin = state.matchedLocation == '/login';
+      if (!loggedIn && !atLogin) return '/login';
+      if (loggedIn && atLogin) return '/chats';
+      return null;
+    },
     routes: [
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(
+        path: '/chat',
+        builder: (context, state) => ReaderPage(
+          avatar: state.uri.queryParameters['avatar'] ?? '',
+          chat: state.uri.queryParameters['chat'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/character',
+        builder: (context, state) => CharacterDetailPage(
+          avatar: state.uri.queryParameters['avatar'] ?? '',
+        ),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [

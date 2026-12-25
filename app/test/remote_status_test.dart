@@ -57,9 +57,7 @@ void main() {
         'INPUT_MISSING': '电脑输入框还没就绪',
       };
       for (final e in expected.entries) {
-        final v = describeRemoteStatus(
-          _observe(ready: false, blocker: e.key),
-        );
+        final v = describeRemoteStatus(_observe(ready: false, blocker: e.key));
         expect(v.title, e.value, reason: e.key);
         expect(v.canSend, isFalse, reason: e.key);
         expect(v.hint, isNotEmpty, reason: e.key);
@@ -103,6 +101,62 @@ void main() {
   });
 
   _pendingStatusTests();
+
+  test('待确认请求：哪些要展示、哪些能再核对', () {
+    PendingRequest req(String s, {RemoteJob? job}) => PendingRequest(
+      requestId: generateRequestId(),
+      target: const RemoteTarget(avatar: 'a.png', chat: 'c'),
+      action: RemoteActions.send,
+      epoch: 'e-1',
+      state: s,
+      job: job,
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    const queuedJob = RemoteJob(
+      id: '00000000000000000000000000000000',
+      action: RemoteActions.send,
+      state: RemoteJobStates.queued,
+      created: 1,
+      updated: 1,
+    );
+    const doneJob = RemoteJob(
+      id: '00000000000000000000000000000000',
+      action: RemoteActions.send,
+      state: RemoteJobStates.done,
+      created: 1,
+      updated: 2,
+    );
+
+    expect(pendingNeedsReconcile(req(PendingRequestState.queued)), isTrue);
+    expect(
+      pendingNeedsReconcile(req(PendingRequestState.sent)),
+      isTrue,
+      reason: 'sent 但没有任务快照，得再问一次',
+    );
+    expect(
+      pendingNeedsReconcile(req(PendingRequestState.sent, job: queuedJob)),
+      isTrue,
+    );
+    expect(
+      pendingNeedsReconcile(req(PendingRequestState.sent, job: doneJob)),
+      isFalse,
+    );
+    expect(pendingNeedsReconcile(req(PendingRequestState.failed)), isFalse);
+    expect(pendingNeedsReconcile(req(PendingRequestState.unknown)), isFalse);
+
+    expect(pendingNeedsAttention(req(PendingRequestState.queued)), isTrue);
+    expect(
+      pendingNeedsAttention(req(PendingRequestState.failed)),
+      isTrue,
+      reason: '失败记录也要让人看见',
+    );
+    expect(pendingNeedsAttention(req(PendingRequestState.unknown)), isTrue);
+    expect(
+      pendingNeedsAttention(req(PendingRequestState.sent, job: doneJob)),
+      isFalse,
+    );
+  });
 }
 
 void _pendingStatusTests() {

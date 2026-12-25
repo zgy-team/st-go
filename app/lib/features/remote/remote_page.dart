@@ -31,11 +31,14 @@ class _RemotePageState extends ConsumerState<RemotePage>
   int _updatedAt = 0;
   bool _loading = false;
   bool _appActive = true;
+  List<PendingRequest> _pendingRows = const [];
+  bool _pendingBusy = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadPending();
   }
 
   @override
@@ -152,7 +155,106 @@ class _RemotePageState extends ConsumerState<RemotePage>
       );
     } finally {
       _loading = false;
+      unawaited(_loadPending());
     }
+  }
+
+  // ---- 待确认请求（电脑页列表；不自动重发，只做 observe 核对） ----
+
+  Future<void> _loadPending() async {
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    try {
+      final rows = await repo.db.listPendingServer(repo.baseUrl);
+      if (!mounted) return;
+      final filtered = rows.where(pendingNeedsAttention).toList();
+      setState(() => _pendingRows = filtered);
+    } on Object {
+      // 读不到就保持现状。
+    }
+  }
+
+  Future<void> _reconcilePending(PendingRequest p) async {
+    if (_pendingBusy) return;
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    setState(() => _pendingBusy = true);
+    try {
+      final observe = await repo.client.remoteObserve(p.target);
+      if (!mounted) return;
+      final resolved = await repo.resolvePending(p, observe);
+      if (!mounted) return;
+      setState(() {
+        _pendingRows = [
+          for (final r in _pendingRows)
+            if (r.requestId == resolved.requestId) resolved else r,
+        ].where(pendingNeedsAttention).toList();
+      });
+    } on StException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text('核对失败：${e.userMessage}')));
+    } on Object catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text('核对失败：$e')));
+    } finally {
+      if (mounted) setState(() => _pendingBusy = false);
+    }
+  }
+
+  Widget _pendingCard(ThemeData theme) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '待确认请求（${_pendingRows.length}）',
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '断网或重启留下的请求，不会自动重发；点「核对」只查电脑端结果。',
+              style: theme.textTheme.bodySmall,
+            ),
+            for (final p in _pendingRows) ...[
+              const Divider(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${p.target.avatar} / ${p.target.chat}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          describePendingRequest(p),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (pendingNeedsReconcile(p))
+                    TextButton(
+                      onPressed: _pendingBusy
+                          ? null
+                          : () => _reconcilePending(p),
+                      child: const Text('核对'),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -255,6 +357,10 @@ class _RemotePageState extends ConsumerState<RemotePage>
             const SizedBox(height: 12),
             _queueCard(theme, observe),
           ],
+          if (_pendingRows.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _pendingCard(theme),
+          ],
           if (_updatedAt > 0) ...[
             const SizedBox(height: 12),
             Text(
@@ -270,10 +376,16 @@ class _RemotePageState extends ConsumerState<RemotePage>
 
   Widget _statusCard(ThemeData theme, RemoteStatusView view, RemoteObserve o) {
     final (IconData icon, Color color) = switch (view.tone) {
-      RemoteTone.ready => (Icons.check_circle_outline, theme.colorScheme.primary),
+      RemoteTone.ready => (
+        Icons.check_circle_outline,
+        theme.colorScheme.primary,
+      ),
       RemoteTone.waiting => (Icons.hourglass_empty, theme.colorScheme.tertiary),
       RemoteTone.blocked => (Icons.block_outlined, theme.colorScheme.error),
-      RemoteTone.offline => (Icons.cloud_off_outlined, theme.colorScheme.outline),
+      RemoteTone.offline => (
+        Icons.cloud_off_outlined,
+        theme.colorScheme.outline,
+      ),
     };
     return Card(
       child: Padding(
@@ -472,8 +584,7 @@ class _TargetPicker extends ConsumerWidget {
             builder: (ctx, sheetRef, _) {
               final chats = sheetRef.watch(characterChatsProvider(card.avatar));
               return chats.when(
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => ErrorRetry(
                   message: e is StException ? e.userMessage : '$e',
                   onRetry: () =>

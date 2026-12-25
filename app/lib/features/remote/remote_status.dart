@@ -170,3 +170,17 @@ String describePendingRequest(PendingRequest p) {
   if (job == null) return '已发送，等待电脑接单…';
   return '${remoteActionLabel(job.action)}：${remoteJobStateLabel(job.state)}';
 }
+
+/// 这条待定请求还要再 observe 核对：queued，或 sent 且任务还没有终态。
+bool pendingNeedsReconcile(PendingRequest p) {
+  if (p.state == PendingRequestState.queued) return true;
+  if (p.state != PendingRequestState.sent) return false;
+  final job = p.job;
+  return job == null || !RemoteJobStates.isTerminal(job.state);
+}
+
+/// 电脑页「待确认请求」要不要列出来：需核对，或者 failed / unknown 等用户去核对。
+bool pendingNeedsAttention(PendingRequest p) =>
+    pendingNeedsReconcile(p) ||
+    p.state == PendingRequestState.failed ||
+    p.state == PendingRequestState.unknown;

@@ -125,6 +125,52 @@ void main() {
       await db.listPending('https://a.example', 'bob.png', 'chat1'),
       isEmpty,
     );
+
+    // 电脑页全服务器列表：新的在前、可限条数、按服务器隔离。
+    final pLate = PendingRequest(
+      requestId: generateRequestId(),
+      target: const RemoteTarget(avatar: 'bob.png', chat: 'chat9'),
+      action: RemoteActions.delete,
+      epoch: 'ep-1',
+      state: PendingRequestState.failed,
+      error: 'WORKER_OFFLINE',
+      createdAt: now + 10,
+      updatedAt: now + 10,
+    );
+    await db.savePending('https://a.example', pLate);
+    await db.savePending('https://b.example', p);
+    final serverRows = await db.listPendingServer('https://a.example');
+    // request_id 是主键：同 id 换个服务器保存会整体搬家，不是两条。
+    expect(serverRows.map((r) => r.requestId), [pLate.requestId]);
+    expect(serverRows.single.job, isNull);
+    expect(
+      (await db.listPendingServer('https://b.example')).map((r) => r.requestId),
+      [p.requestId],
+    );
+    // 再插一条老的，确认新的在前。
+    final pOld = PendingRequest(
+      requestId: generateRequestId(),
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.sent,
+      text: 'old',
+      createdAt: now - 10,
+      updatedAt: now - 10,
+    );
+    await db.savePending('https://a.example', pOld);
+    expect(
+      (await db.listPendingServer('https://a.example')).map((r) => r.requestId),
+      [pLate.requestId, pOld.requestId],
+    );
+    expect(
+      (await db.listPendingServer(
+        'https://a.example',
+        limit: 1,
+      )).map((r) => r.requestId),
+      [pLate.requestId],
+    );
+    expect(await db.listPendingServer('https://c.example'), isEmpty);
     await db.close();
 
     // v1 旧库（没有 pending_request 表）打开后自动升级到 v2。
@@ -259,48 +305,46 @@ void main() {
     await db.close();
   });
 
-  test('resolvePending：send 从 observe.jobs 按 id 找回任务，不走 recovery-status', () async {
-    final server = _FakeServer();
-    await server.start();
-    final db = await AppDb.open(path: inMemoryDatabasePath);
-    final client = SillyTavernClient(baseUrl: server.baseUrl);
-    final repo = StRepository(client: client, db: db);
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final requestId = generateRequestId();
-    final pending = PendingRequest(
-      requestId: requestId,
-      target: _target,
-      action: RemoteActions.send,
-      epoch: 'ep-1',
-      state: PendingRequestState.sent,
-      text: 'hi',
-      createdAt: now,
-      updatedAt: now,
-    );
+  test(
+    'resolvePending：send 从 observe.jobs 按 id 找回任务，不走 recovery-status',
+    () async {
+      final server = _FakeServer();
+      await server.start();
+      final db = await AppDb.open(path: inMemoryDatabasePath);
+      final client = SillyTavernClient(baseUrl: server.baseUrl);
+      final repo = StRepository(client: client, db: db);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final requestId = generateRequestId();
+      final pending = PendingRequest(
+        requestId: requestId,
+        target: _target,
+        action: RemoteActions.send,
+        epoch: 'ep-1',
+        state: PendingRequestState.sent,
+        text: 'hi',
+        createdAt: now,
+        updatedAt: now,
+      );
 
-    final resolved = await repo.resolvePending(
-      pending,
-      _observe(
-        jobs: [
-          RemoteJob(
-            id: requestId,
-            action: 'send',
-            state: 'done',
-            updated: 2,
-          ),
-        ],
-      ),
-    );
-    expect(resolved.state, PendingRequestState.sent);
-    expect(resolved.job?.state, 'done');
-    expect(server.recoveryCalls, 0);
+      final resolved = await repo.resolvePending(
+        pending,
+        _observe(
+          jobs: [
+            RemoteJob(id: requestId, action: 'send', state: 'done', updated: 2),
+          ],
+        ),
+      );
+      expect(resolved.state, PendingRequestState.sent);
+      expect(resolved.job?.state, 'done');
+      expect(server.recoveryCalls, 0);
 
-    final stored = await db.loadPending(server.baseUrl, requestId);
-    expect(stored?.job?.state, 'done');
+      final stored = await db.loadPending(server.baseUrl, requestId);
+      expect(stored?.job?.state, 'done');
 
-    await server.stop();
-    await db.close();
-  });
+      await server.stop();
+      await db.close();
+    },
+  );
   test('enqueuePending：edit/delete/roll 带 ref 入队，本地校验不发网络', () async {
     final server = _FakeServer();
     await server.start();
@@ -383,5 +427,4 @@ void main() {
     await server.stop();
     await db.close();
   });
-
 }

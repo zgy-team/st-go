@@ -220,6 +220,21 @@ class AppDb {
     return [for (final r in rows) _pendingFromRow(r)];
   }
 
+  /// 某个服务器全部待定请求（新的在前），电脑页「待确认请求」用。
+  Future<List<PendingRequest>> listPendingServer(
+    String baseUrl, {
+    int limit = 50,
+  }) async {
+    final rows = await _db.query(
+      'pending_request',
+      where: 'base_url = ?',
+      whereArgs: [baseUrl],
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return [for (final r in rows) _pendingFromRow(r)];
+  }
+
   PendingRequest _pendingFromRow(Map<String, Object?> row) {
     RemoteJob? job;
     final jobJson = row['job_json'];

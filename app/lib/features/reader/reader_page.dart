@@ -113,20 +113,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
   }
 
-  bool _pendingActive(PendingRequest p) {
-    if (p.state == PendingRequestState.queued) return true;
-    if (p.state != PendingRequestState.sent) return false;
-    final job = p.job;
-    return job == null || !RemoteJobStates.isTerminal(job.state);
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       // 回前台：先补一次快照；有待确认请求时恢复轮询（保留 baseline）。
       _load();
       final p = _pending;
-      if (p != null && _pollTimer == null && _pendingActive(p)) {
+      if (p != null && _pollTimer == null && pendingNeedsReconcile(p)) {
         _startPolling(p);
       }
     } else {

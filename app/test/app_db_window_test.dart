@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
@@ -215,5 +218,101 @@ void main() {
     expect(empty.hasMore, isFalse);
     expect(empty.oldestIndex, isNull);
     expect(empty.totalCount, 0);
+  });
+
+  test('损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈', () async {
+    final dir = await Directory.systemTemp.createTemp('stgo_corrupt_row_');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = p.join(dir.path, 'state.db');
+    const base = 'https://st.test';
+    const avatar = 'a.png';
+    const chat = 'chat1';
+    var db = await AppDb.open(path: path);
+    await db.saveSnapshot(base, 'alice', avatar, chat, [
+      for (var i = 0; i < 6; i++) _msg(i, text: 'floor $i'),
+    ]);
+    await db.close();
+
+    // 模拟磁盘/进程异常后的三类坏数据：非法 JSON、非对象 JSON、非文本 payload。
+    final raw = await databaseFactory.openDatabase(path);
+    try {
+      await raw.rawUpdate('UPDATE messages SET payload = ? WHERE idx = ?', [
+        '{not-json',
+        1,
+      ]);
+      await raw.rawUpdate('UPDATE messages SET payload = ? WHERE idx = ?', [
+        '[1, 2]',
+        3,
+      ]);
+      await raw.rawUpdate('UPDATE messages SET payload = 42 WHERE idx = 4');
+    } finally {
+      await raw.close();
+    }
+
+    db = await AppDb.open(path: path);
+    addTearDown(db.close);
+    final full = await db.loadSnapshot(base, 'alice', avatar, chat);
+    expect(full, isNotNull);
+    expect(full!.messages.map((m) => m.index), [0, 1, 2, 3, 4, 5]);
+    expect(full.messages[0].mes, 'floor 0');
+    expect(full.messages[2].mes, 'floor 2');
+    expect(full.messages[5].mes, 'floor 5');
+    for (final i in [1, 3, 4]) {
+      expect(full.messages[i].mes, contains('本地缓存'));
+      expect(full.messages[i].isSystem, isTrue);
+      expect(full.messages[i].raw, isEmpty, reason: '占位行不得生成可执行楼层引用');
+    }
+
+    final tail = await db.loadSnapshotWindow(
+      base,
+      'alice',
+      avatar,
+      chat,
+      limit: 2,
+    );
+    expect(tail, isNotNull);
+    expect(tail!.totalCount, 6);
+    expect(tail.messages.map((m) => m.index), [4, 5]);
+    expect(tail.hasMore, isTrue);
+    expect(tail.oldestIndex, 4);
+    expect(tail.messages.last.mes, 'floor 5');
+
+    final middle = await db.loadSnapshotWindow(
+      base,
+      'alice',
+      avatar,
+      chat,
+      beforeIndex: tail.oldestIndex,
+      limit: 2,
+    );
+    expect(middle, isNotNull);
+    expect(middle!.messages.map((m) => m.index), [2, 3]);
+    expect(middle.hasMore, isTrue);
+    expect(middle.oldestIndex, 2);
+
+    final oldest = await db.loadSnapshotWindow(
+      base,
+      'alice',
+      avatar,
+      chat,
+      beforeIndex: middle.oldestIndex,
+      limit: 2,
+    );
+    expect(oldest, isNotNull);
+    expect(oldest!.messages.map((m) => m.index), [0, 1]);
+    expect(oldest.hasMore, isFalse);
+    expect(oldest.oldestIndex, 0);
+
+    // 下一份正常快照只替换内容变化的行；坏行必须被真实正文覆盖。
+    await db.saveSnapshot(base, 'alice', avatar, chat, [
+      for (var i = 0; i < 6; i++) _msg(i, text: 'fresh $i'),
+    ]);
+    final healed = await db.loadSnapshot(base, 'alice', avatar, chat);
+    expect(healed, isNotNull);
+    expect(healed!.messages.map((m) => m.index), [0, 1, 2, 3, 4, 5]);
+    for (var i = 0; i < 6; i++) {
+      expect(healed.messages[i].mes, 'fresh $i');
+      expect(healed.messages[i].isSystem, isFalse);
+    }
   });
 }

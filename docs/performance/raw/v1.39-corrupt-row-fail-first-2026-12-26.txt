@@ -1,0 +1,54 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:00 +0 -1: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈 [E]
+  Expected: [0, 1, 2, 3, 4, 5]
+    Actual: MappedListIterable<ChatMessage, int>:[0, 2, 5]
+     Which: at location [1] is <2> instead of <1>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\app_db_window_test.dart 256:5                  main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+等待超时：损坏行之后的最新楼层仍渲染
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _pumpUntil (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart:120:3)
+<asynchronous suspension>
+#2      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart:1186:7)
+<asynchronous suspension>
+#3      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#4      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈 [E]
+  Test failed. See exception logs above.
+  The test description was: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+  
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈

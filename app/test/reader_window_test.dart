@@ -1142,4 +1142,96 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-corrupt-row-');
+    final dbPath = p.join(tempDir.path, 'state.db');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: dbPath);
+      await _seed(db, [for (var i = 0; i < 5; i++) _msg(i)]);
+      await db.close();
+      final raw = await databaseFactory.openDatabase(dbPath);
+      try {
+        await raw.rawUpdate('UPDATE messages SET payload = ? WHERE idx = ?', [
+          '{broken',
+          1,
+        ]);
+      } finally {
+        await raw.close();
+      }
+      db = await AppDb.open(path: dbPath);
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 5 &&
+            find
+                .textContaining('floor 4 的正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+        reason: '损坏行之后的最新楼层仍渲染',
+      );
+      expect(
+        find.textContaining('floor 0 的正文', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('floor 3 的正文', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('reader-floor-1')),
+          matching: find.textContaining('本地缓存'),
+        ),
+        findsWidgets,
+      );
+      expect(client.chatCalls, 1, reason: '在线快照挂起时先展示可读缓存');
+
+      pending.complete([for (var i = 0; i < 5; i++) _msg(i)]);
+      await _pumpUntil(
+        tester,
+        () =>
+            find
+                .textContaining('floor 1 的正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty &&
+            find.textContaining('本地缓存').evaluate().isEmpty,
+        reason: '在线快照替换损坏行后恢复真实正文',
+      );
+      expect(
+        find.textContaining('floor 4 的正文', findRichText: true),
+        findsOneWidget,
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

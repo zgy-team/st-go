@@ -391,20 +391,41 @@ class AppDb {
     for (final r in rows) {
       final payload = r['payload'];
       final idx = r['idx'];
-      if (payload is! String || idx is! int) continue;
+      if (idx is! int) continue;
+      if (payload is! String) {
+        messages.add(_corruptedMessagePlaceholder(idx));
+        continue;
+      }
       try {
         final raw = jsonDecode(payload);
-        if (raw is Map) {
-          messages.add(
-            ChatMessage.fromJson(raw.cast<String, Object?>(), index: idx),
-          );
+        if (raw is! Map) {
+          messages.add(_corruptedMessagePlaceholder(idx));
+          continue;
         }
+        messages.add(
+          ChatMessage.fromJson(raw.cast<String, Object?>(), index: idx),
+        );
       } on Object {
-        // 跳过损坏的行，别让一行坏数据拖垮整本阅读。
+        messages.add(_corruptedMessagePlaceholder(idx));
       }
     }
     return messages;
   }
+
+  /// 损坏行仍占住原楼层下标：否则后面的真实楼层整体错位，阅读器会把它们
+  /// 全部当成窗口外而显示空白。占位行不携带原始 payload，`floorRef` 因而
+  /// 拒绝生成任何编辑/删除/重 roll 引用；下一次正常快照会覆盖坏行。
+  ChatMessage _corruptedMessagePlaceholder(int index) => ChatMessage(
+    index: index,
+    name: '本地缓存',
+    isUser: false,
+    sendDate: '',
+    mes: '这一楼的本地缓存已损坏，暂时无法显示。刷新同步后可恢复。',
+    swipeId: 0,
+    isSystem: true,
+    extraType: '',
+    raw: const <String, Object?>{},
+  );
 
   // ---- 待定请求（设计稿 §6.2 / §7，幂等与恢复） ----
 

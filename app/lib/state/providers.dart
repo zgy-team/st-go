@@ -50,13 +50,20 @@ class SessionNotifier extends Notifier<SessionState> {
   /// 每次登录/注销都会递增；晚到的异步结果据此放弃，不能覆盖/清理更新的会话。
   int _authEpoch = 0;
 
+  /// 当前活动会话在安全存储中的标识；注销时据此只清理这一份旧凭据。
+  String? _sessionId;
+
   @override
   SessionState build() {
     final saved = ref.watch(initialSessionProvider);
-    if (saved == null) return const SessionState();
+    if (saved == null) {
+      _sessionId = null;
+      return const SessionState();
+    }
     try {
       final client = SillyTavernClient(baseUrl: saved.baseUrl)
         ..restoreSession(saved.client);
+      _sessionId = saved.sessionId;
       return SessionState(
         client: client,
         baseUrl: saved.baseUrl,
@@ -64,6 +71,7 @@ class SessionNotifier extends Notifier<SessionState> {
       );
     } on StException {
       // 旧会话地址不合规（如明文 http）时直接视为未登录，不激活凭据。
+      _sessionId = null;
       return const SessionState();
     }
   }
@@ -90,8 +98,9 @@ class SessionNotifier extends Notifier<SessionState> {
       client.close();
       return;
     }
+    final StoredSession persisted;
     try {
-      await ref
+      persisted = await ref
           .read(sessionStoreProvider)
           .save(
             StoredSession(
@@ -117,9 +126,20 @@ class SessionNotifier extends Notifier<SessionState> {
       client.clearSession();
       if (identical(_pending, client)) _pending = null;
       client.close();
+      final staleId = persisted.sessionId;
+      if (staleId != null) {
+        // 本次登录在等待安全写入/最近服务器期间已被更新的登录或注销取代：
+        // 仅条件清理自己刚写下的旧会话，不能碰后来落盘的新账号。
+        try {
+          await ref.read(sessionStoreProvider).clear(retireSessionId: staleId);
+        } on Object {
+          // 更新后的操作已拥有清理/覆盖权；这里只做尽力回收。
+        }
+      }
       return;
     }
     _pending = null;
+    _sessionId = persisted.sessionId;
     final previous = state.client;
     state = SessionState(
       client: client,
@@ -161,10 +181,12 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   Future<void> logout() async {
-    final epoch = ++_authEpoch;
+    ++_authEpoch;
     _pending?.close();
     _pending = null;
     final c = state.client;
+    final retiredSessionId = c == null ? null : (_sessionId ?? 'legacy');
+    _sessionId = null;
     // 先切到未登录态，让页面、仓库与缓存立即离开上一账号，再发注销请求。
     state = const SessionState();
     try {
@@ -173,10 +195,12 @@ class SessionNotifier extends Notifier<SessionState> {
       // 网络/接口错误不影响本地登出。
     }
     c?.close();
-    // 等待期间用户可能已经重新登录；旧注销不能清理新账号的持久化会话。
-    if (epoch != _authEpoch) return;
+    // 即使等待期间新的登录尝试失败（epoch 已改变），也必须清理旧会话；
+    // 若新会话已安全落盘，store 会按旧 sessionId 条件核对并保留新凭据。
     // 清除失败必须向上抛出：内存未登录不等于本机凭据已删除。
-    await ref.read(sessionStoreProvider).clear();
+    await ref
+        .read(sessionStoreProvider)
+        .clear(retireSessionId: retiredSessionId);
   }
 }
 

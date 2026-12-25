@@ -1,0 +1,22 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储往返，且不再写明文 session.json
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储写失败：抛错且绝不静默写明文
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储读失败：不读取也不激活遗留明文
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 旧明文会话仅在成功迁移进安全存储后删除并激活
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 旧明文迁移写入失败：保留旧文件但不把明文会话当已登录
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: clear 同时清理安全存储与遗留明文
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理只作废旧会话，不删除已落盘的新登录
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理读校验失败时只留旧墓碑并报错，不盲删凭据
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器跳过坏条目；损坏、读失败回退空列表而不崩溃
+00:00 +10: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器写失败向上抛，不触碰遗留明文会话文件
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 注销标记与残留 legacy 明文并存时不会迁移旧账号
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败且凭据删除失败，仍向上报错且旧会话不激活
+00:02 +17: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (setUpAll)
+00:02 +17: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+00:03 +18: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (tearDownAll)
+00:03 +18: All tests passed!

@@ -117,7 +117,7 @@ class SessionStore {
       '${DateTime.now().microsecondsSinceEpoch}-${_sessionIdSeq++}-'
       '${identityHashCode(Object())}';
 
-  Future<void> save(StoredSession session) {
+  Future<StoredSession> save(StoredSession session) {
     return _serialized(() async {
       final saved = StoredSession(
         baseUrl: session.baseUrl,
@@ -148,6 +148,7 @@ class SessionStore {
       } on Object {
         // 注销标记带旧 sessionId，新会话不会因残留标记被误作废。
       }
+      return saved;
     });
   }
 
@@ -286,7 +287,7 @@ class SessionStore {
     }
   }
 
-  Future<void> clear() {
+  Future<void> clear({String? retireSessionId}) {
     return _serialized(() async {
       String? raw;
       var readFailed = false;
@@ -295,7 +296,32 @@ class SessionStore {
       } on Object {
         readFailed = true;
       }
-      final retired = readFailed ? 'any' : _sessionToken(raw);
+      final retired =
+          retireSessionId ?? (readFailed ? 'any' : _sessionToken(raw));
+      if (retireSessionId != null) {
+        if (readFailed) {
+          // 无法确认当前持久化的是哪一会话：只给旧 token 留墓碑，
+          // 不删除未经验证的凭据，更不能误删刚写入的新账号。
+          try {
+            final marker = await _logoutMarker();
+            await marker.writeAsString(
+              jsonEncode({'retired': retired}),
+              flush: true,
+            );
+          } on Object {
+            // 下方仍明确报告清理失败。
+          }
+          throw const StException(
+            StChannel.storage,
+            'SECURE_STORAGE_UNAVAILABLE',
+            detail: 'logout',
+          );
+        }
+        if (raw != null && _sessionToken(raw) != retired) {
+          // 等待注销期间已有新会话安全落盘：旧注销不得删除或墓碑化新账号。
+          return;
+        }
+      }
       try {
         final marker = await _logoutMarker();
         // 先落无凭据的注销标记再删除：删除失败或进程被杀也不会让旧会话复活。

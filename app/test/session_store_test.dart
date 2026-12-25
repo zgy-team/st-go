@@ -139,6 +139,47 @@ void main() {
     expect(await store.load(), isNull);
   });
 
+  test('按旧 sessionId 条件清理只作废旧会话，不删除已落盘的新登录', () async {
+    final alice = await store.save(_session('alice'));
+    final bob = await store.save(_session('bob'));
+    expect(alice.sessionId, isNotNull);
+    expect(bob.sessionId, isNotNull);
+    expect(bob.sessionId, isNot(alice.sessionId));
+
+    await store.clear(retireSessionId: alice.sessionId);
+    expect((await store.load())?.handle, 'bob');
+    expect(secure.values['stgo.session.v1'], contains('bob'));
+
+    await store.clear(retireSessionId: bob.sessionId);
+    expect(await store.load(), isNull);
+    expect(secure.values['stgo.session.v1'], isNull);
+  });
+
+  test('按旧 sessionId 条件清理读校验失败时只留旧墓碑并报错，不盲删凭据', () async {
+    final alice = await store.save(_session('alice'));
+    secure.failRead = true;
+
+    await expectLater(
+      store.clear(retireSessionId: alice.sessionId),
+      throwsA(
+        isA<StException>()
+            .having((e) => e.channel, 'channel', StChannel.storage)
+            .having((e) => e.code, 'code', 'SECURE_STORAGE_UNAVAILABLE'),
+      ),
+    );
+    expect(secure.values['stgo.session.v1'], contains('alice'));
+    expect(
+      await File(p.join(dir.path, 'logout.marker')).exists(),
+      isTrue,
+      reason: '无法校验当前会话时先留下只针对旧 token 的墓碑',
+    );
+
+    // 安全存储恢复后，load 发现墓碑与旧 token 匹配，才清理旧凭据。
+    secure.failRead = false;
+    expect(await store.load(), isNull);
+    expect(secure.values['stgo.session.v1'], isNull);
+  });
+
   test('最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号', () async {
     await store.rememberServer('https://a.example');
     await store.rememberServer('https://b.example');

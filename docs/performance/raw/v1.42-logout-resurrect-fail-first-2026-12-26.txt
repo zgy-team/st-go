@@ -1,0 +1,15 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart
+00:00 +0: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+00:00 +0 -1: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活 [E]
+  Expected: null
+    Actual: <Instance of 'StoredSession'>
+  失败的 B 登录不能使旧注销跳过 A 凭据清理
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\session_logout_test.dart 287:5                 main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活

@@ -1221,40 +1221,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     }
   }
 
-  Future<String?> _promptEdit(ChatMessage msg) async {
-    final ctl = TextEditingController(text: msg.mes);
-    try {
-      final result = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('编辑这一楼'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: TextField(
-              controller: ctl,
-              minLines: 3,
-              maxLines: 10,
-              decoration: const InputDecoration(border: OutlineInputBorder()),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, ctl.text),
-              child: const Text('发送编辑'),
-            ),
-          ],
-        ),
-      );
-      // 等对话框退场动画结束再释放输入控制器。
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      return result;
-    } finally {
-      ctl.dispose();
-    }
+  Future<String?> _promptEdit(ChatMessage msg) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _EditFloorDialog(initialText: msg.mes),
+    );
   }
 
   Future<void> _runFloorAction(
@@ -2148,6 +2119,61 @@ class _ReaderTagsDialogState extends State<_ReaderTagsDialog> {
           child: const Text('取消'),
         ),
         FilledButton(onPressed: _submit, child: const Text('应用')),
+      ],
+    );
+  }
+}
+
+/// 阅读器编辑楼层弹窗。控制器跟随弹窗 State 生命周期：对话框退场动画期间仍可用，
+/// 路由完全移除时由 [dispose] 释放，不依赖固定延时。
+class _EditFloorDialog extends StatefulWidget {
+  const _EditFloorDialog({required this.initialText});
+
+  final String initialText;
+
+  @override
+  State<_EditFloorDialog> createState() => _EditFloorDialogState();
+}
+
+class _EditFloorDialogState extends State<_EditFloorDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('编辑这一楼'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: TextField(
+          key: const ValueKey('edit-floor-input'),
+          controller: _controller,
+          minLines: 3,
+          maxLines: 10,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const ValueKey('edit-floor-submit'),
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('发送编辑'),
+        ),
       ],
     );
   }

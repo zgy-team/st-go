@@ -1,0 +1,63 @@
+== v1.27.0+32 pre-commit validation (base 738efce) 2026-12-25T18:46:11Z ==
+== packages/st_protocol dart analyze ==
+Analyzing st_protocol...
+No issues found!
+-- st_protocol dart test run 1 --
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+-- st_protocol dart test run 2 --
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+-- st_protocol dart test run 3 --
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+== packages/st_client dart analyze ==
+Analyzing st_client...
+No issues found!
+-- st_client dart test run 1 --
+00:02 +36: test\client_test.dart: (tearDownAll)
+00:02 +36: All tests passed!
+-- st_client dart test run 2 --
+00:02 +36: test\client_test.dart: (tearDownAll)
+00:02 +36: All tests passed!
+-- st_client dart test run 3 --
+00:02 +36: test\client_test.dart: (tearDownAll)
+00:02 +36: All tests passed!
+== packages/st_render_assets dart analyze ==
+Analyzing st_render_assets...
+No issues found!
+-- st_render_assets dart test run 1 --
+00:00 +63: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +64: All tests passed!
+-- st_render_assets dart test run 2 --
+00:00 +63: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +64: All tests passed!
+-- st_render_assets dart test run 3 --
+00:00 +63: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +64: All tests passed!
+== app flutter analyze --no-pub ==
+Analyzing app...                                                
+No issues found! (ran in 2.3s)
+== app reader_edit_dialog_test x3 ==
+00:01 +2: All tests passed!
+00:01 +2: All tests passed!
+00:01 +2: All tests passed!
+== app full flutter test --no-pub x3 ==
+-- app run 1 --
+00:20 +166: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: (tearDownAll)
+00:20 +166: All tests passed!
+-- app run 2 --
+00:25 +166: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: (tearDownAll)
+00:25 +166: All tests passed!
+-- app run 3 --
+00:22 +166: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: (tearDownAll)
+00:22 +166: All tests passed!
+== dart format check ==
+Formatted 116 files (0 changed) in 0.44 seconds.
+format_exit=0
+== git status ==
+ M app/lib/features/reader/reader_page.dart
+?? app/test/reader_edit_dialog_test.dart
+?? docs/performance/raw/v1.27-edit-dialog-fail-first-2026-12-26.txt
+?? docs/performance/raw/v1.27-validation-pre-2026-12-26.txt
+== lock diff lines ==

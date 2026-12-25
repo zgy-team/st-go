@@ -1,0 +1,39 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <1>
+  Actual: <0>
+点击发送编辑后应立即核对/入队，而不是额外等待 250ms 退场延时
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart:193:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart line 193
+The test description was:
+  编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场 [E]
+  Test failed. See exception logs above.
+  The test description was: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+  
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:01 +0 -1: 编辑这一楼：取消后保留原正文，不产生写请求或残留输入监听器
+00:02 +1 -1: (tearDownAll)
+00:02 +1 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场

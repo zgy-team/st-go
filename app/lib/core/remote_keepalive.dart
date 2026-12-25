@@ -1,0 +1,70 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+const kForegroundChannel = 'stgo/foreground';
+
+/// Android 前台服务桥（设计稿 §8.5/§9）：待回复期间保活，常驻通知显示
+/// 「遥控中：角色 / 聊天」。桌面/测试环境没有原生实现时静默忽略。
+class RemoteKeepAlive {
+  RemoteKeepAlive({
+    this.channel = const MethodChannel(kForegroundChannel),
+    this.idleTimeout = const Duration(minutes: 5),
+  });
+
+  final MethodChannel channel;
+
+  /// 5 分钟没有 [touch] 就自动停服（「无活动自动停服」）。
+  final Duration idleTimeout;
+
+  String? _label;
+  Timer? _idle;
+
+  bool get running => _label != null;
+  String? get label => _label;
+
+  /// 开始或更新常驻通知；同样的文案不重复过通道。
+  Future<void> acquire(String text) async {
+    _armIdle();
+    if (_label == text) return;
+    final updating = _label != null;
+    _label = text;
+    await _invoke(updating ? 'update' : 'start', {'text': text});
+  }
+
+  /// 每次拿到 observe 就续一次命。
+  void touch() {
+    if (_label == null) return;
+    _armIdle();
+  }
+
+  Future<void> release() async {
+    _idle?.cancel();
+    _idle = null;
+    if (_label == null) return;
+    _label = null;
+    await _invoke('stop');
+  }
+
+  void _armIdle() {
+    _idle?.cancel();
+    _idle = Timer(idleTimeout, () => unawaited(release()));
+  }
+
+  Future<void> _invoke(String method, [Map<String, Object?>? args]) async {
+    try {
+      await channel.invokeMethod<void>(method, args);
+    } on MissingPluginException {
+      // 桌面 / 测试没有原生宿主。
+    } on PlatformException {
+      // 系统拒绝只影响后台保活，不打断发送流程。
+    }
+  }
+}
+
+final remoteKeepAliveProvider = Provider<RemoteKeepAlive>((ref) {
+  final keepAlive = RemoteKeepAlive();
+  ref.onDispose(() => unawaited(keepAlive.release()));
+  return keepAlive;
+});

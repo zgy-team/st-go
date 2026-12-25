@@ -7,6 +7,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
+import '../../core/remote_keepalive.dart';
 import '../../core/repository.dart';
 import '../../core/retry.dart';
 import '../../core/widgets.dart';
@@ -68,6 +69,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopPolling();
+    unawaited(ref.read(remoteKeepAliveProvider).release());
     _retryTimer?.cancel();
     _draftTimer?.cancel();
     _input.removeListener(_onInputChanged);
@@ -229,8 +231,34 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _startPolling(PendingRequest pending, {RemoteObserve? initial}) {
     _stopPolling();
     if (initial != null) _baselineChatVersion = initial.chatVersion;
+    _syncKeepAlive();
     // 第一拍先快问：刚入队的任务不一定已经出现在上一份 observe 里。
     _schedulePoll(pending, const Duration(seconds: 1));
+  }
+
+  String get _keepAliveLabel {
+    var name = widget.avatar;
+    if (name.toLowerCase().endsWith('.png')) {
+      name = name.substring(0, name.length - 4);
+    }
+    final chars = ref.read(charactersProvider).value ?? const <CharacterCard>[];
+    for (final c in chars) {
+      if (c.avatar == widget.avatar) {
+        name = c.name;
+        break;
+      }
+    }
+    return '$name / $_chatId';
+  }
+
+  /// 待回复期间锁住 Android 前台服务（设计稿 §8.5）：终态 / 离页即放。
+  void _syncKeepAlive() {
+    final p = _pending;
+    if (p != null && pendingNeedsReconcile(p)) {
+      unawaited(ref.read(remoteKeepAliveProvider).acquire(_keepAliveLabel));
+    } else {
+      unawaited(ref.read(remoteKeepAliveProvider).release());
+    }
   }
 
   /// 链式定时器：每拍结束按最新 observe 的 remotePollInterval 排下一拍。
@@ -271,6 +299,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       final observe = await repo.client.remoteObserve(pending.target);
       next = remotePollInterval(observe);
       if (!mounted || _pending?.requestId != pending.requestId) return;
+      ref.read(remoteKeepAliveProvider).touch();
       final resolved = await repo.resolvePending(pending, observe);
       if (!mounted || _pending?.requestId != pending.requestId) return;
       final job = resolved.job;
@@ -283,9 +312,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           _pending = resolved;
           _sendStatus = describePendingRequest(resolved);
         });
+        _syncKeepAlive();
       }
       if (resolved.state == PendingRequestState.unknown) {
         _stopPolling();
+        _syncKeepAlive();
         return;
       }
       final terminal = job != null && RemoteJobStates.isTerminal(job.state);
@@ -294,6 +325,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           observe.chatVersion != _baselineChatVersion;
       if (terminal || versionChanged) {
         _stopPolling();
+        _syncKeepAlive();
         _baselineChatVersion = observe.chatVersion;
         await _load();
       }
@@ -393,6 +425,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _pending = active;
       _sendStatus = '有一条待确认的请求，正在核对…';
     });
+    _syncKeepAlive();
     final target = active;
     try {
       final observe = await repo.client.remoteObserve(target.target);
@@ -403,6 +436,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _pending = resolved;
         _sendStatus = describePendingRequest(resolved);
       });
+      _syncKeepAlive();
       final job = resolved.job;
       if (resolved.state == PendingRequestState.sent &&
           job != null &&

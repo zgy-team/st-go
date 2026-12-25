@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remote_channel_name">遥控状态</string>
+    <string name="remote_channel_desc">发送请求后保活轮询的常驻通知</string>
+    <string name="remote_notification_title">遥控中</string>
+</resources>

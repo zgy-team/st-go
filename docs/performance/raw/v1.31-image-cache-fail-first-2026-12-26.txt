@@ -1,0 +1,84 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按字节上限淘汰最久未使用条目，命中会刷新 LRU
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按条目上限淘汰最久未使用条目
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 单张超限图片不缓存，也不挤掉已有缓存
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 同路径并发加载合并为一次下载
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 跳过旧缓存与旧在途请求，迟到旧结果不写入缓存
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片
+00:00 +5 -1: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片 [E]
+  Expected: <4>
+    Actual: <8>
+  替换缓存条目时旧字节数必须扣除
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\chat_image_cache_test.dart 148:7               main.<fn>.<fn>
+  
+00:00 +5 -1: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节
+00:00 +5 -2: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节 [E]
+  Expected: <0>
+    Actual: <4>
+  旧条目已被替换移除，不能继续占预算
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\chat_image_cache_test.dart 174:7               main.<fn>.<fn>
+  
+00:00 +5 -2: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果为空或失败时释放旧条目与字节
+00:00 +5 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果为空或失败时释放旧条目与字节 [E]
+  Expected: <0>
+    Actual: <4>
+  空结果也不能残留旧字节账本
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\chat_image_cache_test.dart 195:7               main.<fn>.<fn>
+  
+00:00 +5 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 404/空结果不缓存，下次仍会尝试（等待迟到图）
+00:00 +6 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 加载失败会清理在途请求，可重新加载成功
+00:00 +7 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 清空内存并拒绝迟到写入与后续加载
+00:00 +8 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache clear 让旧在途结果失效，但缓存实例可继续使用
+00:00 +9 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 可见引用归零才取消在途请求，重新进入可视区会重新下载
+00:00 +10 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 取消所有在途可取消请求并拒绝迟到缓存
+00:00 +11 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 文件名取受限路径基名并替换跨平台非法字符
+00:00 +12 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 saveChatImageBytes 写入应用文档目录下的 chat_images
+00:00 +13 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 加载成功渲染位图，点击全屏查看并可关闭
+00:01 +14 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 404/空结果展示缺失提示，不提供无意义重试
+00:01 +15 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 加载失败显示错误与重试，重试成功展示位图
+00:01 +16 -3: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 重试时若同路径图片已被其它楼层缓存，替换后不虚增缓存占用
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <68>
+  Actual: <136>
+refresh 替换同路径缓存后只能计一次字节
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart:189:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart line 189
+The test description was:
+  重试时若同路径图片已被其它楼层缓存，替换后不虚增缓存占用
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +16 -4: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 重试时若同路径图片已被其它楼层缓存，替换后不虚增缓存占用 [E]
+  Test failed. See exception logs above.
+  The test description was: 重试时若同路径图片已被其它楼层缓存，替换后不虚增缓存占用
+  
+00:01 +16 -4: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 路径或缓存切换时重新加载，不沿用旧图
+00:01 +17 -4: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 配图滚出被销毁时取消在途下载，不把离屏结果写入缓存
+00:01 +18 -4: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: chatImageCacheProvider 按服务器+账号重建并销毁旧缓存
+00:01 +19 -4: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: chatImageCacheProvider 使用设备档位预算（低档图像缓存减半且不超硬门）
+00:01 +20 -4: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果为空或失败时释放旧条目与字节
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 重试时若同路径图片已被其它楼层缓存，替换后不虚增缓存占用

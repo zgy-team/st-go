@@ -88,7 +88,7 @@ class ChatImageCache {
   Future<Uint8List?> load(String path, {bool refresh = false}) {
     if (_disposed) return Future.value(null);
     if (refresh) {
-      _entries.remove(path);
+      _dropEntry(path);
       _epochs[path] = (_epochs[path] ?? 0) + 1;
       _inflight.remove(path);
     } else {
@@ -133,9 +133,14 @@ class ChatImageCache {
     return future;
   }
 
-  void _put(String path, Uint8List bytes) {
+  /// 移除单个缓存条目并同步扣除字节账本，避免 refresh/替换时虚增占用。
+  void _dropEntry(String path) {
     final old = _entries.remove(path);
     if (old != null) _bytes -= old.length;
+  }
+
+  void _put(String path, Uint8List bytes) {
+    _dropEntry(path);
     if (bytes.length > maxBytes) return;
     while (_entries.isNotEmpty &&
         (_bytes + bytes.length > maxBytes || _entries.length >= maxEntries)) {

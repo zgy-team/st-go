@@ -152,6 +152,47 @@ void main() {
       expect(fetches, 2);
     });
 
+    testWidgets('重试时若同路径图片已被其它楼层缓存，替换后不虚增缓存占用', (tester) async {
+      var fetches = 0;
+      const path = '/user/images/retry.png';
+      final cache = ChatImageCache(
+        fetch: (_) async {
+          fetches++;
+          if (fetches == 1) {
+            throw const StException(StChannel.network, 'TIMEOUT');
+          }
+          return _pngBytes;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      await tester.pumpWidget(
+        _host(ChatImageTile(cache: cache, path: path, debugId: 'retry')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-image-retry')), findsOneWidget);
+      expect(cache.currentBytes, 0);
+
+      // 另一楼先加载同一路径并成功写入缓存；错误楼层的重试会走 refresh。
+      expect(await cache.load(path), same(_pngBytes));
+      expect(cache.currentBytes, _pngBytes.length);
+
+      await tester.tap(find.byKey(const ValueKey('chat-image-retry')));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('chat-image-bytes-retry')),
+        findsOneWidget,
+      );
+      expect(fetches, 3);
+      expect(cache.length, 1);
+      expect(
+        cache.currentBytes,
+        _pngBytes.length,
+        reason: 'refresh 替换同路径缓存后只能计一次字节',
+      );
+    });
+
     testWidgets('路径或缓存切换时重新加载，不沿用旧图', (tester) async {
       final cacheA = ChatImageCache(fetch: (p) async => _pngBytes);
       final cacheB = ChatImageCache(fetch: (p) async => _pngBytes);

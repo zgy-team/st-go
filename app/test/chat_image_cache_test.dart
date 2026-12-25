@@ -131,6 +131,80 @@ void main() {
       expect(cache.peek('a'), same(newBytes));
     });
 
+    test('refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片', () async {
+      var version = 0;
+      final cache = ChatImageCache(
+        fetch: (_) async => _bytes(4, ++version),
+        maxBytes: 10,
+      );
+      addTearDown(cache.dispose);
+
+      final first = await cache.load('a');
+      expect(cache.currentBytes, 4);
+      final refreshed = await cache.load('a', refresh: true);
+      expect(refreshed, isNot(same(first)));
+      expect(refreshed, hasLength(4));
+      expect(cache.length, 1);
+      expect(cache.currentBytes, 4, reason: '替换缓存条目时旧字节数必须扣除');
+
+      await cache.load('b');
+      expect(
+        cache.peek('a'),
+        isNotNull,
+        reason: '两张图合计 8 字节仍在 10 字节预算内，不应误淘汰 a',
+      );
+      expect(cache.peek('b'), isNotNull);
+      expect(cache.currentBytes, 8);
+    });
+
+    test('refresh 结果超限时不残留被替换旧条目的字节', () async {
+      var calls = 0;
+      final cache = ChatImageCache(
+        fetch: (_) async => _bytes(++calls == 1 ? 4 : 9),
+        maxBytes: 6,
+      );
+      addTearDown(cache.dispose);
+
+      await cache.load('a');
+      expect(cache.currentBytes, 4);
+      final oversized = await cache.load('a', refresh: true);
+      expect(oversized, hasLength(9), reason: '调用方仍可拿到本次结果');
+      expect(cache.peek('a'), isNull);
+      expect(cache.length, 0);
+      expect(cache.currentBytes, 0, reason: '旧条目已被替换移除，不能继续占预算');
+    });
+
+    test('refresh 结果为空或失败时释放旧条目与字节', () async {
+      var calls = 0;
+      final cache = ChatImageCache(
+        fetch: (_) async {
+          calls++;
+          if (calls.isOdd) return _bytes(4);
+          if (calls == 2) return null;
+          throw const StException(StChannel.network, 'TIMEOUT');
+        },
+        maxBytes: 8,
+      );
+      addTearDown(cache.dispose);
+
+      await cache.load('a');
+      expect(cache.currentBytes, 4);
+      expect(await cache.load('a', refresh: true), isNull);
+      expect(cache.peek('a'), isNull);
+      expect(cache.length, 0);
+      expect(cache.currentBytes, 0, reason: '空结果也不能残留旧字节账本');
+
+      await cache.load('a');
+      expect(cache.currentBytes, 4);
+      await expectLater(
+        cache.load('a', refresh: true),
+        throwsA(isA<StException>()),
+      );
+      expect(cache.peek('a'), isNull);
+      expect(cache.length, 0);
+      expect(cache.currentBytes, 0, reason: '刷新失败也不能残留旧字节账本');
+    });
+
     test('404/空结果不缓存，下次仍会尝试（等待迟到图）', () async {
       var fetches = 0;
       final cache = ChatImageCache(

@@ -3,4 +3,4 @@
 const String kDefaultServer = String.fromEnvironment('STGO_DEFAULT_SERVER');
 
 /// 应用版本号，和 pubspec.yaml 的 `version:` 保持一致（改版本时两处一起改）。
-const String kAppVersion = '1.30.0+35';
+const String kAppVersion = '1.31.0+36';

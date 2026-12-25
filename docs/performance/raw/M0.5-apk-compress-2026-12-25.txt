@@ -31,3 +31,9 @@ final v1.14.0+19 rebuild & validation:
 - arm64 clean install: versionCode=2019 versionName=1.14.0 primaryCpuAbi=arm64-v8a; cold am start -W 3467 / 3857 / 3391 ms (x86_64 AVD ARM translation); PSS 190,310 KB; screenshot login page OK; logcat clean
 - x86_64 clean install: versionCode=4019 versionName=1.14.0 primaryCpuAbi=x86_64; cold am start -W 2148 / 1250 / 1195 ms; PSS 94,078 KB; logcat clean
 - note: switching ABI split with adb install -r on the same AVD did not replace the package reliably; final smoke used adb uninstall then adb install.
+
+delivery:
+- code commit 9626a423a97ee4c2402ca77261096c1261e70075 (fix(android): compress native libs to meet release APK size gate)
+- GitHub Actions ci run 51793394512 conclusion=success headSha=9626a423a97ee4c2402ca77261096c1261e70075
+- post-push actual SHA tests: st_protocol +19, st_client +33, st_render_assets +34, app +148 all passed; analyze No issues; format 107 files 0 changed; android_packaging_test x3 +1; final arm64 size gate x3 PASS
+- note: first post-push attempt passed `--no-pub` to `dart test` (invalid for pure Dart packages); reran without the flag and captured exit=0 for all three packages. Not a product failure.

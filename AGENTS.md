@@ -29,5 +29,6 @@
 
 - 先 `. ~/.local/st-go-env.sh`（SDK/JDK/镜像变量都在里面）。
 - `cd app && flutter analyze && flutter test`；`flutter build apk --debug`（约 8 分钟，产出 `app/build/app/outputs/flutter-apk/app-debug.apk`）。
+- 想预填登录页服务器地址：构建时加 `--dart-define=STGO_DEFAULT_SERVER=https://<your-host>:8443`（公开仓库不写死真实地址；不加则地址栏留空）。
 - `cd packages/st_protocol && dart test`；金样由 `node tooling/export-goldens.mjs` 从插件导出。
 - 环境与镜像、NDK 手动安装记录：`docs/environment.md`。

@@ -374,6 +374,8 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 >
 > M1 进展（2026-12-24）：按主人指示先开 M1（M0.5 闸门欠账保留）。已接真实路由：`/login`、`/chats`、`/characters`、`/character`、`/chat`、`/remote`、`/settings`；登录页走 csrf + cookie 会话（密码不落盘，会话存 flutter_secure_storage，桌面缺 keyring 回退私有文件）；角色/聊天列表与角色详情网络优先、失败回退 sqlite kv 缓存；阅读器先读本地快照再拉最新（`/api/chats/get`），消息与快照落 sqlite，正文用 GptMarkdown（M0.5 的 md 路线）；主题 system/light/dark 可切换。`flutter analyze` 0 问题；`flutter test` 2 项通过（mock ST 服务器 + sqlite ffi）。未做/未验：角色/聊天头像图片（现用首字圆头像）、已读与未读标记、搜索、真机实测；M1 退出条件（§14 性能与验收项）尚未实测。构建：`flutter build apk --release --split-per-abi --target-platform android-arm64` 出包 26.9MB（`app-arm64-v8a-release.apk`，debug 签名，versionCode 2001）。2026-12-24 修复：release 包主 manifest 缺 INTERNET 权限导致「连不上服务器」，已补权限 + networkSecurityConfig 禁明文；登录加 home-auth 站点统一登录支持（GATEWAY_REQUIRED → 站点账号/密码 → ST 登录，含 TOTP 验证码）。
 >
+> M2 进展（2026-12-25）：遥控闭环代码完成，见 `docs/performance/M2.md` 验收表。observe 轮询（5s 定时 + 按 job 状态自适应）、ready 映射、enqueue 发送/编辑/删除/重 roll/切换电脑聊天、草稿、待定请求恢复（超时只查 recovery-status 不重发）、Android 前台服务与通知、通知点击深链、后台轮询均已落码；柏宝绘手动 tag（P1）未接。主机侧：st_protocol 12 项、st_client 17 项、app 58 项测试全过，analyze 0，debug 出包成功；**真机集成、性能、省电、Widget 金样未测，验收不通过**。
+>
 > **性能欠账（未清，不静默跳过）**：M0.5 闸门仍未判定——真机 A/B（2000 楼 × md/html/mixed）、QuickJS 管线、单 WebView 均未测，`docs/performance/M0.5.md` 只有 Linux host 初测。M2 放开前必须补真机基准或按退路切 Kotlin/Compose；在补齐前，M1 的渲染/DB/网络改动不能算「性能过关」。
 
 每个里程碑的退出条件是 §14 对应性能与验收项实测通过，不接受「预计没问题」。

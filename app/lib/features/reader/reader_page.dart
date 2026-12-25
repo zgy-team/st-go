@@ -210,7 +210,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _retryTimer = Timer(retryBackoff(attempt), () {
       _retryTimer = null;
       if (!mounted) return;
-      if (ModalRoute.of(context)?.isCurrent == false) {
+      if (_loadingFresh || ModalRoute.of(context)?.isCurrent == false) {
         _scheduleRetry();
         return;
       }

@@ -1,6 +1,6 @@
 # AGENTS.md — ST-Go 工程与协作规范
 
-适用于在不同操作系统、设备、工作区或 Agent 中开发 ST-Go 的所有协作者。项目入口 [README.md](README.md)，设计真源 [docs/app-design.md](docs/app-design.md)。当前只有 `main` 主分支；Android 首发不代表开发环境仅限 Android 或 Linux。
+适用于在不同操作系统、设备、工作区或 Agent 中开发 ST-Go 的所有协作者。项目入口 [README.md](README.md)，设计真源 [docs/app-design.md](docs/app-design.md)。执行优先级见 [迭代开发路线](docs/ITERATION-ROADMAP.md)。当前只有 `main` 主分支；Android 首发不代表开发环境仅限 Android 或 Linux。
 
 ## 1. 产品边界
 
@@ -130,4 +130,4 @@ Android 包测试：`cd app && flutter build apk --debug`；发行包体积使�
 - M0/M1 基础已落码；M0.5 [性能记录](docs/performance/M0.5.md) 尚缺真机与正式渲染管线。
 - M2 [验收表](docs/performance/M2.md) 记录基线 100c591 的主机测试；真实酒馆、手机、后台省电和端到端验收未通过。之后新增部分 M3 导出分享能力，不代表整体阶段通过。
 - 优先完成 M2 安全和免刷新基础、M0.5 真机补验、M1 正文投影和图片管线；之后再推进 M3 其他功能、M4 st-host 和 M5 多平台发布。未经实测不承诺完成日期。
-- 每轮提交前核对当前 head、最新 Issue 和实际实现，更新相关验收记录。不要以本段的历史说明替代最新事实。
+- 每轮提交前核对当前 head、最新 Issue 和实际实现，更新 [迭代开发路线](docs/ITERATION-ROADMAP.md) 的阶段状态及相关验收记录。普通迭代自主推进，不逐步等待用户确认；需要权限或真实环境的步骤被阻塞时继续完成独立工作并如实记录。不要以本段的历史说明替代最新事实。

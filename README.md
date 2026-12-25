@@ -125,6 +125,7 @@ docs/               技术设计、环境与验收记录
 
 - [AGENTS.md](AGENTS.md)：多平台、多设备协作及工程交付规范。
 - [项目设计](docs/app-design.md)：功能地图、客户端架构与阶段计划。
+- [迭代开发路线](docs/ITERATION-ROADMAP.md)：当前优先级、修复路径与验收标准。
 - [M0.5 性能记录](docs/performance/M0.5.md)：基准方法、实测数据和待完成项。
 - [M2 验收记录](docs/performance/M2.md)：遥控实现与测试边界。
 - [Issues](https://github.com/zgy-team/st-go/issues)：反馈问题与建议，建议附平台、版本、复现步骤和脱敏日志。

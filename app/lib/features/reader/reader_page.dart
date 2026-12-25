@@ -25,6 +25,11 @@ import 'swipe.dart';
 /// 供回归测试确认快照更新时只重建受影响楼层（仅 debug/测试断言内累加）。
 final Map<int, int> debugReaderMessageTileBuilds = <int, int>{};
 
+/// 阅读器路由观察者：被新路由（例如另一聊天的通知深链）盖住时暂停同步，
+/// 返回旧阅读器后重新挂接协调器，保证自动更新不会因路由栈而停止。
+final RouteObserver<ModalRoute<void>> readerRouteObserver =
+    RouteObserver<ModalRoute<void>>();
+
 /// 清空楼层 Widget 重建计数；测试在触发快照前后调用。
 void debugResetReaderMessageTileBuilds() =>
     debugReaderMessageTileBuilds.clear();
@@ -86,7 +91,7 @@ class ReaderPage extends ConsumerStatefulWidget {
   ConsumerState<ReaderPage> createState() => _ReaderPageState();
 }
 
-class _ReaderPageState extends ConsumerState<ReaderPage> {
+class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   List<ChatMessage>? _messages;
   int _fetchedAt = 0;
   bool _fromCache = false;
@@ -141,6 +146,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   StreamSubscription<SyncEvent>? _syncSub;
   StreamSubscription<bool>? _onlineSub;
   bool _online = true;
+  ModalRoute<void>? _subscribedRoute;
+  bool _covered = false;
 
   Timer? _draftTimer;
   bool _draftLoaded = false;
@@ -158,7 +165,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && route != _subscribedRoute) {
+      readerRouteObserver.unsubscribe(this);
+      readerRouteObserver.subscribe(this, route);
+      _subscribedRoute = route;
+    }
+  }
+
+  @override
   void dispose() {
+    readerRouteObserver.unsubscribe(this);
+    _subscribedRoute = null;
     unawaited(_syncSub?.cancel());
     _syncSub = null;
     unawaited(_onlineSub?.cancel());
@@ -176,6 +196,28 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _input.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  /// 新的聊天/通知路由盖住本阅读器时立即停止它的同步，避免两个阅读器
+  /// 同时拉快照；返回本页时在 didPopNext 中重新挂接并补拉期间的变化。
+  @override
+  void didPushNext() {
+    if (_covered) return;
+    _covered = true;
+    _coordinator?.detachReader(_target);
+  }
+
+  @override
+  void didPopNext() {
+    if (!_covered) return;
+    _covered = false;
+    _coordinator?.attachReader(_target);
+  }
+
+  @override
+  void didPop() {
+    _covered = true;
+    _coordinator?.detachReader(_target);
   }
 
   // ---- 草稿：按聊天隔离，退出不清；发送成功即清（设计稿 §7） ----
@@ -618,7 +660,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     scheduleMicrotask(_loadDraft);
     final repo = ref.read(repositoryProvider);
     if (repo != null) unawaited(_loadCache(repo));
-    next.attachReader(_target);
+    if (!_covered) next.attachReader(_target);
   }
 
   /// 先展示本地缓存；协调器随后推送的新快照会无缝替换，不打断滚动。

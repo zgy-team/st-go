@@ -35,7 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   router = GoRouter(
     initialLocation: '/chats',
-    observers: [remoteRouteObserver],
+    observers: [remoteRouteObserver, readerRouteObserver],
     refreshListenable: refresh,
     redirect: (context, state) {
       final loggedIn = ref.read(sessionProvider).loggedIn;

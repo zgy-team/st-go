@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_client/st_client.dart';
+import 'package:st_go/app/router.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/network_status.dart';
 import 'package:st_go/core/repository.dart';
@@ -207,6 +208,13 @@ Future<void> _pumpUntil(
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
+  });
+
+  test('应用路由挂载阅读器路由观察者', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final router = container.read(routerProvider);
+    expect(router.observers, contains(readerRouteObserver));
   });
 
   testWidgets('阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索', (tester) async {
@@ -993,6 +1001,149 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-resume-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+
+    var aVersion = 'a1';
+    var bVersion = 'b1';
+    var aTexts = const ['旧聊天初始'];
+    var aShowImage = false;
+    var aImageReady = false;
+    var chat1SnapshotCalls = 0;
+    client.onObserve = (t) async =>
+        _obs(chatVersion: t.chat == 'chat1' ? aVersion : bVersion);
+    client.onChat = (avatar, chat) async {
+      if (chat == 'chat1') {
+        chat1SnapshotCalls++;
+        return _msgs(
+          aTexts,
+          imageOn: aShowImage ? 2 : -1,
+          imageReady: aImageReady,
+        );
+      }
+      return _msgs(const ['新聊天初始']);
+    };
+    final navKey = GlobalKey<NavigatorState>();
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: MaterialApp(
+            navigatorKey: navKey,
+            navigatorObservers: [readerRouteObserver],
+            home: const ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('旧聊天初始', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '旧聊天首屏',
+      );
+
+      // 真实入口：通知深链/聊天入口会把新的 ReaderPage 压到当前阅读器上面。
+      navKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const ReaderPage(avatar: 'alice.png', chat: 'chat2'),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('新聊天初始', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '新聊天首屏',
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+      final coveredCalls = chat1SnapshotCalls;
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(chat1SnapshotCalls, coveredCalls, reason: '旧聊天被覆盖时应暂停空闲快照轮询');
+
+      // 旧聊天在后台完成文字，随后图片迟到就绪。
+      aVersion = 'a2';
+      aTexts = const ['旧聊天初始', '用户触发', '旧聊天自动回复'];
+      aShowImage = true;
+      aImageReady = true;
+      navKey.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // 返回旧阅读器后不得依赖手动刷新：重新挂接并自动补拉快照。
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('旧聊天自动回复', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '返回旧聊天后自动补拉文字',
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .byKey(
+              const ValueKey('chat-image-bytes-2-0-/user/images/2026/late.png'),
+            )
+            .evaluate()
+            .isNotEmpty,
+        reason: '返回旧聊天后迟到图免刷新渲染',
+      );
+      expect(client.imageFetches, 1);
+      expect(chat1SnapshotCalls, greaterThan(coveredCalls));
+
+      // 恢复后继续自动跟踪：再一次后台更新也能免刷新到达。
+      aVersion = 'a3';
+      aTexts = const ['旧聊天初始', '用户触发', '旧聊天自动回复', '恢复后继续推送'];
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('恢复后继续推送', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '返回后持续自动同步',
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
       client.close();
       await tester.runAsync(() => db.close());
       tempDir.deleteSync(recursive: true);

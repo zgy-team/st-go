@@ -120,14 +120,18 @@ class AppDb {
     );
     final messages = <ChatMessage>[];
     for (final r in msgRows) {
-      final raw = jsonDecode(r['payload']! as String);
-      if (raw is Map) {
-        messages.add(
-          ChatMessage.fromJson(
-            raw.cast<String, Object?>(),
-            index: r['idx']! as int,
-          ),
-        );
+      final payload = r['payload'];
+      final idx = r['idx'];
+      if (payload is! String || idx is! int) continue;
+      try {
+        final raw = jsonDecode(payload);
+        if (raw is Map) {
+          messages.add(
+            ChatMessage.fromJson(raw.cast<String, Object?>(), index: idx),
+          );
+        }
+      } on Object {
+        // 跳过损坏的行，别让一行坏数据拖垮整本阅读。
       }
     }
     return (messages: messages, fetchedAt: fetchedAt);

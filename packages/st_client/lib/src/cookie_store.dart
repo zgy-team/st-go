@@ -1,3 +1,5 @@
+import 'dart:io';
+
 /// 自管 Cookie 存储：SillyTavern 是单主机多 cookie（session / csrf 等），
 /// 只按 name 存，带过期时间；由 [SillyTavernClient] 挂到请求头并从响应里吸收。
 class CookieStore {
@@ -37,10 +39,10 @@ class CookieStore {
         } else if (low.startsWith('expires=')) {
           try {
             // HttpDate: "Wed, 21 Oct 2015 07:28:00 GMT"
-            final parsed = DateTime.parse(attr.substring(8).trim()).toUtc();
+            final parsed = HttpDate.parse(attr.substring(8).trim()).toUtc();
             expires = parsed;
             if (!parsed.isAfter(now)) remove = true;
-          } on FormatException {
+          } on Object {
             // 忽略解析不了的日期属性
           }
         }

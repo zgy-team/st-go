@@ -56,6 +56,17 @@ class SessionStore {
     }
     final file = await _fallbackFile();
     await file.writeAsString(raw, flush: true);
+    await _restrictPermissions(file);
+  }
+
+  /// 回退文件里有会话 cookie：POSIX 下只给自己读写（0600）；Windows 靠用户目录 ACL。
+  Future<void> _restrictPermissions(File file) async {
+    if (!Platform.isLinux && !Platform.isMacOS && !Platform.isAndroid) return;
+    try {
+      await Process.run('chmod', ['600', file.path]);
+    } on Object {
+      // 没有 chmod 可用时保持原状，不阻断登录。
+    }
   }
 
   Future<StoredSession?> load() async {

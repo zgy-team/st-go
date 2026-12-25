@@ -36,15 +36,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     if (repo == null) return;
     setState(() => _loadingFresh = true);
 
-    final cached = await repo.cachedChat(widget.avatar, widget.chat);
-    if (!mounted) return;
-    if (cached != null) {
-      setState(() {
-        _messages = cached.messages;
-        _fetchedAt = cached.fetchedAt;
-        _fromCache = true;
-        _error = null;
-      });
+    try {
+      final cached = await repo.cachedChat(widget.avatar, widget.chat);
+      if (!mounted) return;
+      if (cached != null) {
+        setState(() {
+          _messages = cached.messages;
+          _fetchedAt = cached.fetchedAt;
+          _fromCache = true;
+          _error = null;
+        });
+      }
+    } on Object {
+      // 本地缓存读失败（如损坏行）当没有缓存，继续走网络刷新。
+      if (!mounted) return;
     }
 
     try {

@@ -71,6 +71,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           code: _totpPending == null ? null : _gatewayCode.text.trim(),
           pending: _totpPending,
         );
+        // 站点这步已过：清掉一次性 pending，之后重试只重走 ST 登录，
+        // 不会拿已消费的 pending/旧验证码再打一次 2FA 接口。
+        _totpPending = null;
+        _gatewayCode.clear();
       }
       await notifier.login(
         baseUrl: _server.text,

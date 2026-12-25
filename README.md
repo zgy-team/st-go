@@ -59,7 +59,7 @@ flowchart LR
 - v1.22.0+27 未变化楼层 Widget 复用与普通正则 depth 缓存 key 归一化（主机 L1/L2，三轮回归通过，追加场景主机微基准约 -95%；真机/APK/真实酒馆金样与 isolate 仍待验；提交 `48e6e10`，CI run `51815895897` success，推送后实际 SHA 复跑 app 158 项三轮、render 50 项三轮、live 5 项三轮、protocol 19、client 33、format/analyze 通过）。
 - v1.24.0+29 真实 SillyTavern 1.19.0 `/api/settings/get` 的 settings JSON 字符串解析修复与隔离 L3 验证（主机 L1/L2/L3 客户端读路径与插件浏览器 native 回归；旧 client 回归 `+3 -3`、新 client 6 项三轮、app 新增集成回归通过、全量 app 159/client 36/render 63/protocol 19 三轮与 analyze/format 通过；提交 `400fd97`（完整 SHA `400fd97d938dac3f0443973adea8f6b3c0990128`），CI run `51822875563` success，推送后实际 SHA 复跑 protocol 19/client 36/render 63/app 159 三轮与隔离 L3 settings probe 通过（`docs/performance/raw/v1.24-validation-post-2026-12-26.txt`）；Android 应用端到端 L3、复杂卡片、isolate、真机性能/省电仍待验）。
 - v1.25.0+30 阅读器逐楼请求/key memo 复用（主机 L1/L2，三轮回归通过；5 个长正文楼层×300 次列表重建的 key 路径主机微基准约 -77%，提交 `0f9146d` / CI run `51825913361` success，推送后实际 SHA 复跑记录见 M1.5 第 19 节；真机/APK/真实酒馆 L3、列表容器级优化与 isolate 仍待验）。
-- v1.26.0+31 阅读器按楼层号跳转（M3，主机 L1/L2，三轮回归通过；窗口旧楼先补全缓存、越界/非法提示、在线快照缩短与加载期间替换保护、320dp+200% 字体可用；提交待推送后补记）。
+- v1.26.0+31 阅读器按楼层号跳转（M3，主机 L1/L2，三轮回归通过；窗口旧楼先补全缓存、越界/非法提示、在线快照缩短与加载期间替换保护、320dp+200% 字体可用；提交 `7755491`（完整 SHA `775549162e7890f42db9d122507d45220ace4e1d`，基点 `120f8ca`），CI run `51829255304` success；推送后实际 SHA 复跑 protocol 19/client 36/render 64/app 164 项三轮、window 11 与 a11y 1 三轮、analyze 0、format 115 files 0 changed，见 [M3 验收记录](docs/performance/M3.md) 第 10 节与 [post raw](docs/performance/raw/v1.26-validation-post-2026-12-26.txt)）。
 - 真实酒馆与 Android 真机上的账号切换、断网恢复、后台通知和耗电验收。
 - 多服务器管理（已补登录页最近服务器地址记忆，完整档案切换待做）、复杂设置 Web 入口，以及电脑免开浏览器运行的探索。
 

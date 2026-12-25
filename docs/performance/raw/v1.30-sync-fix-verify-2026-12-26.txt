@@ -1,0 +1,15 @@
+=== sync full run 1 ===
+00:02 +11: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:02 +12: (tearDownAll)
+00:02 +12: All tests passed!
+exit=0
+=== sync full run 2 ===
+00:02 +11: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:02 +12: (tearDownAll)
+00:02 +12: All tests passed!
+exit=0
+=== sync full run 3 ===
+00:02 +11: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:02 +12: (tearDownAll)
+00:02 +12: All tests passed!
+exit=0

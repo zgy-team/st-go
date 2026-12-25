@@ -10,8 +10,15 @@ import '../../core/reader_style.dart';
 import '../../state/providers.dart';
 
 /// 「我的」：外观、服务器会话、关于。
-class SettingsPage extends ConsumerWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  bool _diagnosticsBusy = false;
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
@@ -37,58 +44,47 @@ class SettingsPage extends ConsumerWidget {
   }
 
   Future<void> _showDiagnostics(BuildContext context, WidgetRef ref) async {
-    AppDbStats stats;
+    if (_diagnosticsBusy) return;
+    setState(() => _diagnosticsBusy = true);
     try {
-      stats = await ref.read(appDbProvider).stats();
-    } on Object {
-      stats = const AppDbStats(
-        snapshots: 0,
-        messages: 0,
-        kv: 0,
-        drafts: 0,
-        pendingByState: {},
+      AppDbStats stats;
+      try {
+        stats = await ref.read(appDbProvider).stats();
+      } on Object {
+        stats = const AppDbStats(
+          snapshots: 0,
+          messages: 0,
+          kv: 0,
+          drafts: 0,
+          pendingByState: {},
+        );
+      }
+      if (!context.mounted) return;
+      final text = buildDiagnosticsText(
+        DiagnosticsSnapshot(
+          appVersion: kAppVersion,
+          platform: defaultTargetPlatform.name,
+          serverHost: serverHostOf(ref.read(sessionProvider).baseUrl),
+          themeMode: ref.read(themeModeProvider).name,
+          stats: stats,
+          generatedAt: DateTime.now(),
+        ),
       );
+      final copied = await showDialog<bool>(
+        context: context,
+        builder: (_) => _DiagnosticsDialog(text: text),
+      );
+      if (copied == true && context.mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(const SnackBar(content: Text('诊断信息已复制，可直接贴给开发者')));
+      }
+    } finally {
+      if (mounted) setState(() => _diagnosticsBusy = false);
     }
-    if (!context.mounted) return;
-    final text = buildDiagnosticsText(
-      DiagnosticsSnapshot(
-        appVersion: kAppVersion,
-        platform: defaultTargetPlatform.name,
-        serverHost: serverHostOf(ref.read(sessionProvider).baseUrl),
-        themeMode: ref.read(themeModeProvider).name,
-        stats: stats,
-        generatedAt: DateTime.now(),
-      ),
-    );
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('诊断信息'),
-        content: SingleChildScrollView(child: SelectableText(text)),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: text));
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              if (context.mounted) {
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  const SnackBar(content: Text('诊断信息已复制，可直接贴给开发者')),
-                );
-              }
-            },
-            child: const Text('复制'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final mode = ref.watch(themeModeProvider);
     final session = ref.watch(sessionProvider);
     final reader = ref.watch(readerStyleProvider);
@@ -214,6 +210,79 @@ class SettingsPage extends ConsumerWidget {
             subtitle: Text(
               'st-go M2 · $kAppVersion\nSillyTavern 独立手机客户端（遥控阶段）',
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DiagnosticsDialog extends StatefulWidget {
+  const _DiagnosticsDialog({required this.text});
+
+  final String text;
+
+  @override
+  State<_DiagnosticsDialog> createState() => _DiagnosticsDialogState();
+}
+
+class _DiagnosticsDialogState extends State<_DiagnosticsDialog> {
+  bool _copying = false;
+  String? _error;
+
+  Future<void> _copy() async {
+    if (_copying) return;
+    setState(() {
+      _copying = true;
+      _error = null;
+    });
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.text));
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on Object {
+      // 剪贴板可能被系统或安全策略拒绝：保留弹窗和正文，允许重试或手动复制。
+      if (!mounted) return;
+      setState(() {
+        _copying = false;
+        _error = '复制失败：无法写入系统剪贴板，请重试或手动选择文本';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_copying,
+      child: AlertDialog(
+        title: const Text('诊断信息'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(widget.text),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _copying ? null : _copy,
+            child: const Text('复制'),
+          ),
+          TextButton(
+            onPressed: _copying ? null : () => Navigator.of(context).pop(false),
+            child: const Text('关闭'),
           ),
         ],
       ),

@@ -468,10 +468,14 @@ void main() {
 
     version = 'v3';
     current = _msgs(const ['A3 最新']);
-    await _waitFor(
-      () => client.observeCalls >= 3,
-      reason: 'v3 observe 在旧快照未完成时到达',
-    );
+    // 不能用累计 observeCalls：在等待 held 的间隙里，空闲轮询可能已经发出
+    // 一次仍读到 v2 的 observe，导致这里提前放开旧快照而误报。
+    // 显式等待一次读到 v3 的 observe 完成，保证 coordinator 已推进 seenVersion。
+    RemoteObserve? refreshed;
+    for (var i = 0; i < 10 && refreshed?.chatVersion != 'v3'; i++) {
+      refreshed = await coordinator.refreshNow(_target);
+    }
+    expect(refreshed?.chatVersion, 'v3', reason: 'v3 observe 完成后再放行旧快照');
     expect(hasSnapshot('v2'), isFalse);
 
     held!.complete(_msgs(const ['A2 过期']));

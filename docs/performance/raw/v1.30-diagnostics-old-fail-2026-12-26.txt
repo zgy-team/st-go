@@ -1,0 +1,78 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following PlatformException was thrown running a test:
+PlatformException(clipboard-unavailable, denied, null, null)
+
+When the exception was thrown, this was the stack:
+#0      JSONMethodCodec.decodeEnvelope (package:flutter/src/services/message_codecs.dart:171:7)
+#1      MethodChannel._invokeMethod (package:flutter/src/services/platform_channel.dart:365:18)
+<asynchronous suspension>
+#2      Clipboard.setData (package:flutter/src/services/clipboard.dart:36:5)
+<asynchronous suspension>
+#3      SettingsPage._showDiagnostics.<anonymous closure>.<anonymous closure> (package:st_go/features/settings/settings_page.dart:71:15)
+<asynchronous suspension>
+
+The test description was:
+  诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示 [E]
+  Test failed. See exception logs above.
+  The test description was: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+  
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test (but after the test had completed):
+Expected: exactly one matching candidate
+  Actual: _TextContainingWidgetFinder:<Found 0 widgets with text containing 复制失败：: []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _expect (package:matcher/src/expect/expect.dart:182:3)
+#2      expect (package:matcher/src/expect/expect.dart:65:3)
+#3      expect (package:flutter_test/src/widget_tester.dart:473:18)
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart:71:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  Test failed. See exception logs above.
+  The test description was: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+  
+00:01 +0 -1: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual: <Closure: () => Future<void>>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart:110:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart line 110
+The test description was:
+  诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -2: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示 [E]
+  Test failed. See exception logs above.
+  The test description was: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+  
+00:01 +0 -2: 统计读取未完成时连续点击诊断只打开一个弹窗
+00:01 +1 -2: (tearDownAll)
+00:01 +1 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+  T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示

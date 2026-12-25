@@ -1,0 +1,90 @@
+=== run 1 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 2 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 3 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 4 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 5 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 6 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 7 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 8 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 9 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 10 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 11 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 12 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 13 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 14 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0
+=== run 15 ===
+00:00 +0: (setUpAll)
+00:00 +0: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!
+exit=0

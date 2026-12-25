@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:st_protocol/st_protocol.dart';
 
+import 'network_status.dart';
 import 'repository.dart';
 import 'retry.dart';
 
@@ -102,26 +103,39 @@ class SyncCoordinator {
   SyncCoordinator({
     required this.repo,
     this.keepAlive,
+    this.network,
     this.idleInterval = const Duration(seconds: 5),
     this.backgroundInterval = const Duration(seconds: 2),
     this.queuePollInterval = const Duration(seconds: 1),
     this.repliedPollInterval = const Duration(seconds: 2),
-  });
+  }) {
+    _bindNetwork();
+  }
 
   final StRepository repo;
   final SyncKeepAliveHooks? keepAlive;
+  final NetworkStatusSource? network;
   final Duration idleInterval;
   final Duration backgroundInterval;
   final Duration queuePollInterval;
   final Duration repliedPollInterval;
 
   final _events = StreamController<SyncEvent>.broadcast();
+  final _onlineEvents = StreamController<bool>.broadcast();
   final Map<RemoteTarget, _Session> _sessions = {};
+  StreamSubscription<bool>? _networkSub;
   bool _disposed = false;
   bool _appActive = true;
+  bool _online = true;
   RemoteTarget? _keepAliveTarget;
 
   Stream<SyncEvent> get events => _events.stream;
+
+  /// 网络传输是否可用；离线时暂停定时轮询，恢复后立即完整对账。
+  bool get isOnline => _online;
+
+  /// 网络恢复/断开事件（只在实际变化时发送）。
+  Stream<bool> get onlineChanges => _onlineEvents.stream;
 
   bool get appActive => _appActive;
 
@@ -257,6 +271,9 @@ class SyncCoordinator {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    final networkSub = _networkSub;
+    _networkSub = null;
+    if (networkSub != null) unawaited(networkSub.cancel());
     for (final s in _sessions.values) {
       s.generation++;
       s.snapshotGeneration++;
@@ -272,12 +289,69 @@ class SyncCoordinator {
     _keepAliveTarget = null;
     if (keepAlive != null) unawaited(keepAlive!.release());
     unawaited(_events.close());
+    unawaited(_onlineEvents.close());
   }
 
   // ---- 内部：会话/生命周期 ----
 
   _Session _session(RemoteTarget target) =>
       _sessions.putIfAbsent(target, () => _Session(target));
+
+  void _bindNetwork() {
+    final source = network;
+    if (source == null) return;
+    _networkSub = source.changes.listen(_handleNetwork, onError: (Object _) {});
+    unawaited(_refreshNetwork());
+  }
+
+  Future<void> _refreshNetwork() async {
+    final source = network;
+    if (source == null) return;
+    bool online;
+    try {
+      online = await source.current();
+    } on Object {
+      return;
+    }
+    if (!_disposed) _handleNetwork(online);
+  }
+
+  void _handleNetwork(bool online) {
+    if (_disposed || _online == online) return;
+    _online = online;
+    if (!_onlineEvents.isClosed) _onlineEvents.add(online);
+    if (!online) {
+      for (final s in _sessions.values) {
+        _cancelTimer(s);
+        if (s.readerAttached || s.statusAttached || _pendingActive(s)) {
+          _markOffline(s);
+        }
+      }
+      return;
+    }
+    // 恢复联网：清掉退避计数，立即重新 observe；阅读器额外强制读一次快照，
+    // 即使服务端 chatVersion 未变也完成完整对账（可能错过了一次版本抖动）。
+    for (final s in _sessions.values.toList()) {
+      s.retryAttempt = 0;
+      s.nextDelay = null;
+      if (s.readerAttached) s.snapshotForce = true;
+      if (!_shouldPoll(s)) continue;
+      _cancelTimer(s);
+      if (s.inFlight) {
+        s.refreshQueued = true;
+        s.forceSnapshotNext = true;
+      } else {
+        unawaited(_cycle(s));
+      }
+    }
+  }
+
+  void _markOffline(_Session s) {
+    if (s.error?.channel == StChannel.network && s.error?.code == 'OFFLINE') {
+      return;
+    }
+    _observeFailed(s, const StException(StChannel.network, 'OFFLINE'));
+  }
 
   bool _valid(_Session s, int gen) =>
       !_disposed && s.generation == gen && identical(_sessions[s.target], s);
@@ -286,6 +360,10 @@ class SyncCoordinator {
       s.pending != null && StRepository.blocksNewRequest(s.pending!);
 
   void _catchUp(_Session s) {
+    if (!_online) {
+      _markOffline(s);
+      return;
+    }
     if (!_shouldPoll(s)) {
       _cancelTimer(s);
       return;
@@ -359,7 +437,7 @@ class SyncCoordinator {
   }
 
   bool _shouldPoll(_Session s) {
-    if (_disposed) return false;
+    if (_disposed || !_online) return false;
     if (_appActive) {
       return s.readerAttached || s.statusAttached || _pendingActive(s);
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -9,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
+import 'package:st_go/core/network_status.dart';
 import 'package:st_go/core/repository.dart';
 import 'package:st_go/core/sync_coordinator.dart';
 import 'package:st_go/features/reader/chat_image.dart';
@@ -19,6 +21,24 @@ import 'package:st_protocol/st_protocol.dart';
 final Uint8List _pngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
 );
+
+class _FakeNetwork implements NetworkStatusSource {
+  bool online = true;
+  final _changes = StreamController<bool>.broadcast();
+
+  @override
+  Future<bool> current() async => online;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+
+  void set(bool value) {
+    online = value;
+    _changes.add(value);
+  }
+
+  Future<void> close() => _changes.close();
+}
 
 class _FakeClient extends SillyTavernClient {
   _FakeClient() : super(baseUrl: 'http://127.0.0.1:1');
@@ -656,6 +676,101 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-offline-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final network = _FakeNetwork();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      network: network,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    var version = 'v1';
+    var texts = const ['第一楼正文', '第二楼正文'];
+    client.onObserve = (_) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => _msgs(texts);
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('第一楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏快照',
+      );
+      expect(find.textContaining('网络已断开'), findsNothing);
+
+      network.set(false);
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('网络已断开').evaluate().isNotEmpty,
+        reason: '离线横幅出现',
+      );
+      expect(find.text('网络已断开 · 显示本地缓存，恢复后会自动同步'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 60));
+      final offlineObserves = client.observeCalls;
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(client.observeCalls, offlineObserves, reason: '离线不再定时 observe');
+      expect(find.textContaining('第一楼正文', findRichText: true), findsOneWidget);
+
+      // 服务端在离线期间变化；恢复网络后由协调器自动完整对账，不点刷新。
+      version = 'v2';
+      texts = const ['第一楼正文', '第二楼正文', '联网后自动补上的第三楼'];
+      network.set(true);
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('联网后自动补上的第三楼', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '恢复网络后免刷新同步',
+      );
+      expect(find.textContaining('网络已断开'), findsNothing);
+      expect(coordinator.isOnline, isTrue);
+      expect(
+        coordinator.latestError(
+          const RemoteTarget(avatar: 'alice.png', chat: 'chat1'),
+        ),
+        isNull,
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      await network.close();
       client.close();
       await tester.runAsync(() => db.close());
       tempDir.deleteSync(recursive: true);

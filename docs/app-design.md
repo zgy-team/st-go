@@ -183,8 +183,8 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 ### 6.4 断网与生命周期
 
-- 监听网络状态，断网时显示离线横幅并指数退避（2s→20s）；回前台、解锁、通知点击立即 `observe` + 拉快照。
-- 应用全局前后台由 `WidgetsBindingObserver` 通知 `SyncCoordinator.setAppActive`：回前台立即补轮询；后台仅保留待核对任务。当前未接入网络状态监听 Provider，网络恢复依赖现有退避重试（待补）。
+- 监听网络状态（`connectivity_plus` 经 `NetworkStatusSource` 适配注入 `SyncCoordinator`）：离线时暂停空闲轮询、不空转，阅读器显示离线横幅并保留草稿与待定请求；恢复联网立即 `observe`、用原 `requestId` 对账，并强制完整快照刷新（即使服务端 `chatVersion` 未变）；平台网络探测失败按在线处理，由请求退避兜底。
+- 应用全局前后台由 `WidgetsBindingObserver` 通知 `SyncCoordinator.setAppActive`：回前台立即补轮询；后台仅保留待核对任务。v1.10.0+14 已接入网络状态监听 Provider（见 [M2.2 验收记录第 9 节](performance/M2.2.md)）；真实设备网络切换与 Doze 仍待真机验收。
 - 进入遥控模式把目标写入 `active_session`，前台服务通知显示「遥控中：角色 / 聊天」；退出或 5 分钟无活动自动停服。
 - 阅读器/电脑页通过路由观察器挂接同步：被其他路由盖住时电脑页停止空闲轮询，返回时立即补一轮；离开阅读器取消该目标的空闲与快照轮询，但有未解决任务时任务通道持续到终态/unknown。
 - 多服务器档案相互隔离：切换服务器时停止旧轮询，不清草稿。
@@ -275,7 +275,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 ### 8.6 M1.5 当前实现状态（2026-12-25，部分完成）
 
 - 已落码：`packages/st_render_assets` 的正文标签投影（默认 `content`，账号级自定义）、显示正则（`POST /api/settings/get`，Dart `RegExp`，placement/depth/capture/trim/substitute）、白名单 HTML 清洗与整页/交互文档隔离、`RenderCache` 有界 LRU、`rendererVersion='m1.5.0'`；`ReaderPage` 接入 `GptMarkdown`/`HtmlWidget(buildAsync:false)`，按可视 ±2 楼保留缓存，超长 Markdown 折叠；`st_client.settingsGet()` 与 `repository.loadDisplayRegexConfig()` 按账号缓存脱敏规则。
-- 与目标路线的差距：正则/投影/清洗仍在 UI isolate，尚未使用 QuickJS 或等价受限沙箱、无正则可取消/超时限制；正文标签只有账号级全局偏好，缺角色级；同源图片加载、`cacheWidth` 降采样、64MiB 图片 LRU、全屏查看/保存与失败重试已由 v1.5.0+6 补主机侧 L1/L2（见 M3 验收记录）；`didHaveMemoryPressure` 清图片/渲染缓存与全屏查看按屏幕物理宽度（上限 2048px）降采样已由 v1.5.1+7 补主机侧 L1/L2；读者楼层操作面板改为限高可滚动媒体面板（最高 80% 屏高），修复 320dp 宽度 + 200% 字体下底部溢出 271px，已由 v1.5.2+8 补 320dp/大字体 Widget 回归；滚动离屏取消在途配图下载已由 v1.6.0+9 补主机侧 L1/L2（客户端取消令牌与流订阅取消、缓存可见引用计数、Widget 销毁即取消；见 M3 验收记录），设备内存档位分级缓存（低档 32MiB/128 条图片与 80 楼窗口，标准 64MiB/256 条与 160 楼窗口；Android 宿主只读上报 isLowRamDevice/memoryClass，探测失败回退标准档）已由 v1.7.0+10 补主机侧 L1/L2，本机 Android SDK 36.1.0 已补装 NDK 28.2.13676358，2026-12-25 在 Pixel9_API36 模拟器补验 debug/release 构建、登录页启动与 2000 楼 fixture 独立 bench（md/mixed 各 3 轮，profile；build p50 4.8–5.5ms，raster 受 SwiftShader 软件光栅限制 p50 27.7–31.1ms，PSS 158.7–159.6MB），但 arm64 release split 27.13MiB 超 25MiB 门禁、真机档位切换/生产阅读器 2000 楼性能与省电未验；长按楼层本地「复制正文」已由 v1.8.0+11 补齐当前 swipe 原文复制与剪贴板失败提示（主机侧 L1/L2，见 M3 验收记录）；电脑追加新楼时的累计「有新内容」提示（未强制跳底、点击定位最新）已由 v1.9.0+12 补主机侧 L2（见 M2.2 验收记录第 8 节）；真机图片内存与更大字体真机视觉未验；`AppDb` 快照仍全量读出/事务内删除重写，未实现窗口化分页与按楼层差量写入；`render_cache` 仍是进程内 LRU，未落 SQLite。
+- 与目标路线的差距：正则/投影/清洗仍在 UI isolate，尚未使用 QuickJS 或等价受限沙箱、无正则可取消/超时限制；正文标签只有账号级全局偏好，缺角色级；同源图片加载、`cacheWidth` 降采样、64MiB 图片 LRU、全屏查看/保存与失败重试已由 v1.5.0+6 补主机侧 L1/L2（见 M3 验收记录）；`didHaveMemoryPressure` 清图片/渲染缓存与全屏查看按屏幕物理宽度（上限 2048px）降采样已由 v1.5.1+7 补主机侧 L1/L2；读者楼层操作面板改为限高可滚动媒体面板（最高 80% 屏高），修复 320dp 宽度 + 200% 字体下底部溢出 271px，已由 v1.5.2+8 补 320dp/大字体 Widget 回归；滚动离屏取消在途配图下载已由 v1.6.0+9 补主机侧 L1/L2（客户端取消令牌与流订阅取消、缓存可见引用计数、Widget 销毁即取消；见 M3 验收记录），设备内存档位分级缓存（低档 32MiB/128 条图片与 80 楼窗口，标准 64MiB/256 条与 160 楼窗口；Android 宿主只读上报 isLowRamDevice/memoryClass，探测失败回退标准档）已由 v1.7.0+10 补主机侧 L1/L2，本机 Android SDK 36.1.0 已补装 NDK 28.2.13676358，2026-12-25 在 Pixel9_API36 模拟器补验 debug/release 构建、登录页启动与 2000 楼 fixture 独立 bench（md/mixed 各 3 轮，profile；build p50 4.8–5.5ms，raster 受 SwiftShader 软件光栅限制 p50 27.7–31.1ms，PSS 158.7–159.6MB），但 arm64 release split 27.13–27.15MiB 超 25MiB 门禁、真机档位切换/生产阅读器 2000 楼性能与省电未验；长按楼层本地「复制正文」已由 v1.8.0+11 补齐当前 swipe 原文复制与剪贴板失败提示（主机侧 L1/L2，见 M3 验收记录）；电脑追加新楼时的累计「有新内容」提示（未强制跳底、点击定位最新）已由 v1.9.0+12 补主机侧 L2（见 M2.2 验收记录第 8 节）；网络状态监听（`connectivity_plus` → `NetworkStatusSource`）与阅读器离线横幅、恢复联网自动完整对账已由 v1.10.0+14 补主机侧 L1/L2（见 M2.2 验收记录第 9 节）；真机网络切换/Doze、图片内存与更大字体真机视觉未验；`AppDb` 快照仍全量读出/事务内删除重写，未实现窗口化分页与按楼层差量写入；`render_cache` 仍是进程内 LRU，未落 SQLite。
 - 验收口径：主机侧 L1/L2 与 2000 楼纯函数微基准见 [M1.5 验收记录](performance/M1.5.md)；这些数据不能替代 §8.1 的 Android 真机 A/B 档门禁。显示保真、真实 ST 规则金样、JS/Dart 正则差异、真机性能与省电仍待验。
 
 ## 9. 后台与通知
@@ -445,3 +445,5 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 > M3 楼层本地复制正文（2026-12-25，v1.8.0+11）：`FloorActionKind.copy` 接入长按操作面板；复制当前只读 swipe 的原始正文，不依赖柏宝绘/电脑状态，不发起 enqueue 或任何远端写入；剪贴板异常给出重试提示。主机侧 app 127 项通过、analyze 0、复制与楼层操作回归三轮 `+11`（详见 `docs/performance/M3.md` 第 7 节）；**真机剪贴板实际写入、楼层管理进一步强化、真机视觉、低端机与真实插件 L3 仍未验收，门禁不变**。
 
 > M2.2 新内容累计提示（2026-12-25，v1.9.0+12）：`ReaderPage` 在快照尾部确认新增楼层时累计 `_newContentCount`，阅读区底部浮层显示「有新内容 (N)」，不自动滚动、不覆盖搜索/草稿；点击后清零并滚动定位到最新楼。主机侧 app 128 项通过、analyze 0、关键回归三轮 `+5`（详见 `docs/performance/M2.2.md` 第 8 节）；**真机滚动锚点与视觉、整列表重建优化、网络状态监听、低端机与 L3 仍未验收，门禁不变**。
+
+> M2.2 网络状态监听（2026-12-25，v1.10.0+14）：`connectivity_plus` 经 `NetworkStatusSource` 注入 `SyncCoordinator`；离线暂停空闲轮询、不空转，阅读器显示「网络已断开 · 显示本地缓存，恢复后会自动同步」并保留待定请求，恢复联网立即 `observe`、用原 `requestId` 对账并强制完整快照刷新（即使 `chatVersion` 未变）。主机侧 app 132 项、protocol 19 项通过、关键回归三轮每轮 15 项；Pixel9_API36 模拟器补验 release arm64 split 构建/安装/登录页启动（28,474,732 bytes，27.15 MiB，仍超 25MiB 门禁）。**真实设备网络切换/Doze、真实酒馆 L3、整列表逐楼重建仍未验收，门禁不变**（详见 M2.2 验收记录第 9 节）。

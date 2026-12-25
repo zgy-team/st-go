@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
+import 'package:st_go/core/network_status.dart';
 import 'package:st_go/core/repository.dart';
 import 'package:st_go/core/sync_coordinator.dart';
 import 'package:st_protocol/st_protocol.dart';
@@ -131,6 +132,26 @@ class _KeepAlive {
   );
 }
 
+class _FakeNetwork implements NetworkStatusSource {
+  _FakeNetwork({this.online = true});
+
+  bool online;
+  final _changes = StreamController<bool>.broadcast();
+
+  @override
+  Future<bool> current() async => online;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+
+  void set(bool value) {
+    online = value;
+    _changes.add(value);
+  }
+
+  Future<void> close() => _changes.close();
+}
+
 RemoteObserve _obs({
   String chatVersion = 'v1',
   String epoch = 'ep-1',
@@ -218,13 +239,14 @@ void main() {
   late StreamSubscription<SyncEvent> sub;
   late Directory tempDir;
 
-  Future<void> open() async {
+  Future<void> open({NetworkStatusSource? network}) async {
     tempDir = await Directory.systemTemp.createTemp('stgo-sync-test-');
     db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
     client = _FakeClient();
     repo = StRepository(client: client, db: db, account: 'alice');
     coordinator = SyncCoordinator(
       repo: repo,
+      network: network,
       idleInterval: const Duration(milliseconds: 25),
       backgroundInterval: const Duration(milliseconds: 20),
       queuePollInterval: const Duration(milliseconds: 15),
@@ -796,6 +818,137 @@ void main() {
     final lastObserve = events.whereType<SyncObserveEvent>().last;
     expect(lastObserve.error, isNull);
     expect(lastObserve.observe?.chatVersion, 'v1');
+    await close();
+  });
+
+  test('离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）', () async {
+    final network = _FakeNetwork();
+    await open(network: network);
+    var texts = const ['离线前正文'];
+    client.onObserve = (t) async => _obs(chatVersion: 'v1');
+    client.onChat = (a, c) async => _msgs(texts);
+
+    coordinator.attachReader(_target);
+    await _waitFor(() => hasSnapshot('v1'), reason: '首屏快照');
+    final onlineEvents = <bool>[];
+    final onlineSub = coordinator.onlineChanges.listen(onlineEvents.add);
+
+    network.set(false);
+    await _waitFor(() => !coordinator.isOnline, reason: '进入离线状态');
+    expect(coordinator.latestError(_target)?.code, 'OFFLINE');
+    final offlineObserves = client.observeCalls;
+    // 远大于 idleInterval 的等待内不应再发起任何空闲 observe。
+    await Future<void>.delayed(const Duration(milliseconds: 140));
+    expect(client.observeCalls, offlineObserves, reason: '离线时定时轮询暂停');
+
+    // 即使 chatVersion 没变，恢复网络也要强制重新拉取快照完成完整对账。
+    texts = const ['离线前正文', '离线期间服务端写入的新楼'];
+    network.set(true);
+    await _waitFor(
+      () => events.any(
+        (e) =>
+            e is SyncSnapshotEvent &&
+            e.messages.length == 2 &&
+            e.messages.last.mes == '离线期间服务端写入的新楼',
+      ),
+      reason: '恢复联网后强制快照对账',
+      timeout: const Duration(milliseconds: 900),
+    );
+    expect(coordinator.isOnline, isTrue);
+    expect(coordinator.latestError(_target), isNull);
+    expect(onlineEvents, [false, true]);
+    expect(client.observeCalls, greaterThan(offlineObserves));
+    await onlineSub.cancel();
+    await network.close();
+    await close();
+  });
+
+  test('离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求', () async {
+    final network = _FakeNetwork();
+    await open(network: network);
+    late String jobId;
+    var jobState = RemoteJobStates.queued;
+    var jobUpdated = 1;
+    client.onObserve = (t) async => _obs(
+      chatVersion: 'v1',
+      jobs: [_job(jobId, jobState, updated: jobUpdated)],
+    );
+    client.onChat = (a, c) async => _msgs(const ['聊天']);
+
+    final pending = await repo.enqueuePending(
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      text: '离线时排队',
+      serverVersion: '0.1.22',
+    );
+    final enqueueBeforeReconnect = client.enqueueCalls;
+    jobId = pending.requestId;
+    coordinator.trackPending(pending, initialObserve: _obs(chatVersion: 'v1'));
+    coordinator.attachReader(_target);
+    await _waitFor(
+      () => lastPending()?.pending?.job?.state == RemoteJobStates.queued,
+      reason: '初始 queued',
+    );
+
+    network.set(false);
+    await _waitFor(() => !coordinator.isOnline, reason: '离线');
+    final offlineObserves = client.observeCalls;
+    jobState = RemoteJobStates.claimed;
+    jobUpdated = 2;
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(client.observeCalls, offlineObserves);
+    expect(
+      coordinator.pendingFor(_target)?.job?.state,
+      RemoteJobStates.queued,
+      reason: '离线时无法核对，不能猜已接单',
+    );
+
+    network.set(true);
+    await _waitFor(
+      () =>
+          lastPending()?.pending?.job?.state == RemoteJobStates.claimed &&
+          coordinator.pendingFor(_target)?.job?.state ==
+              RemoteJobStates.claimed,
+      reason: '恢复后原请求核对到 claimed',
+      timeout: const Duration(milliseconds: 900),
+    );
+    expect(lastPending()!.pending!.requestId, jobId);
+    expect(
+      client.enqueueCalls,
+      enqueueBeforeReconnect,
+      reason: '恢复不能自动重发或新建请求',
+    );
+    final rows = await repo.listPendingForTarget(_target.avatar, _target.chat);
+    expect(rows.map((p) => p.requestId).toSet(), {jobId});
+    await network.close();
+    await close();
+  });
+
+  test('启动时已离线则不发起请求；联网后自动开始首次对账', () async {
+    final network = _FakeNetwork(online: false);
+    await open(network: network);
+    client.onObserve = (t) async => _obs(chatVersion: 'v1');
+    client.onChat = (a, c) async => _msgs(const ['联网后出现']);
+    await _waitFor(() => !coordinator.isOnline, reason: '初始离线探测');
+
+    coordinator.attachReader(_target);
+    await _waitFor(
+      () => coordinator.latestError(_target)?.code == 'OFFLINE',
+      reason: '离线提示',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(client.observeCalls, 0);
+    expect(events.whereType<SyncSnapshotEvent>(), isEmpty);
+
+    network.set(true);
+    await _waitFor(
+      () => hasSnapshot('v1', contains: '联网后出现'),
+      reason: '联网后自动首次对账',
+      timeout: const Duration(milliseconds: 900),
+    );
+    expect(coordinator.latestError(_target), isNull);
+    await network.close();
     await close();
   });
 }

@@ -23,6 +23,8 @@ class StException implements Exception {
             return '证书不受信任（自签证书需先在设置里信任指纹）';
           case 'NO_ROUTE':
             return '连不上服务器，检查地址和网络';
+          case 'OFFLINE':
+            return '网络已断开，恢复后会自动同步';
           case 'CANCELED':
             return '请求已取消';
           case 'INSECURE_HTTP':

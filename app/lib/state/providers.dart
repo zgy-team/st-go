@@ -6,6 +6,7 @@ import 'package:st_render_assets/st_render_assets.dart';
 
 import '../core/app_db.dart';
 import '../core/device_profile.dart';
+import '../core/network_status.dart';
 import '../core/reader_style.dart';
 import '../core/remote_keepalive.dart';
 import '../core/repository.dart';
@@ -175,12 +176,19 @@ final repositoryProvider = Provider<StRepository?>((ref) {
 ///
 /// 阅读器与电脑页共用同一份任务/快照轮询、前后台切换和前台服务保活；
 /// 切账号、退出或仓库重建时旧协调器自动销毁，旧请求与定时器一并取消。
+/// 平台网络传输监听源；测试可覆盖为可控的假实现。
+final networkStatusSourceProvider = Provider<NetworkStatusSource>(
+  (ref) => PlatformNetworkStatus(),
+);
+
 final syncCoordinatorProvider = Provider<SyncCoordinator?>((ref) {
   final repo = ref.watch(repositoryProvider);
   if (repo == null) return null;
   final keepAlive = ref.read(remoteKeepAliveProvider);
+  final network = ref.watch(networkStatusSourceProvider);
   final coordinator = SyncCoordinator(
     repo: repo,
+    network: network,
     keepAlive: SyncKeepAliveHooks(
       acquire: (text, {String avatar = '', String chat = ''}) =>
           keepAlive.acquire(text, avatar: avatar, chat: chat),

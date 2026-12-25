@@ -69,6 +69,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
+  StreamSubscription<bool>? _onlineSub;
+  bool _online = true;
 
   Timer? _draftTimer;
   bool _draftLoaded = false;
@@ -89,6 +91,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   void dispose() {
     unawaited(_syncSub?.cancel());
     _syncSub = null;
+    unawaited(_onlineSub?.cancel());
+    _onlineSub = null;
     _coordinator?.detachReader(_target);
     _coordinator = null;
     _draftTimer?.cancel();
@@ -302,8 +306,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final oldSub = _syncSub;
     _syncSub = null;
     if (oldSub != null) unawaited(oldSub.cancel());
+    final oldOnlineSub = _onlineSub;
+    _onlineSub = null;
+    if (oldOnlineSub != null) unawaited(oldOnlineSub.cancel());
     old?.detachReader(_target);
     _coordinator = next;
+    _online = next?.isOnline ?? true;
     _messages = null;
     _depthByIndex = const {};
     _renderCache.clear();
@@ -330,6 +338,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _syncSub = next.events.listen((event) {
       if (!identical(_coordinator, next)) return;
       _onSyncEvent(event);
+    });
+    _onlineSub = next.onlineChanges.listen((online) {
+      if (!mounted || !identical(_coordinator, next)) return;
+      setState(() {
+        _online = online;
+        if (!online) _loadingFresh = false;
+      });
     });
     scheduleMicrotask(_loadDraft);
     final repo = ref.read(repositoryProvider);
@@ -1058,14 +1073,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                   ))
           : Column(
               children: [
-                if (_error != null)
+                if (!_online) const _Banner(text: '网络已断开 · 显示本地缓存，恢复后会自动同步'),
+                if (_error != null &&
+                    !(_online &&
+                        _error!.channel == StChannel.network &&
+                        _error!.code == 'OFFLINE'))
                   _Banner(
                     text: _error!.channel == StChannel.network
                         ? '刷新失败：${_error!.userMessage}（显示的是本地缓存，会自动重试）'
                         : '刷新失败：${_error!.userMessage}（显示的是本地缓存）',
                     onRetry: () => _refresh(manual: true),
                   ),
-                if (_error == null && _fromCache)
+                if (_online && _error == null && _fromCache)
                   _Banner(text: '离线缓存 · 更新于 ${formatDateTime(_fetchedAt)}'),
                 if (_searchOpen)
                   Padding(

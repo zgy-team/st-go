@@ -560,27 +560,35 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final who = msg.name.isEmpty ? (msg.isUser ? '用户' : '角色') : msg.name;
     final kind = await showModalBottomSheet<FloorActionKind>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              dense: true,
-              title: Text(
-                '第 ${index + 1} 楼 · $who',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+      isScrollControlled: true,
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.8,
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  dense: true,
+                  title: Text(
+                    '第 ${index + 1} 楼 · $who',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                for (final o in options)
+                  ListTile(
+                    leading: Icon(_iconFor(o.kind)),
+                    title: Text(o.label),
+                    subtitle: o.hint.isEmpty ? null : Text(o.hint),
+                    enabled: o.enabled,
+                    onTap: o.enabled ? () => Navigator.pop(ctx, o.kind) : null,
+                  ),
+              ],
             ),
-            for (final o in options)
-              ListTile(
-                leading: Icon(_iconFor(o.kind)),
-                title: Text(o.label),
-                subtitle: o.hint.isEmpty ? null : Text(o.hint),
-                enabled: o.enabled,
-                onTap: o.enabled ? () => Navigator.pop(ctx, o.kind) : null,
-              ),
-          ],
+          ),
         ),
       ),
     );

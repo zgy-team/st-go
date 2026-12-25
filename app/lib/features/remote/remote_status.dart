@@ -184,3 +184,14 @@ bool pendingNeedsAttention(PendingRequest p) =>
     pendingNeedsReconcile(p) ||
     p.state == PendingRequestState.failed ||
     p.state == PendingRequestState.unknown;
+
+/// 请求已经有定论（终态、failed 或 unknown），不用再等回执。
+bool pendingSettled(PendingRequest p) {
+  if (p.state == PendingRequestState.failed ||
+      p.state == PendingRequestState.unknown) {
+    return true;
+  }
+  if (p.state != PendingRequestState.sent) return false;
+  final job = p.job;
+  return job != null && RemoteJobStates.isTerminal(job.state);
+}

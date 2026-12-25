@@ -33,6 +33,7 @@ class _RemotePageState extends ConsumerState<RemotePage>
   bool _appActive = true;
   List<PendingRequest> _pendingRows = const [];
   bool _pendingBusy = false;
+  bool _switchBusy = false;
 
   @override
   void initState() {
@@ -203,6 +204,146 @@ class _RemotePageState extends ConsumerState<RemotePage>
     }
   }
 
+  void _snack(String text) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// 选同角色下的另一条聊天，让电脑端切过去（设计稿 §5「切聊天」）。
+  Future<void> _pickSwitchDestination(RemoteTarget target) async {
+    if (_switchBusy) return;
+    final dest = await showModalBottomSheet<RemoteTarget>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _SwitchSheet(source: target),
+    );
+    if (dest == null || !mounted) return;
+    await _runSwitch(target, dest);
+  }
+
+  Future<void> _runSwitch(RemoteTarget target, RemoteTarget dest) async {
+    final observe = _observe;
+    final repo = ref.read(repositoryProvider);
+    if (observe == null || repo == null || _switchBusy) return;
+    if (!observe.canSwitch) {
+      _snack('电脑端还没上报切聊天能力（插件版本旧或页面不在当前聊天）');
+      return;
+    }
+    final view = describeRemoteStatus(observe);
+    if (!view.canSend) {
+      _snack('现在不能切：${view.title}');
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('切换电脑聊天'),
+        content: Text('把电脑端从「${target.chat}」切到「${dest.chat}」？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('切换'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _switchBusy = true);
+    try {
+      var p = await repo.enqueuePending(
+        target: target,
+        action: RemoteActions.switchChat,
+        epoch: observe.epoch,
+        destination: dest,
+      );
+      // 切聊天 claim 回执超时是 90 秒（设计稿 §12.3）；最多等 30 秒，超了交给轮询与队列卡。
+      final deadline = DateTime.now().add(const Duration(seconds: 30));
+      while (mounted &&
+          _watching == target &&
+          !pendingSettled(p) &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        if (!mounted || _watching != target) break;
+        final fresh = await repo.client.remoteObserve(target);
+        if (!mounted || _watching != target) break;
+        setState(() {
+          _observe = fresh;
+          _error = null;
+          _updatedAt = DateTime.now().millisecondsSinceEpoch;
+        });
+        p = await repo.resolvePending(p, fresh);
+      }
+      if (!mounted) return;
+      final job = p.job;
+      if (job != null && job.state == RemoteJobStates.done) {
+        // 电脑已经在新聊天里：手机端目标跟着切过去。
+        ref.read(remoteTargetProvider.notifier).select(dest);
+        _snack('电脑已切到 ${dest.chat}');
+      } else if (p.state == PendingRequestState.failed) {
+        _snack('切聊天失败：${StException(StChannel.protocol, p.error).userMessage}');
+      } else if (job != null && RemoteJobStates.isTerminal(job.state)) {
+        _snack(
+          '电脑没能切过去：${remoteJobStateLabel(job.state)}'
+          '${job.reason.isEmpty ? '' : '（${job.reason}）'}',
+        );
+      } else {
+        _snack('电脑还没回执，稍后看队列或刷新');
+      }
+    } on StException catch (e) {
+      if (!mounted) return;
+      _snack('切聊天失败：${e.userMessage}');
+    } on Object catch (e) {
+      if (!mounted) return;
+      _snack('切聊天出错：$e');
+    } finally {
+      if (mounted) setState(() => _switchBusy = false);
+      unawaited(_loadPending());
+    }
+  }
+
+  Widget _switchCard(ThemeData theme, RemoteTarget target, RemoteObserve o) {
+    final view = describeRemoteStatus(o);
+    final enabled = o.canSwitch && view.canSend && !_switchBusy;
+    final hint = !o.canSwitch
+        ? '电脑端还没上报切聊天能力（插件版本旧或页面不在当前聊天）。'
+        : view.canSend
+        ? '让电脑端切到同一角色下的另一条已保存聊天。'
+        : '现在不能切：${view.title}';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('切换电脑聊天', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(hint, style: theme.textTheme.bodySmall),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: enabled
+                    ? () => _pickSwitchDestination(target)
+                    : null,
+                icon: _switchBusy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.swap_horiz),
+                label: const Text('换一条聊天'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _pendingCard(ThemeData theme) {
     return Card(
       child: Padding(
@@ -356,6 +497,8 @@ class _RemotePageState extends ConsumerState<RemotePage>
             _rawCard(theme, observe),
             const SizedBox(height: 12),
             _queueCard(theme, observe),
+            const SizedBox(height: 12),
+            _switchCard(theme, target, observe),
           ],
           if (_pendingRows.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -647,6 +790,72 @@ class _TargetPicker extends ConsumerWidget {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 切聊天目标选择：同角色下、不是当前那条的已保存聊天。
+class _SwitchSheet extends ConsumerWidget {
+  const _SwitchSheet({required this.source});
+
+  final RemoteTarget source;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final chats = ref.watch(characterChatsProvider(source.avatar));
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.6,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text('切到哪条聊天？', style: theme.textTheme.titleMedium),
+            ),
+            Expanded(
+              child: chats.when(
+                data: (list) {
+                  final others = [
+                    for (final c in list)
+                      if (c.fileId != source.chat) c,
+                  ];
+                  if (others.isEmpty) {
+                    return const Center(child: Text('这个角色下没有别的聊天'));
+                  }
+                  return ListView.separated(
+                    itemCount: others.length,
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      final c = others[i];
+                      return ListTile(
+                        title: Text(
+                          c.fileId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${c.chatItems} 条${c.mes.isEmpty ? '' : ' · ${c.mes}'}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: () => Navigator.pop(
+                          context,
+                          RemoteTarget(avatar: source.avatar, chat: c.fileId),
+                        ),
+                      );
+                    },
+                  );
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text('读不到聊天列表：$e')),
+              ),
+            ),
+          ],
         ),
       ),
     );

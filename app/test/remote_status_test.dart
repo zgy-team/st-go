@@ -156,6 +156,16 @@ void main() {
       pendingNeedsAttention(req(PendingRequestState.sent, job: doneJob)),
       isFalse,
     );
+
+    expect(pendingSettled(req(PendingRequestState.queued)), isFalse);
+    expect(
+      pendingSettled(req(PendingRequestState.sent, job: queuedJob)),
+      isFalse,
+    );
+    expect(pendingSettled(req(PendingRequestState.sent, job: doneJob)), isTrue);
+    expect(pendingSettled(req(PendingRequestState.sent)), isFalse);
+    expect(pendingSettled(req(PendingRequestState.failed)), isTrue);
+    expect(pendingSettled(req(PendingRequestState.unknown)), isTrue);
   });
 }
 

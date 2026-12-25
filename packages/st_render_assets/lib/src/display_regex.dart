@@ -6,6 +6,8 @@
 /// - 支持 `/pattern/flags`、`$1` / `$<name>` / `$$` 替换与 `substituteRegex`。
 library;
 
+import 'dart:collection';
+
 /// ST regex placement 常量。
 const int regexPlacementUserInput = 1;
 const int regexPlacementAiOutput = 2;
@@ -196,8 +198,47 @@ class _ParsedRegex {
   bool get global => flags.contains('g');
 }
 
+/// 显示正则编译结果的有界 LRU 缓存。
+///
+/// [DisplayRegexScript] 只保存原始 `/pattern/flags` 字符串；旧实现每次
+/// `applyDisplayRegexScript` 都会重新解析并编译 `RegExp`，滚动时每个楼层、
+/// 每条脚本都重复付出编译成本。缓存键是宏替换后的最终 pattern 文本，
+/// 因此静态脚本、动态 `{{char}}`/`{{user}}` 与非法 pattern 都不会串。
+const int _displayRegexCacheCapacity = 128;
+final LinkedHashMap<String, _ParsedRegex?> _displayRegexCache =
+    LinkedHashMap<String, _ParsedRegex?>();
+
+int _debugDisplayRegexParseCount = 0;
+
+/// 测试与诊断用：累计实际解析/编译次数（命中缓存不增加）。
+int get debugDisplayRegexParseCount => _debugDisplayRegexParseCount;
+
+/// 测试与诊断用：当前缓存条目数（含缓存的非法 pattern）。
+int get debugDisplayRegexCacheSize => _displayRegexCache.length;
+
+/// 测试用：清空编译缓存与计数，不影响任何外部状态。
+void debugResetDisplayRegexCache() {
+  _displayRegexCache.clear();
+  _debugDisplayRegexParseCount = 0;
+}
+
+_ParsedRegex? _cachedParsedRegex(String patternText) {
+  if (_displayRegexCache.containsKey(patternText)) {
+    final cached = _displayRegexCache.remove(patternText);
+    _displayRegexCache[patternText] = cached;
+    return cached;
+  }
+  final parsed = _parseRegexLiteral(patternText);
+  _displayRegexCache[patternText] = parsed;
+  while (_displayRegexCache.length > _displayRegexCacheCapacity) {
+    _displayRegexCache.remove(_displayRegexCache.keys.first);
+  }
+  return parsed;
+}
+
 /// 解析 `/pattern/flags`；非法输入返回 null（与官方跳过坏脚本一致）。
 _ParsedRegex? _parseRegexLiteral(String raw) {
+  _debugDisplayRegexParseCount++;
   final trimmed = raw.trim();
   if (trimmed.length < 2 || !trimmed.startsWith('/')) return null;
   var closing = -1;
@@ -288,7 +329,7 @@ String applyDisplayRegexScript(
       userName: macroUser,
     );
   }
-  final parsed = _parseRegexLiteral(patternText);
+  final parsed = _cachedParsedRegex(patternText);
   if (parsed == null) return input;
 
   final template = script.replaceString.replaceAll('{{match}}', r'$0');

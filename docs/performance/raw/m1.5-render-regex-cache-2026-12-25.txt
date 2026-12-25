@@ -1,0 +1,96 @@
+# M1.5 host microbenchmark — display regex compile cache (2026-12-25)
+baseline: b851785 (origin/main before change); host: Windows, Dart 3.14.4 / Flutter 3.50.4
+command: cd packages/st_render_assets && dart run tool/bench_render.dart (3 independent runs each)
+
+## bench_render.dart BEFORE (3 runs)
+### before run 1
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.5.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=882.4ms p50=0.114ms p95=2.973ms p99=3.614ms max=23.295ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=727.3ms p50=0.080ms p95=2.798ms p99=3.429ms max=5.057ms
+window_hits: n=1984 total=11.0ms p50=0.003ms p95=0.021ms p99=0.029ms max=0.066ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=20.6ms p50=0.003ms p95=0.020ms p99=0.025ms max=0.124ms hits=4000 misses=20
+long_body(16025chars): n=20 total=55.2ms p50=2.703ms p95=2.955ms p99=3.067ms max=3.067ms
+request_key_all: n=2000 total=10.9ms p50=0.003ms p95=0.021ms p99=0.030ms max=0.222ms
+### before run 2
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.5.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=940.3ms p50=0.114ms p95=3.128ms p99=4.218ms max=30.022ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=765.0ms p50=0.082ms p95=2.933ms p99=3.648ms max=5.179ms
+window_hits: n=1984 total=11.3ms p50=0.003ms p95=0.021ms p99=0.031ms max=0.048ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=21.5ms p50=0.003ms p95=0.021ms p99=0.029ms max=0.170ms hits=4000 misses=20
+long_body(16025chars): n=20 total=67.6ms p50=3.056ms p95=4.917ms p99=4.975ms max=4.975ms
+request_key_all: n=2000 total=13.0ms p50=0.003ms p95=0.024ms p99=0.034ms max=0.208ms
+### before run 3
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.5.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=903.2ms p50=0.112ms p95=3.055ms p99=3.892ms max=25.087ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=761.9ms p50=0.081ms p95=2.936ms p99=3.504ms max=5.137ms
+window_hits: n=1984 total=11.6ms p50=0.003ms p95=0.021ms p99=0.031ms max=0.159ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=19.9ms p50=0.003ms p95=0.021ms p99=0.022ms max=0.167ms hits=4000 misses=20
+long_body(16025chars): n=20 total=60.1ms p50=2.903ms p95=3.985ms p99=4.101ms max=4.101ms
+request_key_all: n=2000 total=10.5ms p50=0.003ms p95=0.022ms p99=0.026ms max=0.156ms
+
+## bench_render.dart AFTER (3 runs, display regex compile LRU cache)
+### after run 1
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.5.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=893.8ms p50=0.111ms p95=2.981ms p99=3.925ms max=23.429ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=772.9ms p50=0.079ms p95=2.965ms p99=3.865ms max=5.456ms
+window_hits: n=1984 total=11.4ms p50=0.003ms p95=0.022ms p99=0.031ms max=0.079ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=22.2ms p50=0.003ms p95=0.021ms p99=0.031ms max=0.133ms hits=4000 misses=20
+long_body(16025chars): n=20 total=62.5ms p50=2.987ms p95=3.904ms p99=4.511ms max=4.511ms
+request_key_all: n=2000 total=12.5ms p50=0.003ms p95=0.023ms p99=0.035ms max=0.239ms
+### after run 2
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.5.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=856.0ms p50=0.108ms p95=2.989ms p99=3.637ms max=20.767ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=693.6ms p50=0.074ms p95=2.774ms p99=3.042ms max=4.243ms
+window_hits: n=1984 total=10.4ms p50=0.003ms p95=0.021ms p99=0.023ms max=0.086ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=20.0ms p50=0.003ms p95=0.020ms p99=0.022ms max=0.203ms hits=4000 misses=20
+long_body(16025chars): n=20 total=56.7ms p50=2.724ms p95=3.129ms p99=3.859ms max=3.859ms
+request_key_all: n=2000 total=10.3ms p50=0.003ms p95=0.021ms p99=0.023ms max=0.273ms
+### after run 3
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.5.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=866.5ms p50=0.109ms p95=2.957ms p99=3.648ms max=28.608ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=725.1ms p50=0.075ms p95=2.809ms p99=3.408ms max=5.062ms
+window_hits: n=1984 total=10.8ms p50=0.003ms p95=0.021ms p99=0.028ms max=0.053ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=20.0ms p50=0.003ms p95=0.020ms p99=0.022ms max=0.229ms hits=4000 misses=20
+long_body(16025chars): n=20 total=55.1ms p50=2.696ms p95=3.010ms p99=3.182ms max=3.182ms
+request_key_all: n=2000 total=10.1ms p50=0.003ms p95=0.021ms p99=0.022ms max=0.252ms
+
+## focused regex compile benchmark (short 20-char body, 4 scripts x 10000 rounds = 40000 calls)
+baseline worktree b851785 vs working tree; same script, warm-up 50 rounds before timing.
+before[1]: regex_focus: rounds=10000 calls=40000 total=130ms perRound=13.03us bodyChars=20 warmChars=20 totalChars=201000
+before[2]: regex_focus: rounds=10000 calls=40000 total=139ms perRound=13.89us bodyChars=20 warmChars=20 totalChars=201000
+before[3]: regex_focus: rounds=10000 calls=40000 total=128ms perRound=12.81us bodyChars=20 warmChars=20 totalChars=201000
+after[1]: regex_focus: rounds=10000 calls=40000 total=87ms perRound=8.73us bodyChars=20 warmChars=20 totalChars=201000
+after[2]: regex_focus: rounds=10000 calls=40000 total=97ms perRound=9.67us bodyChars=20 warmChars=20 totalChars=201000
+after[3]: regex_focus: rounds=10000 calls=40000 total=97ms perRound=9.68us bodyChars=20 warmChars=20 totalChars=201000
+
+## focused regex benchmark (5999-char body, 4 scripts x 3000 rounds = 12000 calls) — first ad-hoc attempt, dominated by body scanning/replacement
+before[1]: regex_focus: rounds=3000 calls=12000 total=1547ms perRound=507.23us bodyChars=5999 warmChars=5999 totalChars=18296950
+before[2]: regex_focus: rounds=3000 calls=12000 total=1549ms perRound=508.12us bodyChars=5999 warmChars=5999 totalChars=18296950
+before[3]: regex_focus: rounds=3000 calls=12000 total=1564ms perRound=512.92us bodyChars=5999 warmChars=5999 totalChars=18296950
+after[1]: regex_focus: rounds=3000 calls=12000 total=1475ms perRound=483.71us bodyChars=5999 warmChars=5999 totalChars=18296950
+after[2]: regex_focus: rounds=3000 calls=12000 total=1546ms perRound=507.16us bodyChars=5999 warmChars=5999 totalChars=18296950
+after[3]: regex_focus: rounds=3000 calls=12000 total=1440ms perRound=472.38us bodyChars=5999 warmChars=5999 totalChars=18296950

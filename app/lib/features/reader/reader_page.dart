@@ -137,6 +137,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   PendingRequest? _pending;
   String _sendStatus = '';
   bool _sending = false;
+  String? _unconfirmedText;
   RemoteObserve? _observe;
 
   /// 电脑主动追加新楼层但未强制跳底时，累计尚未查看的新内容数量。
@@ -642,6 +643,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _pending = null;
     _sendStatus = '';
     _sending = false;
+    _unconfirmedText = null;
     _newContentCount = 0;
     // 切换账号/协调器会重置输入与草稿状态；先把仍在防抖期或尚未落库的
     // 旧草稿写回原仓库，避免刚输入的内容丢失或已清空的草稿下次复活。
@@ -1022,10 +1024,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         old.job?.reason != resolved.job?.reason ||
         old.job?.updated != resolved.job?.updated;
     if (!changed) return;
+    final acceptedAfterUnconfirmed =
+        old != null &&
+        old.requestId == resolved.requestId &&
+        old.state == PendingRequestState.unconfirmed &&
+        resolved.state == PendingRequestState.sent &&
+        resolved.job != null;
+    final clearConfirmedInput =
+        acceptedAfterUnconfirmed &&
+        _input.text.isNotEmpty &&
+        _input.text == _unconfirmedText;
     setState(() {
       _pending = resolved;
       _sendStatus = describePendingRequest(resolved);
+      if (clearConfirmedInput) {
+        _input.clear();
+        _draftSeenText = '';
+      }
     });
+    if (clearConfirmedInput) {
+      _unconfirmedText = null;
+      _draftTimer?.cancel();
+      unawaited(_persistDraft(''));
+    }
   }
 
   /// 手动刷新：走同一协调器的 single-flight 请求，并强制重读一次快照。
@@ -1117,8 +1138,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         _sendStatus = describePendingRequest(pending);
       });
       _coordinator?.trackPending(pending, initialObserve: observe);
-      if (pending.state == PendingRequestState.sent ||
-          pending.state == PendingRequestState.unconfirmed) {
+      if (pending.state == PendingRequestState.unconfirmed) {
+        // 没拿到入队回执不等于失败：保留输入和草稿，等同一 requestId
+        // 被电脑确认接单后再清空，避免把可能根本没执行的消息从界面删掉。
+        _unconfirmedText = text;
+      }
+      if (pending.state == PendingRequestState.sent && pending.job != null) {
         _input.clear();
         _draftTimer?.cancel();
         unawaited(_persistDraft(''));

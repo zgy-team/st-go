@@ -1595,4 +1595,305 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('入队超时保留输入与草稿，确认接单后才清空且不会重复发送', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-send-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+
+    var jobVisible = false;
+    String? jobId;
+    var version = 'v1';
+    var texts = const ['初始文字'];
+    var holdObserve = false;
+    final releaseObserve = Completer<void>();
+
+    client.onObserve = (t) async {
+      if (holdObserve) await releaseObserve.future;
+      return _obs(
+        chatVersion: version,
+        jobs: [
+          if (jobVisible && jobId != null)
+            _job(jobId!, RemoteJobStates.queued, updated: 2),
+        ],
+      );
+    };
+    client.onChat = (a, c) async => _msgs(texts);
+    client.onEnqueue =
+        ({
+          required RemoteTarget target,
+          required String epoch,
+          required String requestId,
+          required String action,
+          String? text,
+          FloorRef? ref,
+          RemoteTarget? destination,
+        }) async {
+          jobId = requestId;
+          holdObserve = true;
+          throw StException(StChannel.network, 'TIMEOUT');
+        };
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            find
+                .textContaining('初始文字', findRichText: true)
+                .evaluate()
+                .isNotEmpty &&
+            composer.evaluate().isNotEmpty,
+        reason: '首屏快照与输入框',
+      );
+
+      await tester.enterText(composer, '超时也要留住');
+      await tester.pump(const Duration(milliseconds: 450));
+      final savedDraft = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(savedDraft?.text, '超时也要留住');
+
+      // 电脑已就绪但入队响应丢失：仓库落 unconfirmed，界面不得当成已发送。
+      await tester.tap(find.byTooltip('发送'));
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('没拿到回执').evaluate().isNotEmpty,
+        reason: '显示未确认回执状态',
+      );
+      expect(client.enqueueCalls, 1);
+      expect(
+        tester.widget<TextField>(composer).controller?.text,
+        '超时也要留住',
+        reason: '没拿到回执时输入框不能被清空',
+      );
+      final keptDraft = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(keptDraft?.text, '超时也要留住', reason: '未确认不能删除持久化草稿');
+      final pending = (await tester.runAsync(
+        () => repo.listPendingForTarget('alice.png', 'chat1'),
+      ))!;
+      expect(pending, hasLength(1));
+      expect(pending.single.state, PendingRequestState.unconfirmed);
+      expect(pending.single.text, '超时也要留住');
+
+      // 核对完成前再次点击也不能重复入队。
+      await tester.tap(find.byTooltip('发送'));
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(client.enqueueCalls, 1);
+      expect(find.textContaining('上一条请求还没有确认结果'), findsOneWidget);
+
+      // 电脑随后以同一 requestId 上报任务：确认接单后才清空未改动的输入与草稿。
+      jobVisible = true;
+      version = 'v2';
+      texts = const ['初始文字', '超时也要留住'];
+      holdObserve = false;
+      releaseObserve.complete();
+      await _pumpUntil(
+        tester,
+        () =>
+            find
+                .textContaining('排队中', findRichText: true)
+                .evaluate()
+                .isNotEmpty &&
+            tester.widget<TextField>(composer).controller?.text.isEmpty == true,
+        reason: '确认接单后清理输入',
+      );
+      final clearedDraft = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(clearedDraft, isNull);
+    } finally {
+      if (!releaseObserve.isCompleted) releaseObserve.complete();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('入队超时后用户继续修改，确认接单不得清掉新输入与新草稿', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-reader-send-edit-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+
+    var jobVisible = false;
+    String? jobId;
+    var version = 'v1';
+    var texts = const ['初始文字'];
+    var holdObserve = false;
+    final releaseObserve = Completer<void>();
+
+    client.onObserve = (t) async {
+      if (holdObserve) await releaseObserve.future;
+      return _obs(
+        chatVersion: version,
+        jobs: [
+          if (jobVisible && jobId != null)
+            _job(jobId!, RemoteJobStates.queued, updated: 2),
+        ],
+      );
+    };
+    client.onChat = (a, c) async => _msgs(texts);
+    client.onEnqueue =
+        ({
+          required RemoteTarget target,
+          required String epoch,
+          required String requestId,
+          required String action,
+          String? text,
+          FloorRef? ref,
+          RemoteTarget? destination,
+        }) async {
+          jobId = requestId;
+          holdObserve = true;
+          throw StException(StChannel.network, 'TIMEOUT');
+        };
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            find
+                .textContaining('初始文字', findRichText: true)
+                .evaluate()
+                .isNotEmpty &&
+            composer.evaluate().isNotEmpty,
+        reason: '首屏快照与输入框',
+      );
+
+      await tester.enterText(composer, '原始超时文本');
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.tap(find.byTooltip('发送'));
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('没拿到回执').evaluate().isNotEmpty,
+        reason: '显示未确认回执状态',
+      );
+      expect(tester.widget<TextField>(composer).controller?.text, '原始超时文本');
+
+      // 等待核对期间用户继续输入下一条草稿；新内容不能被旧请求的回执覆盖。
+      await tester.enterText(composer, '用户改过的新草稿');
+      await tester.pump(const Duration(milliseconds: 450));
+      final editedDraft = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(editedDraft?.text, '用户改过的新草稿');
+
+      jobVisible = true;
+      version = 'v2';
+      texts = const ['初始文字', '原始超时文本'];
+      holdObserve = false;
+      releaseObserve.complete();
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('发送：排队中', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '确认原请求已接单',
+      );
+      expect(
+        tester.widget<TextField>(composer).controller?.text,
+        '用户改过的新草稿',
+        reason: '确认接单不能清空用户新输入',
+      );
+      final stillEdited = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(stillEdited?.text, '用户改过的新草稿', reason: '新草稿不能被旧回执删除');
+    } finally {
+      if (!releaseObserve.isCompleted) releaseObserve.complete();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

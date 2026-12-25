@@ -1,7 +1,6 @@
 # 独立客户端设计 v2.1（st-go）
 
-> 状态：设计稿（未开工）；v2 取代 2026-12-24 初版（Kotlin/Compose）；v2.1 补性能预算与渲染选型（2026-12-24）。
-> 参照：dsh-go（https://github.com/ccch1mneyyy/dsh-go，AGPL-3.0，2026-12 时为 2.3.3）——学产品完成度与工程分层，不复制代码。
+> 状态：实施中；以 §13 阶段进度与 §14 验收为准。v2.1 补性能预算与渲染选型（2026-12-24），2026-12-25 整理独立产品表述与协作入口。
 > 基线：SillyTavern 1.19.0 + st-remote-poc 0.1.22（桌面端契约不改）。
 > 迁移：2026-12-24 从 st-remote 仓库独立出来；电脑端协议由 st-remote-poc 插件继续提供。
 > 目标：独立 Flutter App，Android 首发；手机上不打开酒馆页面也能读聊天、遥控电脑酒馆。**完整版 = 原生主力页 + 酒馆 Web 兜底。**
@@ -12,28 +11,26 @@
 - 手机侧职责不变：读聊天（`/api/chats/get`）、看状态（`observe`）、下单（`enqueue`）、查回执（`recovery-status`）。
 - 性能是第一约束：§8 给出发布硬预算；消息列表原生渲染、不套 WebView；正则/投影/解析/入库全部在后台 isolate；M0.5 先测基准，不达标就切 Kotlin 退路。
 - 手机不加载酒馆前端框架：阅读区用原生列表 + 内置渲染引擎（QuickJS 与开源组件，见 §8）；登录、会话、同步、状态机全在 App 内。
-- 完整度策略（学 dsh-go 的 feature catalog）：高频功能做成原生页；世界书/预设/扩展设置等复杂配置用内嵌酒馆 Web 兜底；模型连接这类只放 Web。
+- 功能范围策略：高频功能做成原生页；世界书/预设/扩展设置等复杂配置用内嵌酒馆 Web 兜底；模型连接这类只放 Web。
 - 电脑端现状仍要开着酒馆页面并点「电脑接单」。M4 再补 `st-host`（无头浏览器 worker）去掉人工开页面的需求；本机跑酒馆只在 P3 做可行性研究，不承诺。
-- 规模实话：dsh-go 是 2384 个 lib 文件、3092 个测试文件的体量；本项目完整版目标 5–8 周（单人），核心闭环 2 周，先对齐它的架构与测试标准，分阶段交付。
+- 分阶段交付：先闭合原生阅读、免刷新遥控及性能验收，再完善低频功能。时间以每阶段实际验收为准，不按未经验证的估算承诺。
 
-## 1. 参考 dsh-go 的取舍
+## 1. 产品范围与实现取舍
 
-| dsh-go 的做法 | st-remote 的对应 |
+| 能力 | ST-Go 路线 |
 |---|---|
-| Flutter 共享 UI + Kotlin/Swift/ArkTS 原生宿主 | 采用：Flutter + Android Kotlin 首发，iOS 预留 |
-| 纯 Dart 包 `dsh_client` / `dsh_remote` / `dsh_tavern` | 采用：`packages/st_protocol`、`packages/st_client`、渲染资源包 |
-| 三模式外壳（工作 / 伙伴 / 酒馆） | 改造为四栏：对话 / 角色 / 电脑 / 我的 |
-| 本机 runtime（PRoot + NodeMobile） | v1 不做；P3 仅研究「本机酒馆」 |
-| 多宿主 + SSH 隧道 + Relay | 多服务器 + 可选 SSH 隧道（P2）；自有服务端时再考虑 relay |
-| 插件市场 / 原生插件 / 交互卡片 | 不做市场；显示正则、Reader 标签作为数据驱动能力 |
-| 原生聊天流式 / steer / 排队 | 酒馆插件不支持中途 steer；流式留到 st-host 之后（插件 v0.2） |
-| Companion Room / Live2D / 桌宠 | P3 可选：角色立绘页、主题包、桌宠；不进 v1 主线 |
-| 语音通话 / ASR / TTS | P2：系统 TTS 朗读；P3：语音输入（sherpa_onnx） |
-| 六语言 + 应用内更新 | ARB 先 zh/en 可扩展；GitHub Release + SHA-256 应用内更新 |
-| 每个官方 Web 功能都标注 native/内嵌web | 采用为功能地图（§3） |
-| 测试体量（单元、金样、集成） | 协议层金样 + 契约测试 + Widget 金样 + 集成测试（§14） |
+| 跨平台界面 | Flutter 共享 UI，Android Kotlin 宿主首发，iOS / 桌面预留 |
+| 应用分层 | 纯 Dart 协议与客户端，独立渲染资源和平台适配 |
+| 导航 | 对话 / 角色 / 电脑 / 我的四栏 |
+| 连接 | 多服务器；可选 SSH 隧道（P2）；按实际需求评估 relay |
+| 生成 | 电脑原生生成，暂不支持中途 steer；流式能力在 st-host 后评估 |
+| 配置 | 高频原生交互；世界书、预设和扩展管理等复杂设置用 Web 兜底 |
+| 多媒体 | P2 系统 TTS，P3 语音输入、立绘、主题包等按需评估 |
+| 更新 | zh/en 可扩展；正式签名、GitHub Release、SHA-256 校验 |
+| 本机酒馆 | P3 可行性研究，v1 不做 |
+| 工程验收 | 协议金样、契约测试、Widget 测试、隔离真机集成和性能数据 |
 
-许可提醒：dsh-go 与 SillyTavern 都是 AGPL-3.0，我们只借鉴思路和交互，不搬代码；凡要抄的一段先过许可审查。
+第三方依赖遵循其许可证；只通过明确 HTTP 契约连接酒馆，不复制其他项目源码。
 
 ## 2. 产品目标与原则
 
@@ -129,8 +126,8 @@ docs/
 
 | 层 | 选型 | 理由 |
 |---|---|---|
-| UI | Flutter（stable）、Material 3、go_router | 跨平台；参考项目已验证 |
-| 状态 | flutter_riverpod，手写 Notifier | 同 dsh-go，少 codegen 变量 |
+| UI | Flutter（stable）、Material 3、go_router | 共享界面和平台适配；以本项目真机验收为准 |
+| 状态 | flutter_riverpod，手写 Notifier | 减少代码生成依赖 |
 | 网络 | dio + 自管 Cookie 存储 + CSRF 拦截器 | Cookie 加密落盘、可控重试 |
 | 本地 | sqlite3（WAL）、shared_preferences、flutter_secure_storage | 快照/草稿/待定请求/偏好/凭据分离 |
 | 渲染 | 后台 isolate（QuickJS 正则 + 原生 Markdown/HTML 组件）；webview_flutter 仅内嵌 Web 兜底 | 性能优先，同时对齐显示语义 |
@@ -138,7 +135,7 @@ docs/
 | 后台 | Android 原生前台服务 + 本地通知；MethodChannel/EventChannel | 秒级轮询不交给 WorkManager |
 | 平台 | minSdk 26、target/compile 35；ABI：arm64-v8a 为主，x86_64 仅调试 | 现代设备；模拟器可跑 |
 | 其他 | crypto、connectivity_plus、url_launcher、share_plus、image_picker、file_picker、local_auth、flutter_local_notifications、dynamic_color | 按需，版本锁进 lockfile |
-| 构建 | Flutter 构建 + Gradle；versionName 语义化，versionCode 用构建分钟戳（学 dsh-go 单调递增） | 避免手动 bump 撞号 |
+| 构建 | Flutter 构建 + Gradle；versionName 语义化，versionCode 用统一生成策略保证单调递增 | 多设备并行构建需防止撞号 |
 
 DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n`。
 
@@ -283,7 +280,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 ### 11.1 st-host（M4，去掉人工开页面）
 
-- 问题：现在必须有人开着酒馆页面点「电脑接单」，与 dsh-go「装个 agent-host 就能后台跑」的完成度差距就在这里。
+- 问题：现在必须有人开着酒馆页面点「电脑接单」，因此需要独立的电脑端后台接单能力。
 - 方案 A（推荐）：独立 sidecar，用无头 Chromium/Playwright 登录酒馆、打开 worker 页面并保持接单；专用酒馆账号；随 ST 容器启动，可手动停。
 - 方案 B（后续）：插件 v0.2 把发送/生成迁到服务端原生执行，需要移植 prompt 组装；工作量大，不先做。
 - App 侧：电脑页显示 st-host 状态（运行/连接/占用），并可切换「浏览器接单 / st-host 接单」。
@@ -291,7 +288,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 ### 11.2 本机酒馆（P3 研究）
 
-- dsh-go 能在手机里跑完整 runtime；酒馆是 Node + 前端的大型应用，PRoot Ubuntu + Node 理论上可行，但安装体积、性能、插件兼容都重。
+- 酒馆是 Node + 前端的大型应用，PRoot Ubuntu + Node 理论上可行，但安装体积、性能、插件兼容都重。
 - 结论先写：不承诺；只做一次可行性评估报告，再决定要不要立项。
 
 ## 12. 协议速查（已按实机核对）
@@ -370,13 +367,13 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 | M4 st-host | 无头浏览器 worker、电脑页状态与切换；可选插件 v0.2 流式/更多动作 | 1–2 周 |
 | M5 多平台 | iOS/桌面端适配；本机酒馆可行性报告（仅研究） | 按需 |
 
-> M0.5 进展（2026-12-24）：本机 Linux host 初测已出，见 `docs/performance/M0.5.md`（2000 楼 fixture 上 md/html/mixed 三条路线跑通，arm64 split release 16.9MB）；真机 A/B、QuickJS 管线、单 WebView 未测，**闸门未判定，M1 暂不放行**。主线程构建成本（host ≈8ms/楼）是风险点。
+> M0.5 进展（2026-12-24）：本机 Linux host 初测已出，见 `docs/performance/M0.5.md`（2000 楼 fixture 上 md/html/mixed 三条路线跑通，arm64 split release 16.9MB）；真机 A/B、QuickJS 管线、单 WebView 未测，**闸门未判定，M1 尚不能视为验收通过**。主线程构建成本（host ≈8ms/楼）是风险点。
 >
 > M1 进展（2026-12-24）：按主人指示先开 M1（M0.5 闸门欠账保留）。已接真实路由：`/login`、`/chats`、`/characters`、`/character`、`/chat`、`/remote`、`/settings`；登录页走 csrf + cookie 会话（密码不落盘，会话存 flutter_secure_storage，桌面缺 keyring 回退私有文件）；角色/聊天列表与角色详情网络优先、失败回退 sqlite kv 缓存；阅读器先读本地快照再拉最新（`/api/chats/get`），消息与快照落 sqlite，正文用 GptMarkdown（M0.5 的 md 路线）；主题 system/light/dark 可切换。`flutter analyze` 0 问题；`flutter test` 2 项通过（mock ST 服务器 + sqlite ffi）。未做/未验：角色/聊天头像图片（现用首字圆头像）、已读与未读标记、搜索、真机实测；M1 退出条件（§14 性能与验收项）尚未实测。构建：`flutter build apk --release --split-per-abi --target-platform android-arm64` 出包 26.9MB（`app-arm64-v8a-release.apk`，debug 签名，versionCode 2001）。2026-12-24 修复：release 包主 manifest 缺 INTERNET 权限导致「连不上服务器」，已补权限 + networkSecurityConfig 禁明文；登录加 home-auth 站点统一登录支持（GATEWAY_REQUIRED → 站点账号/密码 → ST 登录，含 TOTP 验证码）。
 >
 > M2 进展（2026-12-25）：遥控闭环代码完成，见 `docs/performance/M2.md` 验收表。observe 轮询（5s 定时 + 按 job 状态自适应）、ready 映射、enqueue 发送/编辑/删除/重 roll/切换电脑聊天、草稿、待定请求恢复（超时只查 recovery-status 不重发）、Android 前台服务与通知、通知点击深链、后台轮询均已落码；柏宝绘手动 tag（P1）未接。主机侧：st_protocol 12 项、st_client 17 项、app 58 项测试全过，analyze 0，debug 出包成功；**真机集成、性能、省电、Widget 金样未测，验收不通过**。
 >
-> **性能欠账（未清，不静默跳过）**：M0.5 闸门仍未判定——真机 A/B（2000 楼 × md/html/mixed）、QuickJS 管线、单 WebView 均未测，`docs/performance/M0.5.md` 只有 Linux host 初测。M2 放开前必须补真机基准或按退路切 Kotlin/Compose；在补齐前，M1 的渲染/DB/网络改动不能算「性能过关」。
+> **性能欠账（未清，不静默跳过）**：M0.5 闸门仍未判定——真机 A/B（2000 楼 × md/html/mixed）、QuickJS 管线、单 WebView 均未测，`docs/performance/M0.5.md` 只有 Linux host 初测。M1/M2 已按开发安排提前落码，但任何阶段发布前必须补真机基准、确认渲染路线，或按实测结果调整方案；在补齐前，M1 的渲染/DB/网络改动不能算「性能过关」。
 
 每个里程碑的退出条件是 §14 对应性能与验收项实测通过，不接受「预计没问题」。
 
@@ -401,7 +398,7 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 | 酒馆 API 随版本漂移 | 协议门 + 契约测试；锁定 ST 1.19.0 基线 |
 | 列表滚动/图片内存超标 | 窗口分页、cacheWidth 降采样、内存压力清缓存；按 §8.1 实测回归 |
 | 构建资源（J1900 8G）吃紧 | 先跑 mem-precheck；优先 arm64；必要时 CI 或另一台机器构建 |
-| AGPL 污染 | 不拷代码；依赖清单与许可审查；只通过 HTTP 对接 |
+| 第三方许可 | 不复制外部项目源码；依赖清单与许可证审查；只通过 HTTP 对接 |
 | 功能范围膨胀 | 严格按 §3 优先级；复杂配置一律内嵌 Web 兜底 |
 | st-host 无头浏览器占用内存 | 按需启动、可停、独立状态可见 |
 | 正则/渲染语义或性能不达标 | M0.5 先测；QuickJS 金样对齐；不达标换原生或调整管线（§8） |

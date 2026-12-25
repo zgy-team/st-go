@@ -1,22 +1,144 @@
-# st-go
+<div align="center">
 
-> SillyTavern 的独立手机客户端（Android 首发）：不加载酒馆页面，直接读聊天、遥控电脑端酒馆。性能优先。
+# ST-Go
 
-## 当前状态
+**把酒馆带在身边，把生成留给电脑。**
 
-- 2026-12-24：仓库建立，设计稿 v2.1 定稿；阶段 0 骨架已落地（Flutter 工程 + 三个协议/客户端/资产包 + 金样测试，`flutter build apk --debug` 已出包，环境见 [docs/environment.md](docs/environment.md)）。
-- 第一步：M0.5 性能基准原型（Flutter + 原生渲染 / 基准线），过关后进 M0 协议内核与 M1 阅读器。
-- 2026-12-24：M0.5 本机 Linux host 初测已出（md/html/mixed 三条路线 + arm64 split 16.9MB），见 [docs/performance/M0.5.md](docs/performance/M0.5.md)；真机数据待补，闸门未判定，M1 暂不放行。
-- 电脑端协议提供者仍是 `st-remote` 仓库里的 `st-remote-poc` 插件；基线 SillyTavern 1.19.0 + 插件 0.1.22。
+SillyTavern 独立手机客户端 · Android 优先 · 原生阅读 · 远程控制
 
-## 设计
+![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Development-F59E0B)
 
-- [独立客户端设计 v2.1](docs/app-design.md)：范围、功能地图、技术架构、性能预算（§8）、协议速查、里程碑与验收。
-- 文档导航：设计先行，改架构先改设计稿。
+[功能介绍](#功能介绍) · [快速开始](#快速开始) · [开发路线](#开发路线) · [开发指南](AGENTS.md)
 
-## 原则
+</div>
 
-- **性能是第一约束**：发布硬预算见设计稿 §8.1，实测记录进 `docs/performance/`。
-- 酒馆是唯一事实源：手机只查聊天快照，并通过插件 `observe` / `enqueue` / `recovery-status` 下单。
-- 电脑端页面目前仍需开着并点「电脑接单」；M4 的 st-host 解决免开页面，本机酒馆仅作 P3 研究。
-- 不复制 dsh-go 或 SillyTavern 的 AGPL 代码；只借鉴设计与交互。
+---
+
+## 关于 ST-Go
+
+ST-Go 面向希望在手机上轻松使用 SillyTavern（酒馆）的用户。手机是遥控器和阅读器，电脑继续负责酒馆原生生成、模型调用和扩展运行。
+
+它不是一个嵌套酒馆网页的浏览器，也不是手机端重新实现一整套酒馆。阅读、聊天管理和遥控交互由 Flutter 原生界面承载；需要执行生成或楼层操作时，通过配套的 [st-remote](https://github.com/zgy-team/st-remote) 插件交给电脑。
+
+```mermaid
+flowchart LR
+    A["📱 ST-Go<br/>阅读 · 输入 · 遥控"] <-->|HTTPS · 快照与任务回执| B["SillyTavern<br/>st-remote 插件"]
+    B <--> C["🖥️ 电脑酒馆<br/>原生生成 · 扩展"]
+    C --> D["模型 / 生图服务"]
+```
+
+> [!IMPORTANT]
+> 当前为开发预览阶段，尚未发布正式稳定版。遥控核心已落码并完成部分主机侧测试，真实 Android、免刷新图片链路、长聊天性能和断线恢复仍需验收。建议使用独立测试账号和非重要聊天，不要直接用于关键数据。
+
+## 功能介绍
+
+### 已实现的开发版功能
+
+| 功能 | 说明 |
+| :--- | :--- |
+| 📚 角色与聊天 | 登录、角色列表、角色详情、聊天列表和头像加载 |
+| 📖 原生阅读 | Markdown 阅读、历史快照、本地搜索、楼层定位、只读查看不同回复版本 |
+| 🎮 电脑遥控 | 查询接单状态、发送消息、编辑 / 删除 / 重新生成楼层、同角色聊天切换 |
+| 📝 草稿与任务 | 本地草稿、请求记录、待确认任务核对及状态提示 |
+| 🔔 后台与通知 | Android 前台服务、通知入口和聊天深链已接入，实际后台行为待真机验收 |
+| 🎨 阅读外观 | 跟随系统 / 浅色 / 深色、字号和行高调整 |
+| 📤 聊天导出 | TXT / Markdown / JSON，复制、保存及系统分享；分享前请检查内容 |
+| 🧰 诊断 | 连接与本地缓存基础诊断 |
+
+### 下一步重点
+
+- 正文标签过滤、酒馆显示正则、复杂卡片与安全渲染。
+- 聊天图片、柏宝绘手动生成标签与生图结果免刷新同步。
+- 长聊天按需读取、增量更新、渲染缓存和低内存保护。
+- 请求恢复、账号隔离、真实 Android 后台通知与耗电验收。
+- 多服务器管理、复杂设置 Web 入口，以及电脑免开浏览器运行的探索。
+
+## 快速开始
+
+### 运行条件
+
+| 项目 | 当前基线 |
+| :--- | :--- |
+| 手机 | Android 8.0（API 26）及以上；优先 arm64-v8a |
+| 酒馆 | SillyTavern 1.19.0 |
+| 电脑插件 | st-remote-poc 0.1.22 |
+| 网络 | 手机能够通过 HTTPS 访问酒馆服务 |
+| 电脑接单 | 当前仍需保持酒馆页面打开，并启用 st-remote 电脑接单 |
+
+1. 在电脑端运行 SillyTavern，按照 [st-remote 安装说明](https://github.com/zgy-team/st-remote) 安装对应插件。
+2. 打开要使用的已保存单人聊天，在插件面板启用电脑接单。
+3. 在 ST-Go 输入酒馆 HTTPS 地址与账号登录；如部署使用兼容的站点统一认证，先完成站点认证。
+4. 选择角色及聊天，在「电脑」页确认连接状态，然后读取或测试发送。
+
+**下载与安装：** 正式签名 APK 发布后将在 [Releases](https://github.com/zgy-team/st-go/releases) 提供。目前可自行从源码构建测试包，尚无正式发布包。
+
+## 开发路线
+
+| 阶段 | 目标 | 状态 |
+| :--- | :--- | :--- |
+| M0 | 工程骨架、协议金样、客户端基础 | 已落码 |
+| M0.5 | 2000 楼渲染与真机性能基准 | 主机初测；真机门禁待验 |
+| M1 | 登录、角色、聊天、阅读器与缓存 | 已落码；渲染与真机验收待补 |
+| M2 | 遥控、请求恢复、状态与通知 | 已落码；真实端到端待验 |
+| M3 | 完善阅读、美化、图片及管理体验 | 部分功能已实现 |
+| M4 | st-host 电脑免人工打开页面 | 规划中 |
+| M5 | iOS / 桌面等平台适配 | 按需评估 |
+
+具体功能范围、协议、性能预算及退出条件见 [技术设计](docs/app-design.md)。阶段代码完成不等于发布验收通过。
+
+## 从源码构建
+
+需要 Flutter SDK（仓库当前工具链 3.50.4）、Dart（随 Flutter）、JDK 17 和 Android SDK。Windows / Linux / macOS 可参与开发，实际平台的构建与验收应在对应系统完成。环境搭建及已知版本差异见 [工具链说明](docs/environment.md)。
+
+```bash
+git clone https://github.com/zgy-team/st-go.git
+cd st-go/app
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+生成 Android 测试包：
+
+```bash
+flutter build apk --debug
+```
+
+输出路径：`app/build/app/outputs/flutter-apk/app-debug.apk`。测试包不是正式签名发行版。
+
+### 目录
+
+```text
+app/                Flutter 应用、页面、Android 宿主
+packages/
+  st_protocol/      协议模型、楼层身份、状态机与金样
+  st_client/        登录、网络与遥控 API
+  st_render_assets/ 渲染资源与规则包（建设中）
+tooling/            协议金样和性能测试工具
+docs/               技术设计、环境与验收记录
+```
+
+## 文档与协作
+
+- [AGENTS.md](AGENTS.md)：多平台、多设备协作及工程交付规范。
+- [项目设计](docs/app-design.md)：功能地图、客户端架构与阶段计划。
+- [M0.5 性能记录](docs/performance/M0.5.md)：基准方法、实测数据和待完成项。
+- [M2 验收记录](docs/performance/M2.md)：遥控实现与测试边界。
+- [Issues](https://github.com/zgy-team/st-go/issues)：反馈问题与建议，建议附平台、版本、复现步骤和脱敏日志。
+
+## 隐私与边界
+
+ST-Go 以酒馆为聊天事实源，本地维护阅读快照与遥控记录。请勿公开会话正文、密码、Cookie 或包含个人信息的诊断文件。当前版本仍处于安全与账号隔离验收阶段。
+
+ST-Go 为独立项目，非 SillyTavern 官方客户端。第三方组件遵循其各自许可证。
+
+---
+
+<div align="center">
+
+**ST-Go · 让手机阅读与电脑生成各司其职。**
+
+</div>

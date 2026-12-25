@@ -1,34 +1,133 @@
-# st-go
+# AGENTS.md — ST-Go 工程与协作规范
 
-> SillyTavern 独立手机客户端（Android 首发，Flutter）。入口：`README.md` → `docs/app-design.md`。
+适用于在不同操作系统、设备、工作区或 Agent 中开发 ST-Go 的所有协作者。项目入口 [README.md](README.md)，设计真源 [docs/app-design.md](docs/app-design.md)。当前只有 `main` 主分支；Android 首发不代表开发环境仅限 Android 或 Linux。
 
-## 当前阶段
+## 1. 产品边界
 
-- 2026-12-24：仓库建立；设计稿 v2.1 已定。阶段 0 骨架完成：`app/` Flutter 工程（四栏壳）、`packages/st_protocol` 与 24/11/5 组插件金样测试、`tooling/bench/gen-fixture.mjs` 生成 2000 楼假聊天，`flutter build apk --debug` 实测出包（环境记录在 `docs/environment.md`，NDK 为手动装的 r28c）。
-- 下一步：M0.5 性能基准原型（2000 楼假聊天 + Flutter 及原生渲染路线对比）；不达标就按设计稿退路切 Kotlin/Compose。
-- M0.5 进展（2026-12-24）：本机 host 初测已出（md/html/mixed 三条路线、arm64 split 16.9MB），见 `docs/performance/M0.5.md`；真机数据/QuickJS/单 WebView 未测，闸门未判定，M1 暂不放行。
-- M1 进展（2026-12-24，按主人指示先开 M1，M0.5 欠账记在设计稿 §13 进度记录）：真实路由（登录/对话/角色/角色详情/阅读器/电脑/我的）、登录会话（csrf+cookie，secure storage，桌面回退文件）、sqlite 快照与 kv 缓存、GptMarkdown 阅读器、三种主题；`flutter analyze` 0 问题、`flutter test` 2 项通过；`flutter build apk --release --split-per-abi --target-platform android-arm64` 出包 26.9MB（debug 签名，未上真机）。2026-12-24 修复 release 包缺 INTERNET 权限的「连不上服务器」+ 登录支持 home-auth 站点统一登录（GATEWAY_REQUIRED）。未做：头像图片、搜索、真机实测、M1 验收表。性能欠账未清——M2 前必须补 M0.5 真机基准。
+- 手机是**阅读器 + 遥控器**，电脑 SillyTavern 执行原生生成、扩展及配图；不在手机重复组装生成提示词、调用模型或重写酒馆内核。
+- 核心体验是免刷新：文字完成、迟到图片、电脑主动变更、断网恢复都应自动同步；严格区分任务回执与聊天快照更新，不能因为一次快照变化就结束未完成任务。
+- 高频交互使用 Flutter 原生界面，复杂酒馆设置可按设计规划使用 Web 兜底，禁止逐楼创建常驻 WebView。
+- 酒馆是唯一事实源，本地 SQLite 只承担缓存、草稿、待定请求和可恢复的派生数据。禁止用本地快照覆盖服务器聊天。
+- 基线：SillyTavern 1.19.0 + [st-remote](https://github.com/zgy-team/st-remote) 的 st-remote-poc 0.1.22。协议变更先核对两端，再更新设计和金样，不修改 SillyTavern 核心。
 
-## 结构
+## 2. 开工、并行与交接
 
-| 路径 | 作用 |
-|---|---|
-| `docs/` | 设计稿（`app-design.md`）、后续的 `performance/` 实测记录 |
-| `app/` | Flutter 应用（M0 创建） |
-| `packages/` | 纯 Dart 包 `st_protocol` / `st_client` / `st_render_assets`（M0 创建） |
+1. 先阅读本文件、设计稿相关章节、已有 Issue / PR 及验收记录。执行 `git status --short --branch`、`git fetch origin`、`git log -1 --oneline`，确认仓库、分支、基点 SHA 和工作区改动。
+2. 认领前写明目标、基点、负责目录、共享接口、不改范围、验收项和依赖。正在修改同一模块的协作者先协调。不重复修已有根因。
+3. 不同设备各用独立 clone 或 worktree，独立缓存、测试服务器、测试账号和临时数据库。Git 是源码同步真源；不得用网盘实时同步整个工作目录、构建产物、SQLite/WAL/SHM、凭据、SDK 目录或未提交改动。
+4. 日常并行开发优先短生命周期分支或独立 worktree；新增分支、推送、合并以维护者授权为准。提交前从最新 `origin/main` 核对差异，保留协作者改动。遇分叉由集成负责人处理，禁止强推、盲目覆盖、擅自清理或重置他人的工作区。
+5. 共享文件（依赖锁、DTO、DB schema、路由、全局状态、Android manifest、设计稿、README）由单一集成负责人协调变更。接口先约定字段、错误码、兼容范围和测试夹具，合并时重新跑完整相关链路，不以单分支通过代替最终集成 SHA。
+6. 交接至少提供：分支、提交 SHA、修改范围、实测结果、未完成项、冲突/依赖、下一步和回滚方式。Issue 认领、状态、修复证据与代码提交相互链接。
+7. 保留现有功能和用户工作，不为了测试进入真实账号、读私人聊天、调用付费模型、清理生产数据库或重启生产服务。隔离测试使用合成数据。
 
-## 约束
+## 3. 目录与依赖
 
-- 性能预算（`docs/app-design.md` §8.1）是发布硬门；每个里程碑附实测表，涉及渲染/DB/网络的改动必须带 profile 数字。
-- 电脑端契约基线：SillyTavern 1.19.0 + `st-remote-poc` 0.1.22；手机只调 `/api/chats/get` 与插件 `observe` / `enqueue` / `recovery-status`。
-- 不改 SillyTavern 核心；不复制 dsh-go 或 SillyTavern 的 AGPL 代码。
-- 对外发布前执行 `~/.dsh/scripts/publish-leak-check.sh --strict`。
-- 改架构先改 `docs/app-design.md`，再动代码。
+| 位置 | 职责 |
+| :--- | :--- |
+| `app/lib/app/` | 路由、外壳、主题与装配 |
+| `app/lib/features/` | 登录、对话、角色、阅读器、电脑遥控、设置 |
+| `app/lib/core/` / `app/lib/state/` | 仓库、SQLite、会话、公共能力、应用状态 |
+| `packages/st_protocol/` | 纯 Dart DTO、digest、floorRef、状态与错误码、跨语言金样 |
+| `packages/st_client/` | 纯 Dart HTTPS、Cookie/CSRF、REST、插件协议调用 |
+| `packages/st_render_assets/` | 渲染所需规则、脚本和夹具，按设计逐步建设 |
+| `app/android/` | Android 平台宿主、通知、前台服务、签名与权限 |
+| `app/test/` / 各 package `test/` | 单元、Widget、契约及回归 |
+| `tooling/` / `docs/` | 版本工具、性能测试、设计与验收证据 |
 
-## 常用命令
+依赖方向：App → st_client → st_protocol；纯 Dart 包不得依赖 Flutter、Widget 或平台实现。跨页面共享状态走明确的 provider / service / repository；不要把遥控会话生命周期绑定在单个页面。平台专用能力放 adapter / MethodChannel，不能污染协议层。架构变更先更新设计稿，再修改代码。
 
-- 先 `. ~/.local/st-go-env.sh`（SDK/JDK/镜像变量都在里面）。
-- `cd app && flutter analyze && flutter test`；`flutter build apk --debug`（约 8 分钟，产出 `app/build/app/outputs/flutter-apk/app-debug.apk`）。
-- 想预填登录页服务器地址：构建时加 `--dart-define=STGO_DEFAULT_SERVER=https://<your-host>:8443`（公开仓库不写死真实地址；不加则地址栏留空）。
-- `cd packages/st_protocol && dart test`；金样由 `node tooling/export-goldens.mjs` 从插件导出。
-- 环境与镜像、NDK 手动安装记录：`docs/environment.md`。
+## 4. 多系统、多设备开发
+
+- Windows、Linux、macOS 均可开发 Flutter / 纯 Dart；Android 构建需对应 JDK、SDK、NDK，iOS 及签名需 macOS/Xcode。只声明实际支持及实测平台，不把宿主构建当作目标设备验收。
+- 以仓库锁定的 Flutter、Dart、Gradle wrapper 与依赖锁为准。当前参考环境：Flutter 3.50.4、Dart 3.14.4、JDK 17、Android compileSdk 36 / targetSdk 35 / minSdk 26，详见 [environment.md](docs/environment.md)。工具链变更需说明兼容性并同步文档、CI。
+- 每台设备自行设置 PATH、SDK 路径、镜像等；`~/.local/st-go-env.sh` 只是当前 Linux 机器的可选本地配置，不是其他机器的强制前置。不得把绝对路径、个人域名、账号、证书私钥、签名文件、机器专用环境变量写入仓库。
+- 路径用 `package:path` 等跨平台接口；文本统一 UTF-8，金样和换行规范保持一致；避免文件名大小写冲突、硬编码路径分隔符及只在 POSIX 支持的命令。优先使用可重复的 Dart/Flutter 仓库命令。
+- 每次提交前检查新增文件与生成物是否确实需要版本控制；不提交 `build/`、本地数据库、账号配置、APK 签名材料、临时测试夹具和私密日志。依赖升级与功能变更分开，提交锁文件。
+- Android 真机、模拟器、Linux/Windows/macOS host 的测试证据分别记录设备、OS、SDK、构建模式、提交 SHA 与实际结果。不得跨设备借用别人的验收结论。
+
+## 5. 关键行为与数据安全
+
+### 5.1 遥控任务
+
+- 所有写操作走插件协议；持久化原始 requestId、目标、动作、epoch、参数和回执后再发请求。发送超时或失联不等于被拒绝；必须用原 ID 核对，明确拒绝与结果未知分开。不得自动新建请求或在未知状态直接重复执行。
+- 根据已协商协议使用 observe / recovery-status；基线 recovery-status 不支持 send，发送任务通过 observe 的 jobs 对账。列表截断、历史回执过期、epoch 改变时进入待人工核对，不能把查不到当未执行。
+- 数据变化只触发快照刷新；任务继续轮询到明确终态，文字与后到的图片独立同步。前台读者空闲时也应跟踪当前聊天版本；离页、切账号和退出时取消过期请求。后台任务状态应由独立协调器管理，并遵循 Android 生命周期与省电限制。
+- 编辑、删除、重生成、标签和切聊以同账号、同聊天、同楼层、同 swipe、同 contentVersion 为准。原楼层移动或正文改变时拒绝；查看其他 swipe 是只读，不将当前动作悄悄施加到不同版本。
+- 不绕过 ready、版本门、权限或能力门。不兼容的插件仅禁用相应能力并提示更新。
+
+### 5.2 本地隔离与凭据
+
+- 快照、角色、聊天、草稿、待定请求、图片、阅读偏好按规范化服务器身份 **+ 已认证账号** 隔离，不只按 URL。注销、账号切换、认证失败及旧库迁移不得把上一账号缓存展示给下一账号；不明确所属账号的数据不得自动归属。
+- SQLite schema 修改配迁移与回滚测试；读取按窗口分页，写入事务化，拒绝迟到旧版本覆盖新版本。缓存容量及清理策略明确；不清除尚未确认的草稿/待定请求。
+- 默认 HTTPS，禁止忽略证书错误或自动使用明文。Cookie/CSRF 仅进入平台安全存储，不得因安全存储失败静默明文持久化。跨源重定向、图片、Web 兜底不得转发原站凭据。
+- 日志、诊断、测试报告、截图和导出不得泄漏真实聊天、密码、Cookie、token、服务器地址或个人标识。分享与导出让用户确认实际内容。发布前进行依赖许可和敏感信息检查。
+
+### 5.3 阅读与媒体
+
+- 保留原始消息供协议校验及用户明确的编辑/导出；显示使用单独的派生文档。正文标签（含自定义范围）、思考与隐藏标签、显示正则、Markdown 和 HTML 清洗按设计顺序执行，缺失指定正文时不回退原文。
+- 通过真实插件金样验证正则、嵌套/转义标签、代码围栏、重复楼层、不同深度、swipe、柏宝绘占位及迟到图；未知 HTML/脚本拒绝执行。图片使用合法同源路径与会话，限并发、限内存、按可视区域加载。
+- 行内容、正则配置、阅读偏好和 renderer 版本进入渲染缓存 key；变更只重新计算受影响楼层。不得在滚动或输入时反复解析整段正文或读取整库。
+- 保持阅读锚点；新内容提示而非强制跳底，主动阅读历史时不打断滚动。
+
+## 6. 性能硬门
+
+[设计稿 §8](docs/app-design.md#8-性能设计与渲染内核性能是第一约束) 的设备 A/B 性能预算是发布条件。M0.5 的 Linux host 数据用于方法验证，不能代替 Android 真机。M1/M2 提前落码不改变门禁；下一轮优先偿还性能及端到端欠账。
+
+- 2000 楼混合聊天：冷启动、缓存首屏、普通/快速滑动、超长正文、图片与编辑器输入分别测；对照同一 fixture/设备/构建模式，至少记录 p50/p95/p99、慢帧比例、PSS、缓存命中、下载量、DB 读写量和电量。
+- 参考设计中 A 档首屏 ≤200ms、B 档 ≤500ms；A/B 常驻 PSS ≤220/300MB；arm64 split ≤25MB。目标与实测分开记录，不虚报帧率或模拟真机数据。
+- JSON 解码、正则/投影/解析、内容 hash 和大批量序列化移出 UI isolate；SQLite 后台处理、按需分页，主线程同步 I/O 为 0。评估预解析显示文档及轻量渲染组件后，再用真机数据决定是否需要更换 UI 技术。
+- 任何涉及渲染、DB、网络、状态重建的变更，记录可重复测试、原始结果与前后对比至 `docs/performance/`。不得通过丢失文字、屏蔽功能、降低数据一致性来换取表面性能。
+
+## 7. 测试与验收
+
+### 7.1 与 CI 一致的基础命令
+
+从仓库根目录开始，每个 package 独立执行；Windows 用 PowerShell 对应的目录切换，Linux/macOS 使用以下相同工具命令。
+
+```bash
+cd packages/st_protocol
+dart pub get
+dart test
+cd ../st_client
+dart pub get
+dart test
+cd ../st_render_assets
+dart pub get
+cd ../../app
+flutter pub get
+flutter analyze
+flutter test
+cd ..
+dart format --output=none --set-exit-if-changed packages app/lib app/test
+```
+
+Android 包测试：`cd app && flutter build apk --debug`；发行包体积使用 release split 构建，正式发行还需真实发布签名。工具链无法执行时记录阻塞，不跳过 CI 格式、分析或测试步骤。
+
+### 7.2 行为回归与发布矩阵
+
+| 范围 | 必验 |
+| :--- | :--- |
+| 协议 | 跨语言 digest/floorRef 金样、版本门、错误码、完整任务状态和兼容路径 |
+| 任务 | 发出后超时、回执丢失、重复点击、进程杀死、epoch 重置、同聊天迟到图、电脑主动更新、切聊天 |
+| 隐私 | 同一服务器切换 A/B 账号、未授权缓存不可读、注销/离线、安全存储失败、导出与诊断 |
+| 读写 | 楼层增删导致下标移动、swipe 不一致、同名聊天、旧快照迟到、缓存迁移/回滚 |
+| UI | Android 真机与模拟器；深浅色、320/390dp、放大字体、长聊天、图片、草稿和错误反馈 |
+| 生命周期 | 后台、锁屏、网络切换、前台服务/通知权限、离页、进程终止后恢复，不能重复执行 |
+| 性能 | 设备 A/B profile/release 真实数据；缓存首屏、滑动、内存、耗电、安装包 |
+
+证据分级：L0 源码审查，L1 单元/金样与合成 fixture，L2 mock HTTP/Widget/集成入口，L3 隔离真实 SillyTavern+插件和目标设备。严格区分编译成功、测试通过、功能已经实现、实际端到端可用。主机测试不能代替 L3。修复必须能在旧代码复现、新代码通过；缺环境则标记未测。
+
+## 8. 版本、提交与发布
+
+- 本仓库当前以 main 为集成线。所有实际代码变更需独立可追溯 commit；推荐 Conventional Commits。文档-only 变更不提高应用版本。
+- 功能迭代与发布保持明确版本记录，发布构建时统一 `app/pubspec.yaml`、`app/lib/core/config.dart` 和平台 versionName/versionCode；避免不同设备构建号碰撞、降低版本号或将 debug 签名包当正式发行。
+- 先同步 README 用已实现/待验收/规划区分用户能力，再更新设计、测试证据及兼容声明。任何发布需要签名、SHA-256、真实目标设备验收、CI 通过、依赖许可和敏感信息检查。
+- 如开发机有 `~/.dsh/scripts/publish-leak-check.sh --strict` 可作为额外检查，但不是跨平台通用必备工具。正式发布应使用仓库可重现的检查流程；不存在不能视作已通过。未经维护者确认不得发布 Release 或自动改许可证。
+- 交付报告写清基点 SHA、交付 SHA、改动范围、测试环境/命令/通过失败跳过数量、未跑项、兼容和回滚、是否需升级电脑插件。
+
+## 9. 当前阶段与下一轮
+
+- M0/M1 基础已落码；M0.5 [性能记录](docs/performance/M0.5.md) 尚缺真机与正式渲染管线。
+- M2 [验收表](docs/performance/M2.md) 记录基线 100c591 的主机测试；真实酒馆、手机、后台省电和端到端验收未通过。之后新增部分 M3 导出分享能力，不代表整体阶段通过。
+- 优先完成 M2 安全和免刷新基础、M0.5 真机补验、M1 正文投影和图片管线；之后再推进 M3 其他功能、M4 st-host 和 M5 多平台发布。未经实测不承诺完成日期。
+- 每轮提交前核对当前 head、最新 Issue 和实际实现，更新相关验收记录。不要以本段的历史说明替代最新事实。

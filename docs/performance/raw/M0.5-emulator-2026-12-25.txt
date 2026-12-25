@@ -1,0 +1,41 @@
+# M0.5 Android 模拟器补测（非真机）
+date: 2026-12-25 (Etc/GMT-8)
+base_commit: 8881a28565291902384d7be1d9e00efe338b7f40
+host: Windows 10.0.26100 x86_64; Flutter 3.50.4 / Dart 3.14.4; JDK 17.0.20.1
+emulator: Pixel9_API36 (x86_64, API 36, 1080x2424 420dpi, RAM 2560MB, WHPX, software OpenGL/SwiftShader)
+build: flutter build apk --debug; flutter build apk --release --split-per-abi
+note: login screen only; no real SillyTavern/plugin L3, no 2000-floor fixture, not reference device A/B
+
+## release split APK sizes (bytes)
+app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk 27091048
+app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk 28445420
+app/build/app/outputs/flutter-apk/app-x86_64-release.apk 29860668
+gate: arm64 split <=25MiB -> MISS (28,445,420 bytes = 27.13 MiB)
+
+## debug APK install + cold launch (1080x2424, font_scale=1.0)
+debug_apk_bytes: 185947123
+debug_cold_launch_ms: 5750 (am start -W, TotalTime; one sample)
+debug_idle_pss_kb: 398477 (dumpsys meminfo TOTAL PSS, after ~3s)
+
+## 320dp + 200% font screenshot check (emulator wm size 840x2424, font_scale 2.0)
+debug_cold_launch_ms: 3001 (am start -W; one sample)
+logcat FATAL EXCEPTION / RenderFlex overflowed: 0 matches
+visual: login form visible, fields ellipsized, no overflow stripe; screenshot inspected manually
+
+## release x86_64 APK cold launch (3 runs)
+run1: LaunchState: COLD
+ TotalTime: 1148
+ 
+run2: LaunchState: COLD
+ TotalTime: 1073
+ 
+run3: LaunchState: COLD
+ TotalTime: 1119
+ 
+
+## installed release package
+    versionCode=4012 minSdk=26 targetSdk=35
+    versionName=1.9.0
+display: Physical size: 1080x2424
+  font_scale=1.0
+release_idle_pss_kb: 100107

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/filters.dart';
-import '../../core/format.dart';
+import '../../core/avatar.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 
@@ -89,7 +89,10 @@ class _CharactersPageState extends ConsumerState<CharactersPage> {
                           ? c.tags.join(' · ')
                           : (c.creator.isNotEmpty ? 'by ${c.creator}' : '');
                       return ListTile(
-                        leading: CircleAvatar(child: Text(firstChar(c.name))),
+                        leading: CharacterAvatar(
+                          avatar: c.avatar,
+                          name: c.name,
+                        ),
                         title: Text(
                           c.name,
                           maxLines: 1,

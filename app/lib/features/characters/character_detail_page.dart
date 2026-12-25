@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
+import '../../core/avatar.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 
@@ -71,7 +72,10 @@ class CharacterDetailPage extends ConsumerWidget {
                 if (sorted.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
-                    child: EmptyHint('这个角色还没有聊天记录', icon: Icons.chat_bubble_outline),
+                    child: EmptyHint(
+                      '这个角色还没有聊天记录',
+                      icon: Icons.chat_bubble_outline,
+                    ),
                   )
                 else
                   for (final c in sorted)
@@ -121,20 +125,15 @@ class _CardHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                child: Text(
-                  firstChar(card.name),
-                  style: theme.textTheme.titleLarge,
-                ),
-              ),
+              CharacterAvatar(avatar: card.avatar, name: card.name, radius: 24),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(card.name, style: theme.textTheme.titleLarge),
-                    if (card.creator.isNotEmpty || card.characterVersion.isNotEmpty)
+                    if (card.creator.isNotEmpty ||
+                        card.characterVersion.isNotEmpty)
                       Text(
                         [
                           if (card.creator.isNotEmpty) 'by ${card.creator}',
@@ -153,9 +152,7 @@ class _CardHeader extends StatelessWidget {
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [
-                for (final t in card.tags) Chip(label: Text(t)),
-              ],
+              children: [for (final t in card.tags) Chip(label: Text(t))],
             ),
           ],
           if (card.description.trim().isNotEmpty) ...[

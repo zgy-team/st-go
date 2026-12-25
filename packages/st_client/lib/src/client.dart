@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:st_protocol/st_protocol.dart';
@@ -151,7 +152,11 @@ class SillyTavernClient {
     final text = response.data ?? '';
     final token = _jsonField(text, 'token');
     if (token is! String || token.isEmpty) {
-      throw const StException(StChannel.protocol, 'BAD_RESPONSE', detail: 'csrf');
+      throw const StException(
+        StChannel.protocol,
+        'BAD_RESPONSE',
+        detail: 'csrf',
+      );
     }
     _csrf = token;
     return token;
@@ -260,7 +265,10 @@ class SillyTavernClient {
 
   Future<void> logout() async {
     await _send(
-      () => _dio.post<String>('/api/users/logout', data: const <String, Object?>{}),
+      () => _dio.post<String>(
+        '/api/users/logout',
+        data: const <String, Object?>{},
+      ),
     );
     clearSession();
   }
@@ -275,12 +283,45 @@ class SillyTavernClient {
     );
     final decoded = _tryDecode(text);
     if (decoded is! List) {
-      throw const StException(StChannel.protocol, 'BAD_RESPONSE', detail: 'characters');
+      throw const StException(
+        StChannel.protocol,
+        'BAD_RESPONSE',
+        detail: 'characters',
+      );
     }
     return [
       for (final item in decoded)
         if (item is Map) CharacterCard.fromJson(item.cast<String, Object?>()),
     ];
+  }
+
+  /// 头像/背景缩略图（GET /thumbnail，同源 baseUrl + 登录 cookie）。
+  ///
+  /// [file] 只接受不带路径分隔符的纯文件名；找不到（404）或登录被挡（3xx）
+  /// 返回 null，界面退回首字占位。网络/超时仍抛 [StException]。
+  Future<Uint8List?> thumbnail({
+    required String file,
+    String type = 'avatar',
+  }) async {
+    if (type != 'avatar' && type != 'bg' && type != 'persona') return null;
+    if (file.isEmpty || file.contains('/') || file.contains('\\')) return null;
+    final Response<List<int>> response;
+    try {
+      response = await _dio.get<List<int>>(
+        '/thumbnail',
+        queryParameters: {'type': type, 'file': file},
+        options: Options(
+          responseType: ResponseType.bytes,
+          followRedirects: false,
+        ),
+      );
+    } on DioException catch (e) {
+      throw _mapDio(e);
+    }
+    final status = response.statusCode ?? 0;
+    final bytes = response.data;
+    if (status != 200 || bytes == null || bytes.isEmpty) return null;
+    return Uint8List.fromList(bytes);
   }
 
   Future<List<ChatSummary>> characterChats(String avatar) async {
@@ -297,7 +338,11 @@ class SillyTavernClient {
       return const [];
     }
     if (decoded is! List) {
-      throw const StException(StChannel.protocol, 'BAD_RESPONSE', detail: 'chats');
+      throw const StException(
+        StChannel.protocol,
+        'BAD_RESPONSE',
+        detail: 'chats',
+      );
     }
     return [
       for (final item in decoded)
@@ -411,7 +456,11 @@ class SillyTavernClient {
       }
     }
     if (status == 401) {
-      throw StException(StChannel.protocol, 'LOGIN_REQUIRED', statusCode: status);
+      throw StException(
+        StChannel.protocol,
+        'LOGIN_REQUIRED',
+        statusCode: status,
+      );
     }
     if (status == 429) {
       throw StException(StChannel.protocol, 'RATE_LIMITED', statusCode: status);
@@ -439,10 +488,18 @@ class SillyTavernClient {
     if (status == 200 || status == 204) return text;
     if (login) {
       if (status == 401 || status == 403) {
-        throw StException(StChannel.protocol, 'INVALID_CREDENTIALS', statusCode: status);
+        throw StException(
+          StChannel.protocol,
+          'INVALID_CREDENTIALS',
+          statusCode: status,
+        );
       }
       if (status == 429) {
-        throw StException(StChannel.protocol, 'RATE_LIMITED', statusCode: status);
+        throw StException(
+          StChannel.protocol,
+          'RATE_LIMITED',
+          statusCode: status,
+        );
       }
     }
     throw StException(

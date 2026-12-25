@@ -564,6 +564,15 @@ class AppDb {
       fetchedAt: rows.first['fetched_at']! as int,
     );
   }
+
+  /// 删除一个键值缓存；用于清除「角色级覆盖」这类需要回落到默认值的偏好。
+  Future<void> deleteKv(String key, {String account = ''}) async {
+    await _db.delete(
+      'kv',
+      where: 'key = ? AND account = ?',
+      whereArgs: [key, account],
+    );
+  }
 }
 
 /// 本地库计数（诊断用）。

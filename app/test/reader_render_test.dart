@@ -16,7 +16,7 @@ import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 class _RenderFakeClient extends SillyTavernClient {
-  _RenderFakeClient() : super(baseUrl: 'https://st.test');
+  _RenderFakeClient({super.baseUrl = 'https://st.test'});
 
   List<ChatMessage> messages = const [];
   Map<String, Object?> settings = const {};
@@ -85,6 +85,9 @@ Future<Widget> _scope({
   required SyncCoordinator coordinator,
   ReaderCacheBudget? budget,
   Key? key,
+  String avatar = 'alice.png',
+  String baseUrl = 'https://st.test',
+  String handle = 'alice',
 }) async {
   return ProviderScope(
     key: key,
@@ -95,14 +98,14 @@ Future<Widget> _scope({
       if (budget != null) readerCacheBudgetProvider.overrideWithValue(budget),
       initialSessionProvider.overrideWithValue(
         StoredSession(
-          baseUrl: 'https://st.test',
-          handle: 'alice',
-          client: {'baseUrl': 'https://st.test'},
+          baseUrl: baseUrl,
+          handle: handle,
+          client: {'baseUrl': baseUrl},
         ),
       ),
     ],
-    child: const MaterialApp(
-      home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+    child: MaterialApp(
+      home: ReaderPage(avatar: avatar, chat: 'chat1'),
     ),
   );
 }
@@ -214,7 +217,7 @@ void main() {
     }
   });
 
-  testWidgets('正文标签可按账号保存并立即重渲染缓存', (tester) async {
+  testWidgets('正文标签可按角色保存并立即重渲染缓存', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -268,9 +271,20 @@ void main() {
       expect(find.textContaining('默认正文'), findsNothing);
 
       await tester.runAsync(() async {
-        final saved = await db.loadKv('setting|reader_tags', account: 'alice');
+        final saved = await db.loadKv(
+          readerCharacterTagsKvKey('https://st.test', 'alice.png'),
+          account: 'alice',
+        );
         expect(saved?.value, ['main']);
-        final other = await db.loadKv('setting|reader_tags', account: 'bob');
+        final global = await db.loadKv(
+          readerTagsKvKey('https://st.test'),
+          account: 'alice',
+        );
+        expect(global, isNull);
+        final other = await db.loadKv(
+          readerCharacterTagsKvKey('https://st.test', 'alice.png'),
+          account: 'bob',
+        );
         expect(other, isNull);
       });
 
@@ -295,6 +309,232 @@ void main() {
         reason: '重开后读回标签偏好',
       );
       expect(find.textContaining('默认正文'), findsNothing);
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-char-tags-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      // 旧版不带服务器身份的键不能自动归属给新作用域。
+      await db.saveKv('setting|reader_tags', ['main'], account: 'alice');
+    });
+    final client = _RenderFakeClient()
+      ..messages = [
+        _msg(
+          0,
+          false,
+          '<content>默认正文</content><main>主标签正文</main><alt>备选正文</alt>',
+        ),
+      ];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    Future<void> openReader({
+      required _RenderFakeClient useClient,
+      required StRepository useRepo,
+      required SyncCoordinator useCoordinator,
+      String avatar = 'alice.png',
+      String baseUrl = 'https://st.test',
+      String handle = 'alice',
+      String expected = '默认正文',
+    }) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pumpWidget(
+        await _scope(
+          key: UniqueKey(),
+          client: useClient,
+          repo: useRepo,
+          db: db,
+          coordinator: useCoordinator,
+          avatar: avatar,
+          baseUrl: baseUrl,
+          handle: handle,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining(expected, findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '等待 $avatar 显示 $expected',
+      );
+    }
+
+    try {
+      await openReader(
+        useClient: client,
+        useRepo: repo,
+        useCoordinator: coordinator,
+      );
+      // 旧键仍在但被忽略，不能把未知服务器的 main 当成当前偏好。
+      expect(find.textContaining('主标签正文'), findsNothing);
+      expect(find.textContaining('备选正文'), findsNothing);
+
+      // 1) 当前角色保存独立覆盖 main。
+      await tester.tap(find.byTooltip('正文标签'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'main');
+      await tester.tap(find.widgetWithText(FilledButton, '应用'));
+      await tester.pumpAndSettle();
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('主标签正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '角色覆盖 main 生效',
+      );
+      expect(find.textContaining('默认正文'), findsNothing);
+
+      // 2) 同服务器同账号的另一个角色沿用全局默认，不继承 alice 的覆盖。
+      await openReader(
+        useClient: client,
+        useRepo: repo,
+        useCoordinator: coordinator,
+        avatar: 'bob.png',
+      );
+      expect(find.textContaining('主标签正文'), findsNothing);
+
+      // 3) 在 bob 页面把全局默认改为 alt，bob 立即跟随。
+      await tester.tap(find.byTooltip('正文标签'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('全局默认'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'alt');
+      await tester.tap(find.widgetWithText(FilledButton, '应用'));
+      await tester.pumpAndSettle();
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('备选正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '全局默认 alt 生效',
+      );
+      expect(find.textContaining('默认正文'), findsNothing);
+
+      await tester.runAsync(() async {
+        final global = await db.loadKv(
+          readerTagsKvKey('https://st.test'),
+          account: 'alice',
+        );
+        expect(global?.value, ['alt']);
+        final bobOverride = await db.loadKv(
+          readerCharacterTagsKvKey('https://st.test', 'bob.png'),
+          account: 'alice',
+        );
+        expect(bobOverride, isNull);
+        final otherAccount = await db.loadKv(
+          readerTagsKvKey('https://st.test'),
+          account: 'bob',
+        );
+        expect(otherAccount, isNull);
+        final legacy = await db.loadKv('setting|reader_tags', account: 'alice');
+        expect(legacy?.value, ['main'], reason: '旧键保留但不参与读取');
+      });
+
+      // 4) 回到 alice：角色覆盖 main 仍然压过新的全局 alt。
+      await openReader(
+        useClient: client,
+        useRepo: repo,
+        useCoordinator: coordinator,
+        expected: '主标签正文',
+      );
+      expect(find.textContaining('备选正文'), findsNothing);
+
+      // 5) 清除 alice 的角色覆盖，立刻回落到全局 alt，并删除覆盖行。
+      await tester.tap(find.byTooltip('正文标签'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, '恢复默认'));
+      await tester.pumpAndSettle();
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('备选正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '清除覆盖后回落全局 alt',
+      );
+      expect(find.textContaining('主标签正文'), findsNothing);
+      await tester.runAsync(() async {
+        final cleared = await db.loadKv(
+          readerCharacterTagsKvKey('https://st.test', 'alice.png'),
+          account: 'alice',
+        );
+        expect(cleared, isNull);
+      });
+
+      // 6) 同账号名换到另一台服务器，不能读到 st.test 的全局 alt。
+      final otherClient = _RenderFakeClient(baseUrl: 'https://other.test')
+        ..messages = client.messages;
+      final otherRepo = StRepository(
+        client: otherClient,
+        db: db,
+        account: 'alice',
+      );
+      final otherCoordinator = SyncCoordinator(
+        repo: otherRepo,
+        idleInterval: const Duration(milliseconds: 25),
+        backgroundInterval: const Duration(milliseconds: 20),
+        queuePollInterval: const Duration(milliseconds: 15),
+        repliedPollInterval: const Duration(milliseconds: 15),
+      );
+      try {
+        await openReader(
+          useClient: otherClient,
+          useRepo: otherRepo,
+          useCoordinator: otherCoordinator,
+          baseUrl: 'https://other.test',
+        );
+        expect(find.textContaining('备选正文'), findsNothing);
+        expect(find.textContaining('主标签正文'), findsNothing);
+      } finally {
+        otherCoordinator.dispose();
+        otherClient.close();
+      }
+
+      // 7) 同一服务器、同角色名但另一账号，不能读到 alice 的全局 alt。
+      final bobRepo = StRepository(client: client, db: db, account: 'bob');
+      final bobCoordinator = SyncCoordinator(
+        repo: bobRepo,
+        idleInterval: const Duration(milliseconds: 25),
+        backgroundInterval: const Duration(milliseconds: 20),
+        queuePollInterval: const Duration(milliseconds: 15),
+        repliedPollInterval: const Duration(milliseconds: 15),
+      );
+      try {
+        await openReader(
+          useClient: client,
+          useRepo: bobRepo,
+          useCoordinator: bobCoordinator,
+          avatar: 'alice.png',
+          handle: 'bob',
+        );
+        expect(find.textContaining('备选正文'), findsNothing);
+        expect(find.textContaining('主标签正文'), findsNothing);
+      } finally {
+        bobCoordinator.dispose();
+      }
     } finally {
       coordinator.dispose();
       await db.close();

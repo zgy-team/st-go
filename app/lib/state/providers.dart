@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:st_client/st_client.dart';
@@ -301,10 +303,20 @@ final readerStyleProvider = NotifierProvider<ReaderStyleNotifier, ReaderStyle>(
   ReaderStyleNotifier.new,
 );
 
+/// 全局正文标签偏好的本地键：包含规范化服务器地址与账号列，避免同一账号名
+/// 在两个服务器之间共用偏好。v4 之前不带服务器身份的旧键不自动认领。
+String readerTagsKvKey(String baseUrl) =>
+    'setting|reader_tags|${jsonEncode([baseUrl])}';
+
+/// 角色级正文标签覆盖的本地键：服务器 + 账号列 + 角色（avatar）隔离。
+String readerCharacterTagsKvKey(String baseUrl, String avatar) =>
+    'setting|reader_character_tags|${jsonEncode([baseUrl, avatar])}';
+
 /// 正文标签偏好：按服务器 + 已认证账号隔离；改变只影响派生显示缓存。
 class ReaderTagsNotifier extends Notifier<List<String>> {
   String? _scope;
   String? _account;
+  String? _baseUrl;
 
   @override
   List<String> build() {
@@ -312,6 +324,7 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
     final scope = _readerScope(session);
     _scope = scope;
     _account = scope == null ? null : session.handle;
+    _baseUrl = scope == null ? null : session.baseUrl;
     if (scope != null) {
       Future.microtask(() => _load(scope));
     }
@@ -322,13 +335,14 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
   Future<void> _load(String scope) async {
     if (_scope != scope) return;
     final account = _account;
-    if (account == null) return;
+    final baseUrl = _baseUrl;
+    if (account == null || baseUrl == null) return;
     Object? value;
     try {
       value =
           (await ref
                   .read(appDbProvider)
-                  .loadKv('setting|reader_tags', account: account))
+                  .loadKv(readerTagsKvKey(baseUrl), account: account))
               ?.value;
     } on Object {
       return;
@@ -358,16 +372,112 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
 
   Future<void> _save() async {
     final account = _account;
-    if (_scope == null || account == null) return;
+    final baseUrl = _baseUrl;
+    if (_scope == null || account == null || baseUrl == null) return;
     await ref
         .read(appDbProvider)
-        .saveKv('setting|reader_tags', state, account: account);
+        .saveKv(readerTagsKvKey(baseUrl), state, account: account);
   }
 }
 
 final readerTagsProvider = NotifierProvider<ReaderTagsNotifier, List<String>>(
   ReaderTagsNotifier.new,
 );
+
+/// 角色级正文标签覆盖：`null` 表示未覆盖，沿用 [readerTagsProvider] 的全局值。
+///
+/// 键同时绑定规范化服务器、账号列与角色 avatar；切换角色/账号不会串用，
+/// 清除覆盖只删除当前角色的行并立刻回落到全局默认。
+class ReaderCharacterTagsNotifier extends Notifier<List<String>?> {
+  ReaderCharacterTagsNotifier(this.avatar);
+
+  final String avatar;
+  String? _scope;
+  String? _account;
+  String? _baseUrl;
+  int _revision = 0;
+
+  @override
+  List<String>? build() {
+    final session = ref.watch(sessionProvider);
+    final scope = _readerScope(session);
+    _scope = scope;
+    _account = scope == null ? null : session.handle;
+    _baseUrl = scope == null ? null : session.baseUrl;
+    if (scope != null) {
+      Future.microtask(() => _load(scope));
+    }
+    return null;
+  }
+
+  Future<void> _load(String scope) async {
+    if (_scope != scope) return;
+    final account = _account;
+    final baseUrl = _baseUrl;
+    if (account == null || baseUrl == null) return;
+    final revision = _revision;
+    Object? value;
+    try {
+      value =
+          (await ref
+                  .read(appDbProvider)
+                  .loadKv(
+                    readerCharacterTagsKvKey(baseUrl, avatar),
+                    account: account,
+                  ))
+              ?.value;
+    } on Object {
+      return;
+    }
+    if (_scope != scope || revision != _revision) return;
+    if (value is List) {
+      final parsed = parseReaderTags(value.whereType<String>().join(','));
+      if (parsed != null && parsed.isNotEmpty) {
+        state = List<String>.unmodifiable(parsed);
+      }
+    }
+  }
+
+  /// 返回 false 表示输入非法（不改变当前生效标签）。
+  Future<bool> setTags(String raw) async {
+    final parsed = parseReaderTags(raw);
+    if (parsed == null || parsed.isEmpty) return false;
+    _revision++;
+    state = List<String>.unmodifiable(parsed);
+    await _save();
+    return true;
+  }
+
+  /// 清除当前角色的覆盖，回落到全局默认标签。
+  Future<void> clear() async {
+    _revision++;
+    state = null;
+    final account = _account;
+    final baseUrl = _baseUrl;
+    if (_scope == null || account == null || baseUrl == null) return;
+    await ref
+        .read(appDbProvider)
+        .deleteKv(readerCharacterTagsKvKey(baseUrl, avatar), account: account);
+  }
+
+  Future<void> _save() async {
+    final account = _account;
+    final baseUrl = _baseUrl;
+    if (_scope == null || account == null || baseUrl == null) return;
+    await ref
+        .read(appDbProvider)
+        .saveKv(
+          readerCharacterTagsKvKey(baseUrl, avatar),
+          state,
+          account: account,
+        );
+  }
+}
+
+final readerCharacterTagsProvider =
+    NotifierProvider.family<ReaderCharacterTagsNotifier, List<String>?, String>(
+      ReaderCharacterTagsNotifier.new,
+    );
 
 /// 当前账号的聊天配图缓存：作用域与仓库/同步协调器一致（服务器 + 账号）。
 ///

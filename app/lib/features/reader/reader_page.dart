@@ -209,7 +209,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     if (msgs == null || msgs.isEmpty) return;
     final positions = _itemPositions.itemPositions.value;
     if (positions.isEmpty) return;
-    final tags = ref.read(readerTagsProvider);
+    final tags = _effectiveTags();
     final keep = <String>{};
     for (final p in positions) {
       // 当前窗口及前后各两楼预取；其余从内存缓存剔除，滚动回来再按需计算。
@@ -229,65 +229,44 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   /// 供回归测试确认设备档位预算已作用于渲染窗口。
   int get debugRenderCacheCapacity => _renderCache.capacity;
 
-  Future<void> _openReaderTagEditor(List<String> current) async {
-    var draft = current.join(', ');
-    String? error;
-    final raw = await showDialog<String>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: const Text('正文标签'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('只显示这些标签里的正文，用逗号分隔，例如 content, main。'),
-              const SizedBox(height: 12),
-              TextFormField(
-                initialValue: draft,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: '标签名',
-                  hintText: 'content',
-                  errorText: error,
-                ),
-                onChanged: (v) => draft = v,
-                onFieldSubmitted: (_) {
-                  if (parseReaderTags(draft) == null) {
-                    setLocal(() => error = '标签无效或为空，不能包含脚本/思考标签。');
-                  } else {
-                    Navigator.of(context).pop(draft);
-                  }
-                },
-              ),
-            ],
+  /// 当前生效的正文标签：角色级覆盖优先，否则使用账号级全局默认。
+  List<String> _effectiveTags() {
+    final override = ref.read(readerCharacterTagsProvider(widget.avatar));
+    return override ?? ref.read(readerTagsProvider);
+  }
+
+  Future<void> _openReaderTagEditor() async {
+    final avatar = widget.avatar;
+    final override = ref.read(readerCharacterTagsProvider(avatar));
+    final global = ref.read(readerTagsProvider);
+    final result =
+        await showDialog<({String? raw, bool forCharacter, bool reset})>(
+          context: context,
+          builder: (context) => _ReaderTagsDialog(
+            current: override ?? global,
+            global: global,
+            hasOverride: override != null,
           ),
-          actions: [
-            TextButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(defaultReaderTags.join(', ')),
-              child: const Text('恢复默认'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (parseReaderTags(draft) == null) {
-                  setLocal(() => error = '标签无效或为空，不能包含脚本/思考标签。');
-                  return;
-                }
-                Navigator.of(context).pop(draft);
-              },
-              child: const Text('应用'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (raw == null || !mounted) return;
-    final ok = await ref.read(readerTagsProvider.notifier).setTags(raw);
+        );
+    if (result == null || !mounted) return;
+    if (result.reset) {
+      if (result.forCharacter) {
+        await ref.read(readerCharacterTagsProvider(avatar).notifier).clear();
+        if (!mounted) return;
+        _showSnack('已恢复为全局默认标签');
+      } else {
+        await ref.read(readerTagsProvider.notifier).reset();
+        if (!mounted) return;
+        _showSnack('已恢复默认正文标签');
+      }
+      return;
+    }
+    final raw = result.raw ?? '';
+    final ok = result.forCharacter
+        ? await ref
+              .read(readerCharacterTagsProvider(avatar).notifier)
+              .setTags(raw)
+        : await ref.read(readerTagsProvider.notifier).setTags(raw);
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context)
@@ -1006,7 +985,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _bindCoordinator(coordinator);
     final messages = _messages;
     final style = ref.watch(readerStyleProvider);
-    final tags = ref.watch(readerTagsProvider);
+    final globalTags = ref.watch(readerTagsProvider);
+    final characterTags = ref.watch(readerCharacterTagsProvider(widget.avatar));
+    final tags = characterTags ?? globalTags;
     final regexAsync = ref.watch(displayRegexProvider);
     final session = ref.watch(sessionProvider);
     final imageCache = ref.watch(chatImageCacheProvider);
@@ -1028,7 +1009,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           IconButton(
             tooltip: '正文标签',
             icon: const Icon(Icons.sell_outlined),
-            onPressed: () => _openReaderTagEditor(tags),
+            onPressed: _openReaderTagEditor,
           ),
           IconButton(
             tooltip: '搜索消息',
@@ -1440,6 +1421,127 @@ class _MessageTileState extends State<_MessageTile> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 正文标签弹窗。由 State 持有输入控制器，确保退场动画结束后再释放。
+class _ReaderTagsDialog extends StatefulWidget {
+  const _ReaderTagsDialog({
+    required this.current,
+    required this.global,
+    required this.hasOverride,
+  });
+
+  final List<String> current;
+  final List<String> global;
+  final bool hasOverride;
+
+  @override
+  State<_ReaderTagsDialog> createState() => _ReaderTagsDialogState();
+}
+
+class _ReaderTagsDialogState extends State<_ReaderTagsDialog> {
+  late final TextEditingController _draft;
+  bool _forCharacter = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = TextEditingController(text: widget.current.join(', '));
+  }
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
+  void _switchScope(bool character) {
+    if (_forCharacter == character) return;
+    setState(() {
+      _forCharacter = character;
+      _draft.text = (character ? widget.current : widget.global).join(', ');
+      _draft.selection = TextSelection.collapsed(offset: _draft.text.length);
+      _error = null;
+    });
+  }
+
+  void _submit() {
+    if (parseReaderTags(_draft.text) == null) {
+      setState(() => _error = '标签无效或为空，不能包含脚本/思考标签。');
+      return;
+    }
+    Navigator.of(context)
+        .pop((raw: _draft.text, forCharacter: _forCharacter, reset: false));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('正文标签'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('只显示这些标签里的正文，用逗号分隔，例如 content, main。'),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                ChoiceChip(
+                  label: const Text('仅本角色'),
+                  selected: _forCharacter,
+                  onSelected: (_) => _switchScope(true),
+                ),
+                ChoiceChip(
+                  label: const Text('全局默认'),
+                  selected: !_forCharacter,
+                  onSelected: (_) => _switchScope(false),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _forCharacter
+                  ? (widget.hasOverride
+                        ? '本角色已有独立设置；恢复默认会回落到全局：${widget.global.join(', ')}'
+                        : '仅影响当前角色；未设置时沿用全局默认：${widget.global.join(', ')}')
+                  : '影响所有未单独设置的角色',
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _draft,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: '标签名',
+                hintText: 'content',
+                errorText: _error,
+              ),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              onFieldSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop((raw: null, forCharacter: _forCharacter, reset: true)),
+          child: const Text('恢复默认'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('应用')),
+      ],
     );
   }
 }

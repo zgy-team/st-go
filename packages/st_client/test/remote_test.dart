@@ -106,7 +106,12 @@ void main() {
         await respond(req.response, {'error': 'UNSUPPORTED_CHAT'}, status: 400);
         return;
       }
-      await respond(req.response, 'not found', status: 404, type: ContentType.text);
+      await respond(
+        req.response,
+        'not found',
+        status: 404,
+        type: ContentType.text,
+      );
     });
   });
 
@@ -128,7 +133,10 @@ void main() {
     expect(pluginCalls, hasLength(1));
     expect(pluginCalls.single['path'], '/api/plugins/st-remote-poc/observe');
     expect(pluginCalls.single['csrf'], 'tok-1');
-    expect((pluginCalls.single['cookie'] as String).contains('session=s1'), isTrue);
+    expect(
+      (pluginCalls.single['cookie'] as String).contains('session=s1'),
+      isTrue,
+    );
     expect(pluginCalls.single['body'], {
       'target': {'avatar': 'Alice.png', 'chat': 'Alice - 2026'},
     });
@@ -224,7 +232,10 @@ void main() {
       requestId: 'e' * 32,
     );
     expect(none, isNull);
-    expect(pluginCalls.last['path'], '/api/plugins/st-remote-poc/recovery-status');
+    expect(
+      pluginCalls.last['path'],
+      '/api/plugins/st-remote-poc/recovery-status',
+    );
     expect(pluginCalls.last['body'], {
       'target': {'avatar': 'Alice.png', 'chat': 'c'},
       'epoch': 'e-1',
@@ -268,7 +279,12 @@ void main() {
         await respond(req.response, {'token': 't'});
         return;
       }
-      await respond(req.response, 'login required', status: 401, type: ContentType.text);
+      await respond(
+        req.response,
+        'login required',
+        status: 401,
+        type: ContentType.text,
+      );
     });
     final c2 = SillyTavernClient(baseUrl: 'http://127.0.0.1:${server2.port}');
     await expectLater(

@@ -94,7 +94,8 @@ class StException implements Exception {
   }
 
   @override
-  String toString() => 'StException(${channel.name}, $code'
+  String toString() =>
+      'StException(${channel.name}, $code'
       '${statusCode == null ? '' : ', HTTP $statusCode'}'
       '${detail == null ? '' : ', $detail'})';
 }

@@ -95,7 +95,9 @@ class CookieStore {
         final exp = v['exp'];
         store._cookies['${e.key}'] = _Cookie(
           value,
-          exp is int ? DateTime.fromMillisecondsSinceEpoch(exp, isUtc: true) : null,
+          exp is int
+              ? DateTime.fromMillisecondsSinceEpoch(exp, isUtc: true)
+              : null,
         );
       } else if (v is String) {
         store._cookies['${e.key}'] = _Cookie(v, null);

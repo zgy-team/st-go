@@ -28,7 +28,11 @@ void main() {
       expect(
         () => parseSnapshot(bad),
         throwsA(
-          isA<StException>().having((e) => e.code, 'code', 'SNAPSHOT_UNAVAILABLE'),
+          isA<StException>().having(
+            (e) => e.code,
+            'code',
+            'SNAPSHOT_UNAVAILABLE',
+          ),
         ),
         reason: 'input=$bad',
       );
@@ -36,10 +40,7 @@ void main() {
   });
 
   test('parseSnapshotJson 非 JSON → SNAPSHOT_UNAVAILABLE', () {
-    expect(
-      () => parseSnapshotJson('<html>'),
-      throwsA(isA<StException>()),
-    );
+    expect(() => parseSnapshotJson('<html>'), throwsA(isA<StException>()));
   });
 
   test('CharacterCard 解析浅/深两种形状', () {
@@ -52,10 +53,7 @@ void main() {
       'data': {
         'name': 'A',
         'creator': 'me',
-        'extensions': {
-          'fav': true,
-          'world': 'w',
-        },
+        'extensions': {'fav': true, 'world': 'w'},
       },
     });
     expect(shallow.chat, 'c1');

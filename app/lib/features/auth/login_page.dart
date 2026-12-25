@@ -88,7 +88,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             e.code == 'GATEWAY_INVALID_CREDENTIALS' ||
             e.code == 'GATEWAY_FORBIDDEN') {
           _gatewayRequired = true;
-          if (_gatewayUser.text.isEmpty) _gatewayUser.text = _handle.text.trim();
+          if (_gatewayUser.text.isEmpty) {
+            _gatewayUser.text = _handle.text.trim();
+          }
         }
         if (e.code == 'GATEWAY_TOTP_REQUIRED') {
           _gatewayRequired = true;
@@ -170,13 +172,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         prefixIcon: Icon(Icons.lock_outline),
                         border: OutlineInputBorder(),
                       ),
-                      validator: (v) =>
-                          (v == null || v.isEmpty) ? '填密码' : null,
+                      validator: (v) => (v == null || v.isEmpty) ? '填密码' : null,
                       onFieldSubmitted: (_) => _busy ? null : _submit(),
                     ),
                     if (_gatewayRequired) ...[
                       const SizedBox(height: 20),
-                      Text('站点统一登录（home-auth）', style: theme.textTheme.titleSmall),
+                      Text(
+                        '站点统一登录（home-auth）',
+                        style: theme.textTheme.titleSmall,
+                      ),
                       const SizedBox(height: 6),
                       Text(
                         '这个地址前面还有一层站点登录，先填它的账号密码，再登 SillyTavern。',
@@ -235,7 +239,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : Text(_gatewayRequired ? '登录站点并继续' : '登录'),
                       ),

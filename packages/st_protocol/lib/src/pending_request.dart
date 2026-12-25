@@ -95,7 +95,9 @@ class PendingRequest {
     final job = json['job'];
     final target = json['target'];
     return PendingRequest(
-      requestId: json['requestId'] is String ? json['requestId']! as String : '',
+      requestId: json['requestId'] is String
+          ? json['requestId']! as String
+          : '',
       target: target is Map
           ? RemoteTarget.fromJson(target.cast<String, Object?>())
           : const RemoteTarget(avatar: '', chat: ''),
@@ -103,9 +105,7 @@ class PendingRequest {
       epoch: json['epoch'] is String ? json['epoch']! as String : '',
       state: json['state'] is String ? json['state']! as String : '',
       text: json['text'] is String ? json['text']! as String : '',
-      job: job is Map
-          ? RemoteJob.fromJson(job.cast<String, Object?>())
-          : null,
+      job: job is Map ? RemoteJob.fromJson(job.cast<String, Object?>()) : null,
       error: json['error'] is String ? json['error']! as String : '',
       createdAt: json['createdAt'] is int ? json['createdAt']! as int : 0,
       updatedAt: json['updatedAt'] is int ? json['updatedAt']! as int : 0,

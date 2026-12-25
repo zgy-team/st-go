@@ -85,9 +85,8 @@ class CharacterCard {
     'character_version': characterVersion,
   };
 
-  String get chatDirName => avatar.endsWith('.png')
-      ? avatar.substring(0, avatar.length - 4)
-      : avatar;
+  String get chatDirName =>
+      avatar.endsWith('.png') ? avatar.substring(0, avatar.length - 4) : avatar;
 }
 
 /// 聊天列表项（`POST /api/characters/chats` 数组元素）。
@@ -168,7 +167,10 @@ class ChatMessage {
   /// 原始行，供缓存与后续插件对齐。
   final Map<String, Object?> raw;
 
-  factory ChatMessage.fromJson(Map<String, Object?> json, {required int index}) {
+  factory ChatMessage.fromJson(
+    Map<String, Object?> json, {
+    required int index,
+  }) {
     final swipes = json['swipes'];
     final extra = json['extra'];
     return ChatMessage(
@@ -207,7 +209,9 @@ List<ChatMessage> parseSnapshot(Object? data) {
   for (var i = 1; i < data.length; i++) {
     final row = data[i];
     if (row is Map && row['mes'] is String) {
-      out.add(ChatMessage.fromJson(row.cast<String, Object?>(), index: out.length));
+      out.add(
+        ChatMessage.fromJson(row.cast<String, Object?>(), index: out.length),
+      );
     }
   }
   return out;

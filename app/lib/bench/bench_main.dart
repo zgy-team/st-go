@@ -19,8 +19,14 @@ import 'package:markdown/markdown.dart' show markdownToHtml;
 const _style = TextStyle(fontSize: 15, height: 1.4);
 
 class Floor {
-  Floor(this.name, this.isUser, this.mes, this.extraType, this.hasImage,
-      [this.html]);
+  Floor(
+    this.name,
+    this.isUser,
+    this.mes,
+    this.extraType,
+    this.hasImage, [
+    this.html,
+  ]);
   final String name;
   final bool isUser;
   final String mes;
@@ -31,7 +37,9 @@ class Floor {
 
 // html 路线：在 isolate 里把 markdown 转成 HTML（模拟 worker 的预处理）。
 Future<({List<Floor> floors, int convertUs})> _loadFixture(
-    String path, String route) {
+  String path,
+  String route,
+) {
   return Isolate.run(() {
     final raw = File(path).readAsStringSync();
     final doc = jsonDecode(raw) as Map<String, dynamic>;
@@ -41,14 +49,16 @@ Future<({List<Floor> floors, int convertUs})> _loadFixture(
     for (final m in list) {
       final extra = (m['extra'] as Map?)?.cast<String, dynamic>() ?? const {};
       final mes = (m['mes'] ?? '') as String;
-      floors.add(Floor(
-        (m['name'] ?? '') as String,
-        (m['is_user'] ?? false) as bool,
-        mes,
-        (extra['type'] ?? '') as String,
-        extra['bbiImage'] != null,
-        route == 'html' ? markdownToHtml(mes) : null,
-      ));
+      floors.add(
+        Floor(
+          (m['name'] ?? '') as String,
+          (m['is_user'] ?? false) as bool,
+          mes,
+          (extra['type'] ?? '') as String,
+          extra['bbiImage'] != null,
+          route == 'html' ? markdownToHtml(mes) : null,
+        ),
+      );
     }
     return (
       floors: floors,
@@ -60,8 +70,8 @@ Future<({List<Floor> floors, int convertUs})> _loadFixture(
 void main() {
   final env = Platform.environment;
   final route = env['STGO_BENCH_ROUTE'] ?? 'md';
-  final fixture = env['STGO_BENCH_FIXTURE'] ??
-      'tooling/bench/fixtures/chat_2000.json';
+  final fixture =
+      env['STGO_BENCH_FIXTURE'] ?? 'tooling/bench/fixtures/chat_2000.json';
   final out = env['STGO_BENCH_OUT'] ?? 'bench_$route.json';
   runApp(BenchApp(route: route, fixture: fixture, out: out));
 }
@@ -164,10 +174,18 @@ class _BenchPageState extends State<BenchPage> {
       'scroll_frames': scrollFrames.length,
       'scroll_steps': _stepTimesUs.length,
       'step_wall_us': _stepTimesUs,
-      'scroll_build_us': scrollFrames.map((f) => f.buildDuration.inMicroseconds).toList(),
-      'scroll_raster_us': scrollFrames.map((f) => f.rasterDuration.inMicroseconds).toList(),
-      'scroll_total_us': scrollFrames.map((f) => f.totalSpan.inMicroseconds).toList(),
-      'scroll_vsync_us': scrollFrames.map((f) => f.vsyncOverhead.inMicroseconds).toList(),
+      'scroll_build_us': scrollFrames
+          .map((f) => f.buildDuration.inMicroseconds)
+          .toList(),
+      'scroll_raster_us': scrollFrames
+          .map((f) => f.rasterDuration.inMicroseconds)
+          .toList(),
+      'scroll_total_us': scrollFrames
+          .map((f) => f.totalSpan.inMicroseconds)
+          .toList(),
+      'scroll_vsync_us': scrollFrames
+          .map((f) => f.vsyncOverhead.inMicroseconds)
+          .toList(),
       'rss_kb': _memKb('VmRSS'),
       'pss_kb': _pssKb(),
       'floors_with': {
@@ -175,7 +193,8 @@ class _BenchPageState extends State<BenchPage> {
         'code': _floors?.where((f) => f.mes.contains('```')).length ?? 0,
       },
     };
-    await File(widget.out).writeAsString(const JsonEncoder.withIndent('  ').convert(result));
+    await File(widget.out)
+        .writeAsString(const JsonEncoder.withIndent('  ').convert(result));
     stdout.writeln('wrote ${widget.out}');
     exit(0);
   }

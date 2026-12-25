@@ -163,13 +163,23 @@ void main() {
     }
 
     try {
-      await client.gatewayLogin(user: 'u', password: 'p', code: '000000', pending: pending);
+      await client.gatewayLogin(
+        user: 'u',
+        password: 'p',
+        code: '000000',
+        pending: pending,
+      );
       fail('should throw');
     } on StException catch (e) {
       expect(e.code, 'GATEWAY_INVALID_CREDENTIALS');
     }
 
-    await client.gatewayLogin(user: 'u', password: 'p', code: '123456', pending: pending);
+    await client.gatewayLogin(
+      user: 'u',
+      password: 'p',
+      code: '123456',
+      pending: pending,
+    );
     await client.login(handle: 'u', password: 'p');
     client.close();
   });

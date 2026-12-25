@@ -142,7 +142,7 @@ flowchart TD
 
 | 阶段 | 状态（2026-12-25） | 证据 |
 |---|---|---|
-| I0 | 待修 CI / 基线复验 | [CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
+| I0 | 已修复本机等价检查并三轮通过；待新提交 CI 复核 | [I0 基线报告](performance/I0-baseline.md)；[原 CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
 | M2.1 | 待复现、实现与复验 | R01–R03 源码审查，非实机结论 |
 | M2.2 | 待复现、实现与复验 | R04 源码审查；当前已有部分遥控路径 |
 | M1.5 | 待实现、验证原生渲染管线 | R05；[主机初测](performance/M0.5.md) |

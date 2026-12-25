@@ -67,7 +67,9 @@ void main() {
         );
       } else if (path == '/api/characters/all') {
         if (charactersStatus != 200) {
-          await respond(req.response, {'error': true}, status: charactersStatus);
+          await respond(req.response, {
+            'error': true,
+          }, status: charactersStatus);
           return;
         }
         await respond(req.response, [
@@ -144,7 +146,10 @@ void main() {
   });
 
   test('normalizeBaseUrl 去尾斜杠、补 https', () {
-    expect(SillyTavernClient.normalizeBaseUrl('st.example.com/'), 'https://st.example.com');
+    expect(
+      SillyTavernClient.normalizeBaseUrl('st.example.com/'),
+      'https://st.example.com',
+    );
     expect(SillyTavernClient.normalizeBaseUrl('http://a:1//'), 'http://a:1');
   });
 
@@ -165,7 +170,11 @@ void main() {
     expect(chars.first.creator, 'me');
 
     final charsReq = log.firstWhere((r) => r.path == '/api/characters/all');
-    expect(charsReq.cookie, contains('session=s2'), reason: '登录后的新 cookie 要自动带上');
+    expect(
+      charsReq.cookie,
+      contains('session=s2'),
+      reason: '登录后的新 cookie 要自动带上',
+    );
     expect(charsReq.csrf, 'tok-2', reason: '登录后重新取的 csrf');
 
     final chats = await client.characterChats('Alice.png');
@@ -177,7 +186,10 @@ void main() {
     final empty = await client.characterChats('Empty.png');
     expect(empty, isEmpty, reason: '{error:true} 视为空列表');
 
-    final msgs = await client.chatGet(avatar: 'Alice.png', chat: 'Alice - 2026-12-24.jsonl');
+    final msgs = await client.chatGet(
+      avatar: 'Alice.png',
+      chat: 'Alice - 2026-12-24.jsonl',
+    );
     expect(msgs, hasLength(3), reason: '系统楼 mes 是字符串，与插件同语义保留');
     expect(msgs[2].isSystem, isTrue);
     expect(msgs[2].mes, isEmpty);

@@ -37,6 +37,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _sending = false;
   Timer? _pollTimer;
   bool _polling = false;
+  int _pollGeneration = 0;
   String? _baselineChatVersion;
 
   Timer? _draftTimer;
@@ -184,6 +185,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   // ---- 发送与待定请求（设计稿 §6.2） ----
 
   void _stopPolling() {
+    _pollGeneration++;
     _pollTimer?.cancel();
     _pollTimer = null;
   }
@@ -191,26 +193,47 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _startPolling(PendingRequest pending, {RemoteObserve? initial}) {
     _stopPolling();
     if (initial != null) _baselineChatVersion = initial.chatVersion;
-    _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      _pollOnce(pending);
+    // 第一拍先快问：刚入队的任务不一定已经出现在上一份 observe 里。
+    _schedulePoll(pending, const Duration(seconds: 1));
+  }
+
+  /// 链式定时器：每拍结束按最新 observe 的 remotePollInterval 排下一拍。
+  void _schedulePoll(PendingRequest pending, Duration delay) {
+    final gen = _pollGeneration;
+    _pollTimer?.cancel();
+    _pollTimer = Timer(delay, () {
+      if (!mounted || gen != _pollGeneration) return;
+      _pollOnce(pending, gen);
     });
   }
 
-  Future<void> _pollOnce(PendingRequest pending) async {
-    if (_polling) return;
+  Future<void> _pollOnce(PendingRequest pending, int gen) async {
+    if (_polling) {
+      if (gen == _pollGeneration) {
+        _schedulePoll(pending, const Duration(seconds: 1));
+      }
+      return;
+    }
     if (!mounted) {
       _stopPolling();
       return;
     }
-    if (ModalRoute.of(context)?.isCurrent == false) return;
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      if (gen == _pollGeneration) {
+        _schedulePoll(pending, const Duration(seconds: 1));
+      }
+      return;
+    }
     final repo = ref.read(repositoryProvider);
     if (repo == null) {
       _stopPolling();
       return;
     }
     _polling = true;
+    var next = const Duration(seconds: 1);
     try {
       final observe = await repo.client.remoteObserve(pending.target);
+      next = remotePollInterval(observe);
       if (!mounted || _pending?.requestId != pending.requestId) return;
       final resolved = await repo.resolvePending(pending, observe);
       if (!mounted || _pending?.requestId != pending.requestId) return;
@@ -246,6 +269,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       setState(() => _sendStatus = '轮询失败：$e（稍后重试）');
     } finally {
       _polling = false;
+      if (mounted &&
+          gen == _pollGeneration &&
+          _pending?.requestId == pending.requestId) {
+        _schedulePoll(pending, next);
+      }
     }
   }
 

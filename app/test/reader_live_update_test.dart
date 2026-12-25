@@ -776,4 +776,121 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-rebuild-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    var version = 'v1';
+    var texts = const ['甲楼正文', '乙楼正文', '丙楼正文'];
+    client.onObserve = (_) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => _msgs(texts);
+    debugResetReaderMessageTileBuilds();
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('丙楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏三楼下发',
+      );
+      expect(debugReaderMessageTileBuilds[0], greaterThan(0));
+      expect(debugReaderMessageTileBuilds[1], greaterThan(0));
+      expect(debugReaderMessageTileBuilds[2], greaterThan(0));
+      final state = tester.state(find.byType(ReaderPage));
+      expect((state as dynamic).debugTileCacheLength as int, greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 40));
+
+      // 只改第二楼：其余两楼的 Widget 实例应原样复用，Element 不重建。
+      debugResetReaderMessageTileBuilds();
+      final missesBeforeEdit = (state as dynamic).debugRenderCacheMisses as int;
+      version = 'v2';
+      texts = const ['甲楼正文', '乙楼正文已编辑', '丙楼正文'];
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('乙楼正文已编辑', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '更新第二楼',
+      );
+      expect(debugReaderMessageTileBuilds[1], greaterThan(0));
+      expect(debugReaderMessageTileBuilds[0] ?? 0, 0, reason: '第一楼内容未变，不应重建');
+      expect(debugReaderMessageTileBuilds[2] ?? 0, 0, reason: '第三楼内容未变，不应重建');
+      expect(
+        (state as dynamic).debugRenderCacheMisses - missesBeforeEdit,
+        1,
+        reason: '只改一楼时只有该楼重新投影/清洗',
+      );
+      expect(find.textContaining('甲楼正文', findRichText: true), findsWidgets);
+      expect(find.textContaining('丙楼正文', findRichText: true), findsWidgets);
+
+      // 尾部追加一楼：已显示的旧楼继续复用，只构建新楼。
+      debugResetReaderMessageTileBuilds();
+      final missesBeforeAppend =
+          (state as dynamic).debugRenderCacheMisses as int;
+      version = 'v3';
+      texts = const ['甲楼正文', '乙楼正文已编辑', '丙楼正文', '丁楼新回复'];
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('丁楼新回复', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '尾部追加第四楼',
+      );
+      expect(debugReaderMessageTileBuilds[3], greaterThan(0));
+      for (final unchanged in [0, 1, 2]) {
+        expect(
+          debugReaderMessageTileBuilds[unchanged] ?? 0,
+          0,
+          reason: '尾部追加时旧楼 $unchanged 不应重建',
+        );
+      }
+      expect(
+        (state as dynamic).debugRenderCacheMisses - missesBeforeAppend,
+        1,
+        reason: '追加新楼不改变普通正则下旧楼输出，只有新楼需要渲染',
+      );
+      expect(find.textContaining('有新内容 (1)'), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

@@ -44,7 +44,7 @@ void main() {
       expect(fnv1a64('hello😀世界'), 'c440dd48843b1754');
     });
 
-    test('请求 key 与渲染 key 在优化后保持原有金样', () {
+    test('请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）', () {
       const request = DisplayRequest(
         rawText: '<content>Hello **world**</content>',
         name: 'Mira',
@@ -54,9 +54,13 @@ void main() {
         chatKey: 'server|acct|avatar|chat.jsonl',
       );
       final result = renderDisplay(request);
-      expect(computeRequestKey(request), '9059ccc646999502');
-      expect(result.cacheKey, '32b9d2c4d72c0933');
+      // v1.22.0：无生效深度显示正则时 depth 不参与请求 key，避免电脑追加
+      // 新楼导致旧楼 depth 顺移后整屏缓存失效。输出与 rendererVersion 不变。
+      // 该 key 仅是进程内派生缓存键，不写入协议或用户数据。
+      expect(computeRequestKey(request), 'f93296dace89a40b');
+      expect(result.cacheKey, 'b2967afc87887d5c');
       expect(result.mode, DisplayRenderMode.markdown);
+      expect(result.text, 'Hello **world**');
     });
 
     test('10k 正文哈希与缓存命中不退化为逐字符 BigInt', () {

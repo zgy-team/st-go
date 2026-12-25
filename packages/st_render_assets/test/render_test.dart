@@ -608,5 +608,98 @@ void main() {
       expect(cache.render(a).text, 'A');
       expect(cache.misses, 6);
     });
+
+    test(
+      'depth only enters cache key when an effective regex filters depth',
+      () {
+        DisplayRequest req(
+          int depth,
+          DisplayRegexConfig regex, {
+          bool isSystem = false,
+        }) => DisplayRequest(
+          rawText: '<content>A</content>',
+          name: 'Alice',
+          characterName: 'Alice',
+          depth: depth,
+          chatKey: 'chat',
+          regex: regex,
+          isSystem: isSystem,
+        );
+        DisplayRegexScript script({
+          String id = 's',
+          String find = '/A/g',
+          String replace = '深',
+          List<int> placement = const [regexPlacementAiOutput],
+          bool markdownOnly = true,
+          bool promptOnly = false,
+          bool disabled = false,
+          int? minDepth,
+          int? maxDepth,
+        }) => DisplayRegexScript(
+          id: id,
+          name: id,
+          findRegex: find,
+          replaceString: replace,
+          placement: placement,
+          markdownOnly: markdownOnly,
+          promptOnly: promptOnly,
+          disabled: disabled,
+          minDepth: minDepth,
+          maxDepth: maxDepth,
+        );
+
+        // 没有深度过滤的普通正则：追加新楼导致旧楼 depth 顺移，但输出无关。
+        final plain = DisplayRegexConfig(
+          scripts: [script(find: '/A/g', replace: 'B')],
+        );
+        final cache = RenderCache(capacity: 4);
+        expect(cache.render(req(0, plain)).text, 'B');
+        expect(cache.render(req(5, plain)).text, 'B');
+        expect(cache.misses, 1);
+        expect(cache.hits, 1);
+        expect(
+          computeRequestKey(req(0, plain)),
+          computeRequestKey(req(5, plain)),
+        );
+
+        // 被禁用、仅 prompt、非 markdownOnly、其他 placement 的深度脚本不影响显示。
+        final ignored = DisplayRegexConfig(
+          scripts: [
+            script(id: 'disabled', disabled: true, maxDepth: 0),
+            script(id: 'prompt', promptOnly: true, maxDepth: 0),
+            script(id: 'non-md', markdownOnly: false, maxDepth: 0),
+            script(
+              id: 'user',
+              placement: const [regexPlacementUserInput],
+              maxDepth: 0,
+            ),
+          ],
+        );
+        expect(
+          computeRequestKey(req(0, ignored)),
+          computeRequestKey(req(5, ignored)),
+        );
+        expect(renderDisplay(req(0, ignored)).text, 'A');
+
+        // 生效的 maxDepth 才让 depth 进入 key，并真实改变输出。
+        final bounded = DisplayRegexConfig(scripts: [script(maxDepth: 0)]);
+        final newest = renderDisplay(req(0, bounded));
+        final older = renderDisplay(req(1, bounded));
+        expect(newest.text, '深');
+        expect(older.text, 'A');
+        expect(newest.cacheKey, isNot(older.cacheKey));
+        expect(
+          computeRequestKey(req(0, bounded)),
+          isNot(computeRequestKey(req(1, bounded))),
+        );
+
+        // 系统消息按协议不参与 depth 过滤（脚本仍会应用），depth 变化不应使缓存失效。
+        expect(
+          computeRequestKey(req(0, bounded, isSystem: true)),
+          computeRequestKey(req(1, bounded, isSystem: true)),
+        );
+        expect(renderDisplay(req(0, bounded, isSystem: true)).text, '深');
+      },
+    );
   });
 }

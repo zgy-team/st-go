@@ -22,6 +22,29 @@ import 'floor_actions.dart';
 import 'search.dart';
 import 'swipe.dart';
 
+/// 供回归测试确认快照更新时只重建受影响楼层（仅 debug/测试断言内累加）。
+final Map<int, int> debugReaderMessageTileBuilds = <int, int>{};
+
+/// 清空楼层 Widget 重建计数；测试在触发快照前后调用。
+void debugResetReaderMessageTileBuilds() =>
+    debugReaderMessageTileBuilds.clear();
+
+typedef _TileSignature = ({
+  String name,
+  String sendDate,
+  bool isUser,
+  String resultText,
+  DisplayRenderMode mode,
+  bool missingBody,
+  int swipeIndex,
+  int swipeCount,
+  bool highlight,
+  TextStyle textStyle,
+  String imagePaths,
+  int imageSlotCount,
+  ChatImageCache? imageCache,
+});
+
 /// 阅读器：先显示本地缓存，再拉最新快照（替换并落盘）。
 class ReaderPage extends ConsumerStatefulWidget {
   const ReaderPage({
@@ -53,6 +76,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   final _itemScroll = ItemScrollController();
   final _itemPositions = ItemPositionsListener.create();
   late final RenderCache _renderCache;
+
+  /// 已构建楼层 Widget 的小窗口缓存。输入、渲染结果、swipe、高亮、样式与
+  /// 配图都没变时直接返回同一个 Widget 实例，Flutter 会跳过该楼 Element
+  /// 重建；只改一楼或尾部追加时不重建其余可见楼。
+  final Map<int, ({_TileSignature signature, Widget widget})> _tileCache = {};
   late final int _cachePageSize;
   DisplayRegexConfig _regex = const DisplayRegexConfig();
   String? _regexScope;
@@ -116,6 +144,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _draftTimer?.cancel();
     _itemPositions.itemPositions.removeListener(_onVisiblePositionsChanged);
     _renderCache.clear();
+    _tileCache.clear();
     _depthByIndex = const {};
     _input.removeListener(_onInputChanged);
     if (_draftLoaded) unawaited(_persistDraft(_input.text));
@@ -221,6 +250,55 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     );
   }
 
+  Widget _messageTileFor({
+    required int i,
+    required ChatMessage m,
+    required DisplayResult result,
+    required int shown,
+    required int count,
+    required List<String> imagePaths,
+    required int imageSlotCount,
+    required ChatImageCache? imageCache,
+    required TextStyle textStyle,
+  }) {
+    final multiple = count > 1;
+    final signature = (
+      name: m.name,
+      sendDate: m.sendDate,
+      isUser: m.isUser,
+      resultText: result.text,
+      mode: result.mode,
+      missingBody: result.missingBody,
+      swipeIndex: multiple ? shown : -1,
+      swipeCount: multiple ? count : 1,
+      highlight: _focusIndex == i,
+      textStyle: textStyle,
+      imagePaths: imagePaths.join('\u0000'),
+      imageSlotCount: imageSlotCount,
+      imageCache: imageCache,
+    );
+    final cached = _tileCache[m.index];
+    if (cached != null && cached.signature == signature) {
+      return cached.widget;
+    }
+    final widget = _MessageTile(
+      key: ValueKey('reader-floor-${m.index}'),
+      message: m,
+      highlight: _focusIndex == i,
+      onLongPress: () => _openFloorActions(i),
+      result: result,
+      swipeIndex: multiple ? shown : -1,
+      swipeCount: count,
+      onShiftSwipe: (d) => _shiftSwipeView(_messageAt(i) ?? m, d),
+      imagePaths: imagePaths,
+      imageSlotCount: imageSlotCount,
+      imageCache: imageCache,
+      textStyle: textStyle,
+    );
+    _tileCache[m.index] = (signature: signature, widget: widget);
+    return widget;
+  }
+
   void _onVisiblePositionsChanged() {
     if (!mounted) return;
     final msgs = _messages;
@@ -239,6 +317,19 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       }
     }
     if (keep.isNotEmpty) _renderCache.retainOnly(keep);
+    // 随可视窗口回收离屏楼层 Widget，缓存始终只保留可视楼层附近。
+    int? minFloor;
+    int? maxFloor;
+    for (final p in positions) {
+      if (_messageAt(p.index) == null) continue;
+      if (minFloor == null || p.index < minFloor) minFloor = p.index;
+      if (maxFloor == null || p.index > maxFloor) maxFloor = p.index;
+    }
+    if (minFloor != null && maxFloor != null) {
+      final lo = minFloor - 2;
+      final hi = maxFloor + 2;
+      _tileCache.removeWhere((i, _) => i < lo || i > hi);
+    }
     final loaderVisible = positions.any((p) => p.index < _windowStart);
     final visible = positions.where(
       (p) => p.itemTrailingEdge > 0 && p.itemLeadingEdge < 1,
@@ -277,6 +368,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   /// 供回归测试确认低内存通知确实释放了阅读器进程内渲染缓存。
   int get debugRenderCacheLength => _renderCache.length;
+
+  /// 供回归测试确认 depth 顺移不会让未变化楼层重新投影/清洗。
+  int get debugRenderCacheMisses => _renderCache.misses;
+
+  /// 供回归测试确认楼层 Widget 缓存会随可视窗口回收。
+  int get debugTileCacheLength => _tileCache.length;
 
   /// 供回归测试确认设备档位预算已作用于渲染窗口。
   int get debugRenderCacheCapacity => _renderCache.capacity;
@@ -406,6 +503,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _messages = null;
     _depthByIndex = const {};
     _renderCache.clear();
+    _tileCache.clear();
     _fetchedAt = 0;
     _fromCache = false;
     _error = null;
@@ -1276,6 +1374,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     // 系统低内存时清空正文投影/渲染缓存；不重建数据、不打断当前阅读位置。
     ref.listen<int>(memoryPressureProvider, (_, _) {
       _renderCache.clear();
+      _tileCache.clear();
     });
     final title = widget.chat.endsWith('.jsonl')
         ? widget.chat.substring(0, widget.chat.length - 6)
@@ -1297,6 +1396,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       _regexScope = scope;
       _regex = const DisplayRegexConfig();
       _renderCache.clear();
+      _tileCache.clear();
     }
     if (regexAsync.hasValue) _regex = regexAsync.requireValue;
     final regex = _regex;
@@ -1451,16 +1551,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                                             m,
                                             messageText: swipeText(m, shown),
                                           );
-                                    return _MessageTile(
-                                      key: ValueKey('reader-floor-${m.index}'),
-                                      message: m,
-                                      highlight: _focusIndex == i,
-                                      onLongPress: () => _openFloorActions(i),
+                                    return _messageTileFor(
+                                      i: i,
+                                      m: m,
                                       result: result,
-                                      swipeIndex: count > 1 ? shown : -1,
-                                      swipeCount: count,
-                                      onShiftSwipe: (d) =>
-                                          _shiftSwipeView(m, d),
+                                      shown: shown,
+                                      count: count,
                                       imagePaths: imagePaths,
                                       imageSlotCount: imageSlotCount,
                                       imageCache: imageCache,
@@ -1710,6 +1806,14 @@ class _MessageTileState extends State<_MessageTile> {
   @override
   Widget build(BuildContext context) {
     final message = widget.message;
+    assert(() {
+      debugReaderMessageTileBuilds.update(
+        message.index,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+      return true;
+    }());
     final theme = Theme.of(context);
     final isUser = message.isUser;
     final scheme = theme.colorScheme;

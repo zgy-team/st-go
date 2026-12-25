@@ -214,6 +214,13 @@ String computeRequestKey(DisplayRequest request) =>
     fnv1a64(_inputFingerprint(request));
 
 String _inputFingerprint(DisplayRequest request) {
+  // 只有存在对该请求生效、且带有效深度范围的显示正则时，depth 才影响输出。
+  // 普通正则下电脑追加新楼会让所有旧楼 depth 顺移；归一化后旧楼请求 key
+  // 不变，RenderCache 命中，不必整屏重算投影/正则。
+  final depthRelevant =
+      !request.isSystem &&
+      request.depth != null &&
+      _hasEffectiveDepthFilter(request.regex, request.resolvedPlacement);
   final buffer = StringBuffer()
     ..write(rendererVersion)
     ..write('|')
@@ -231,7 +238,7 @@ String _inputFingerprint(DisplayRequest request) {
     ..write('|')
     ..write(request.placement ?? request.resolvedPlacement)
     ..write('|')
-    ..write(request.depth ?? '-')
+    ..write(depthRelevant ? request.depth : '-')
     ..write('|')
     ..write(request.extraType)
     ..write('|')
@@ -248,6 +255,19 @@ String _inputFingerprint(DisplayRequest request) {
     ..write(request.name)
     ..write('|');
   return buffer.toString();
+}
+
+bool _hasEffectiveDepthFilter(DisplayRegexConfig regex, int placement) {
+  if (regex.disabled) return false;
+  for (final s in regex.scripts) {
+    if (s.disabled || s.promptOnly || !s.markdownOnly) continue;
+    if (!s.placement.contains(placement)) continue;
+    if ((s.minDepth != null && s.minDepth! >= -1) ||
+        (s.maxDepth != null && s.maxDepth! >= 0)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 String _regexFingerprint(DisplayRegexConfig regex) {

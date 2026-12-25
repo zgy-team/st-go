@@ -138,6 +138,63 @@ void main() {
     'hits=${reuse.hits} misses=${reuse.misses}',
   );
 
+  // 3b) 尾部追加：12 楼窗口，电脑连续追加 10 楼。旧楼 depth 随总楼数顺移，
+  // 但普通显示正则输出不变；模拟 itemBuilder + retainOnly 的整窗更新耗时。
+  DisplayRequest withDepth(DisplayRequest r, int depth) => DisplayRequest(
+    rawText: r.rawText,
+    name: r.name,
+    characterName: r.characterName,
+    userName: r.userName,
+    isUser: r.isUser,
+    isSystem: r.isSystem,
+    extraType: r.extraType,
+    depth: depth,
+    placement: r.placement,
+    readerTags: r.readerTags,
+    regex: r.regex,
+    swipeIndex: r.swipeIndex,
+    chatKey: r.chatKey,
+  );
+  final appendCache = RenderCache(capacity: 160);
+  for (var i = floors - 12; i < floors; i++) {
+    appendCache.render(messages[i]);
+  }
+  final appendTimes = <int>[];
+  for (var k = 1; k <= 10; k++) {
+    final window = <DisplayRequest>[
+      for (var i = floors - 12 + k; i < floors; i++)
+        withDepth(messages[i], messages[i].depth! + k),
+      for (var j = floors; j < floors + k; j++)
+        DisplayRequest(
+          rawText:
+              '<content>追加第${j - floors + 1}楼 正文 词语0 '
+              '${'普通文本 ' * 20}</content>',
+          name: 'Alice',
+          characterName: 'Alice',
+          depth: floors + k - 1 - j,
+          readerTags: const ['content'],
+          regex: regex,
+          chatKey: 'bench|chat',
+        ),
+    ];
+    final sw = Stopwatch()..start();
+    final keys = <String>{};
+    for (final req in window) {
+      keys.add(computeRequestKey(req));
+      appendCache.render(req);
+    }
+    appendCache.retainOnly(keys);
+    sw.stop();
+    appendTimes.add(sw.elapsedMicroseconds);
+  }
+  result.writeln(
+    'append_shift_updates(12floors x10): ${_summary(appendTimes)}',
+  );
+  result.writeln(
+    'append_shift_total: misses=${appendCache.misses} '
+    'hits=${appendCache.hits} retained=${appendCache.length}',
+  );
+
   // 4) 单个超长正文冷渲染，以及 2000 楼请求 key 计算（用于 LRU 维护）。
   final longReq = messages.firstWhere((r) => r.rawText.length > 10000);
   final longTimes = <int>[];

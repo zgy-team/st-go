@@ -84,6 +84,17 @@ void main() {
           res.statusCode = 200;
           res.headers.contentType = ContentType('image', 'png');
           await res.close();
+        case '/user/images/slow.png':
+          res.statusCode = 200;
+          res.headers.contentType = ContentType('image', 'png');
+          res.add(fixture.pngBytes.sublist(0, 8));
+          await res.flush();
+          try {
+            await Future<void>.delayed(const Duration(milliseconds: 800));
+            await res.close();
+          } catch (_) {
+            // 客户端取消后连接被关闭，写入可能中断。
+          }
         case '/user/images/huge.png':
           res.statusCode = 200;
           res.headers.contentType = ContentType('image', 'png');
@@ -230,6 +241,31 @@ void main() {
             .having((e) => e.code, 'code', 'HTTP')
             .having((e) => e.statusCode, 'status', 500),
       ),
+    );
+    client.close();
+  });
+
+  test('取消在途慢速配图立即以 CANCELED 结束，不落半张图', () async {
+    final client = loggedIn();
+    final request = ChatImageRequest();
+    final future = client.fetchChatImage(
+      '/user/images/slow.png',
+      request: request,
+    );
+    for (var i = 0; i < 50 && log.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(log.single.path, '/user/images/slow.png');
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    request.cancel();
+    await expectLater(
+      future,
+      throwsA(isA<StException>().having((e) => e.code, 'code', 'CANCELED')),
+    );
+    expect(request.isCancelled, isTrue);
+    await expectLater(
+      client.fetchChatImage('/user/images/slow.png', request: request),
+      throwsA(isA<StException>().having((e) => e.code, 'code', 'CANCELED')),
     );
     client.close();
   });

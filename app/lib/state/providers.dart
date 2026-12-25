@@ -368,6 +368,8 @@ final chatImageCacheProvider = Provider<ChatImageCache?>((ref) {
   final cache = ChatImageCache(
     scope: '$baseUrl|$handle',
     fetch: client.fetchChatImage,
+    cancellableFetch: (path, request) =>
+        client.fetchChatImage(path, request: request),
   );
   ref.onDispose(cache.dispose);
   return cache;

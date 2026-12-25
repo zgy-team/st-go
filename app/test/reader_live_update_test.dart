@@ -42,7 +42,10 @@ class _FakeClient extends SillyTavernClient {
   int imageFetches = 0;
 
   @override
-  Future<Uint8List?> fetchChatImage(String path) async {
+  Future<Uint8List?> fetchChatImage(
+    String path, {
+    ChatImageRequest? request,
+  }) async {
     imageFetches++;
     return _pngBytes;
   }

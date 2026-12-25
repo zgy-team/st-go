@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -20,7 +21,10 @@ class _ScopedClient extends SillyTavernClient {
   final List<String> requested = [];
 
   @override
-  Future<Uint8List?> fetchChatImage(String path) async {
+  Future<Uint8List?> fetchChatImage(
+    String path, {
+    ChatImageRequest? request,
+  }) async {
     requested.add(path);
     return Uint8List.fromList([..._pngBytes, ...label.codeUnits]);
   }
@@ -180,6 +184,38 @@ void main() {
       expect(cacheB.length, 1, reason: '新缓存必须重新取图，不能展示旧缓存内容');
       expect(find.byKey(const ValueKey('chat-image-bytes-b')), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-image-bytes-a')), findsNothing);
+    });
+
+    testWidgets('配图滚出被销毁时取消在途下载，不把离屏结果写入缓存', (tester) async {
+      final requests = <ChatImageRequest>[];
+      final completer = Completer<Uint8List?>();
+      final cache = ChatImageCache(
+        cancellableFetch: (path, request) {
+          requests.add(request);
+          return completer.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      await tester.pumpWidget(
+        _host(
+          ChatImageTile(
+            cache: cache,
+            path: '/user/images/offscreen.png',
+            debugId: 'offscreen',
+          ),
+        ),
+      );
+      expect(find.text('配图加载中…'), findsOneWidget);
+      expect(requests, hasLength(1));
+      expect(requests.single.isCancelled, isFalse, reason: '可见时不应取消');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(requests.single.isCancelled, isTrue, reason: 'Widget 销毁即取消离屏请求');
+      completer.completeError(const StException(StChannel.network, 'CANCELED'));
+      await tester.pump();
+      expect(cache.peek('/user/images/offscreen.png'), isNull);
+      expect(cache.length, 0);
     });
   });
 

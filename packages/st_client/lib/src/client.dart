@@ -9,6 +9,23 @@ import 'package:st_protocol/st_protocol.dart';
 
 import 'cookie_store.dart';
 
+/// 一张配图请求的取消句柄：滚动离屏且无其他可见引用时取消在途下载。
+class ChatImageRequest {
+  final CancelToken _token = CancelToken();
+  final Completer<void> _cancelled = Completer<void>();
+
+  bool get isCancelled => _token.isCancelled;
+
+  /// 取消发生后完成（重复取消返回同一个 Future）。
+  Future<void> get whenCancelled => _cancelled.future;
+
+  void cancel() {
+    if (_token.isCancelled) return;
+    _token.cancel('chat image request cancelled');
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+}
+
 /// SillyTavern 1.19.0 REST 客户端（M1 只用核心接口）。
 ///
 /// - GET `/csrf-token` 拿 token，之后所有 POST 带 `x-csrf-token`；
@@ -390,7 +407,13 @@ class SillyTavernClient {
   ///   源；404 或空响应返回 null（视为图还没生成/已删除）；
   /// - 只接受位图 MIME 与对应魔数，拒绝 SVG/HTML/错误页（`IMAGE_INVALID`）；
   /// - 流式读入，超过 [maxChatImageBytes] 立即中止并抛 `IMAGE_TOO_LARGE`。
-  Future<Uint8List?> fetchChatImage(String path) async {
+  Future<Uint8List?> fetchChatImage(
+    String path, {
+    ChatImageRequest? request,
+  }) async {
+    if (request?.isCancelled ?? false) {
+      throw const StException(StChannel.network, 'CANCELED');
+    }
     final normalized = normalizeChatImagePath(path);
     if (normalized == null) {
       throw const StException(StChannel.protocol, 'IMAGE_PATH_BLOCKED');
@@ -399,6 +422,7 @@ class SillyTavernClient {
     try {
       response = await _dio.get<ResponseBody>(
         normalized,
+        cancelToken: request?._token,
         options: Options(
           responseType: ResponseType.stream,
           followRedirects: false,
@@ -449,7 +473,7 @@ class SillyTavernClient {
       await _discardBody(body);
       throw const StException(StChannel.network, 'IMAGE_TOO_LARGE');
     }
-    final bytes = await _readCapped(body);
+    final bytes = await _readCapped(body, request: request);
     if (bytes == null || bytes.isEmpty) return null;
     if (!_looksLikeRasterImage(bytes)) {
       throw const StException(StChannel.protocol, 'IMAGE_INVALID');
@@ -457,20 +481,60 @@ class SillyTavernClient {
     return bytes;
   }
 
-  Future<Uint8List?> _readCapped(ResponseBody? body) async {
-    if (body == null) return null;
+  Future<Uint8List?> _readCapped(
+    ResponseBody? body, {
+    ChatImageRequest? request,
+  }) {
+    if (body == null) return Future.value(null);
+    if (request?.isCancelled ?? false) {
+      return Future.error(const StException(StChannel.network, 'CANCELED'));
+    }
     final builder = BytesBuilder(copy: false);
-    try {
-      await for (final chunk in body.stream) {
+    final done = Completer<Uint8List?>();
+    late final StreamSubscription<List<int>> sub;
+    void fail(Object error, [StackTrace? stack]) {
+      if (done.isCompleted) return;
+      done.completeError(error, stack);
+    }
+
+    sub = body.stream.listen(
+      (chunk) {
+        if (done.isCompleted) return;
+        if (request?.isCancelled ?? false) {
+          unawaited(sub.cancel());
+          fail(const StException(StChannel.network, 'CANCELED'));
+          return;
+        }
         if (builder.length + chunk.length > maxChatImageBytes) {
-          throw const StException(StChannel.network, 'IMAGE_TOO_LARGE');
+          unawaited(sub.cancel());
+          fail(const StException(StChannel.network, 'IMAGE_TOO_LARGE'));
+          return;
         }
         builder.add(chunk);
-      }
-    } on DioException catch (e) {
-      throw _mapDio(e);
+      },
+      onError: (Object error, StackTrace stack) {
+        if (error is DioException) {
+          fail(_mapDio(error), stack);
+        } else {
+          fail(error, stack);
+        }
+      },
+      onDone: () {
+        if (done.isCompleted) return;
+        done.complete(builder.takeBytes());
+      },
+      cancelOnError: true,
+    );
+    if (request != null) {
+      unawaited(
+        request.whenCancelled.then((_) async {
+          if (done.isCompleted) return;
+          await sub.cancel();
+          fail(const StException(StChannel.network, 'CANCELED'));
+        }),
+      );
     }
-    return builder.takeBytes();
+    return done.future;
   }
 
   Future<void> _discardBody(ResponseBody? body) async {

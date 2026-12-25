@@ -4,11 +4,18 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:st_client/st_client.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 /// 拉取单张聊天配图：成功返回位图字节；404/空响应返回 null；其余失败抛
 /// [StException]。由当前会话的 [SillyTavernClient.fetchChatImage] 提供。
 typedef ChatImageFetcher = Future<Uint8List?> Function(String path);
+
+/// 可取消的单张配图拉取；由客户端 [ChatImageRequest] 中断在途 HTTP。
+typedef CancellableChatImageFetcher = Future<Uint8List?> Function(
+  String path,
+  ChatImageRequest request,
+);
 
 /// 进程内聊天配图 LRU 缓存，按服务器 + 已认证账号作用域实例化。
 ///
@@ -20,20 +27,25 @@ typedef ChatImageFetcher = Future<Uint8List?> Function(String path);
 ///   自动调用，避免上一账号的图片留在内存里被下一账号展示。
 class ChatImageCache {
   ChatImageCache({
-    required this.fetch,
+    this.fetch,
+    this.cancellableFetch,
     this.scope = '',
     this.maxBytes = 64 * 1024 * 1024,
     this.maxEntries = 256,
-  }) : assert(maxBytes > 0, 'maxBytes must be positive'),
+  }) : assert(fetch != null || cancellableFetch != null, 'fetch required'),
+       assert(maxBytes > 0, 'maxBytes must be positive'),
        assert(maxEntries > 0, 'maxEntries must be positive');
 
-  final ChatImageFetcher fetch;
+  final ChatImageFetcher? fetch;
+  final CancellableChatImageFetcher? cancellableFetch;
   final String scope;
   final int maxBytes;
   final int maxEntries;
 
   final Map<String, Uint8List> _entries = {};
   final Map<String, Future<Uint8List?>> _inflight = {};
+  final Map<String, ChatImageRequest> _requests = {};
+  final Map<String, int> _watchers = {};
   final Map<String, int> _epochs = {};
   int _bytes = 0;
   int _generation = 0;
@@ -41,6 +53,28 @@ class ChatImageCache {
 
   int get currentBytes => _bytes;
   int get length => _entries.length;
+
+  /// 记录一个可见引用（如配图 Widget 挂载）；引用数为零时取消在途下载。
+  void retain(String path) {
+    if (_disposed) return;
+    _watchers[path] = (_watchers[path] ?? 0) + 1;
+  }
+
+  /// 释放一个可见引用；最后一个引用离开且该路径仍在下载时取消 HTTP，
+  /// 并让旧请求作废（之后重新进入可视区域会发起新请求）。
+  void release(String path) {
+    if (_disposed) return;
+    final left = (_watchers[path] ?? 0) - 1;
+    if (left > 0) {
+      _watchers[path] = left;
+      return;
+    }
+    _watchers.remove(path);
+    if (!_inflight.containsKey(path)) return;
+    _requests.remove(path)?.cancel();
+    _inflight.remove(path);
+    _epochs[path] = (_epochs[path] ?? 0) + 1;
+  }
 
   /// 同步读取已缓存字节并刷新 LRU 顺序；未命中返回 null。
   Uint8List? peek(String path) {
@@ -65,10 +99,22 @@ class ChatImageCache {
     }
     final epoch = _epochs[path] ?? 0;
     final generation = _generation;
+    final request = cancellableFetch == null ? null : ChatImageRequest();
     late final Future<Uint8List?> future;
     future = () async {
       try {
-        final bytes = await fetch(path);
+        Uint8List? bytes;
+        try {
+          final cancellable = cancellableFetch;
+          if (cancellable != null) {
+            bytes = await cancellable(path, request!);
+          } else {
+            bytes = await fetch!(path);
+          }
+        } on StException catch (e) {
+          if (e.code == 'CANCELED') return null;
+          rethrow;
+        }
         if (_disposed || generation != _generation) return bytes;
         if (epoch != (_epochs[path] ?? 0)) return bytes;
         if (bytes == null || bytes.isEmpty) return null;
@@ -78,10 +124,12 @@ class ChatImageCache {
         if (identical(_inflight[path], future) &&
             epoch == (_epochs[path] ?? 0)) {
           _inflight.remove(path);
+          if (identical(_requests[path], request)) _requests.remove(path);
         }
       }
     }();
     _inflight[path] = future;
+    if (request != null) _requests[path] = request;
     return future;
   }
 
@@ -106,12 +154,17 @@ class ChatImageCache {
     _entries.clear();
     _bytes = 0;
     _inflight.clear();
+    _requests.clear();
     _epochs.clear();
   }
 
   /// 释放缓存：清空并拒绝后续加载，用于会话销毁/切账号。
   void dispose() {
+    for (final request in _requests.values) {
+      request.cancel();
+    }
     clear();
+    _watchers.clear();
     _disposed = true;
   }
 }
@@ -166,10 +219,26 @@ class _ChatImageTileState extends State<ChatImageTile> {
   bool _missing = false;
   String? _errorText;
   int _request = 0;
+  ChatImageCache? _watchedCache;
+  String? _watchedPath;
+
+  void _watch() {
+    final cache = widget.cache;
+    _watchedCache = cache;
+    _watchedPath = widget.path;
+    cache?.retain(widget.path);
+  }
+
+  void _unwatch() {
+    _watchedCache?.release(_watchedPath ?? '');
+    _watchedCache = null;
+    _watchedPath = null;
+  }
 
   @override
   void initState() {
     super.initState();
+    _watch();
     unawaited(_load(notify: false));
   }
 
@@ -178,6 +247,8 @@ class _ChatImageTileState extends State<ChatImageTile> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.cache, widget.cache) ||
         oldWidget.path != widget.path) {
+      _unwatch();
+      _watch();
       _bytes = null;
       _loading = true;
       _missing = false;
@@ -188,6 +259,7 @@ class _ChatImageTileState extends State<ChatImageTile> {
 
   @override
   void dispose() {
+    _unwatch();
     _request++;
     super.dispose();
   }

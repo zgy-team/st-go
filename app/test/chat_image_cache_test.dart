@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:st_client/st_client.dart';
 import 'package:st_go/features/reader/chat_image.dart';
 import 'package:st_protocol/st_protocol.dart';
 
@@ -223,6 +224,62 @@ void main() {
       completers[1].complete(newBytes);
       await newFuture;
       expect(cache.peek('a'), same(newBytes));
+    });
+
+    test('可见引用归零才取消在途请求，重新进入可视区会重新下载', () async {
+      final requests = <ChatImageRequest>[];
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        cancellableFetch: (path, request) {
+          requests.add(request);
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      cache.retain('a');
+      cache.retain('a');
+      final shared = cache.load('a');
+      expect(identical(cache.load('a'), shared), isTrue);
+      cache.release('a');
+      expect(requests, hasLength(1));
+      expect(requests.single.isCancelled, isFalse, reason: '仍有可见引用');
+
+      cache.release('a');
+      expect(requests.single.isCancelled, isTrue, reason: '最后引用离开即取消');
+      completers[0].completeError(
+        const StException(StChannel.network, 'CANCELED'),
+      );
+      expect(await shared, isNull);
+      expect(cache.peek('a'), isNull, reason: '取消的半成品不落缓存');
+
+      cache.retain('a');
+      final retried = cache.load('a');
+      expect(requests, hasLength(2), reason: '重新可见应发起新请求');
+      final bytes = _bytes(3);
+      completers[1].complete(bytes);
+      expect(await retried, same(bytes));
+      expect(cache.peek('a'), same(bytes));
+    });
+
+    test('dispose 取消所有在途可取消请求并拒绝迟到缓存', () async {
+      final requests = <ChatImageRequest>[];
+      final completer = Completer<Uint8List?>();
+      final cache = ChatImageCache(
+        cancellableFetch: (path, request) {
+          requests.add(request);
+          return completer.future;
+        },
+      );
+      cache.retain('a');
+      final pending = cache.load('a');
+      cache.dispose();
+      expect(requests.single.isCancelled, isTrue);
+      completer.completeError(const StException(StChannel.network, 'CANCELED'));
+      expect(await pending, isNull);
+      expect(cache.peek('a'), isNull);
     });
   });
 

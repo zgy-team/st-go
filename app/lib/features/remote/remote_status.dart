@@ -151,3 +151,22 @@ String remoteActionLabel(String action) {
       return action;
   }
 }
+
+/// 待定请求在界面上的状态文案（阅读器输入条、电脑页恢复提示共用）。
+String describePendingRequest(PendingRequest p) {
+  if (p.state == PendingRequestState.unknown) {
+    final why = p.error.isEmpty
+        ? ''
+        : '（${StException(StChannel.protocol, p.error).userMessage}）';
+    return '无法确认这条消息的结果$why，请到电脑上核对；不会自动重发';
+  }
+  if (p.state == PendingRequestState.failed) {
+    final why = p.error.isEmpty
+        ? ''
+        : '（${StException(StChannel.protocol, p.error).userMessage}）';
+    return '发送失败$why；需要时请手动重发';
+  }
+  final job = p.job;
+  if (job == null) return '已发送，等待电脑接单…';
+  return '${remoteActionLabel(job.action)}：${remoteJobStateLabel(job.state)}';
+}

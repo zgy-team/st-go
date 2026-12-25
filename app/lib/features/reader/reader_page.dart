@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,7 @@ import 'package:st_protocol/st_protocol.dart';
 import '../../core/format.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
+import '../remote/remote_status.dart';
 
 /// 阅读器：先显示本地缓存，再拉最新快照（替换并落盘）。
 class ReaderPage extends ConsumerStatefulWidget {
@@ -25,11 +28,33 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   bool _loadingFresh = true;
   StException? _error;
 
+  final _input = TextEditingController();
+  PendingRequest? _pending;
+  String _sendStatus = '';
+  bool _sending = false;
+  Timer? _pollTimer;
+  bool _polling = false;
+  String? _baselineChatVersion;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _recoverPending();
   }
+
+  @override
+  void dispose() {
+    _stopPolling();
+    _input.dispose();
+    super.dispose();
+  }
+
+  String get _chatId => widget.chat.endsWith('.jsonl')
+      ? widget.chat.substring(0, widget.chat.length - 6)
+      : widget.chat;
+
+  RemoteTarget get _target => RemoteTarget(avatar: widget.avatar, chat: _chatId);
 
   Future<void> _load() async {
     final repo = ref.read(repositoryProvider);
@@ -75,6 +100,236 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         _loadingFresh = false;
       });
     }
+  }
+
+  // ---- 发送与待定请求（设计稿 §6.2） ----
+
+  void _stopPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  void _startPolling(PendingRequest pending, {RemoteObserve? initial}) {
+    _stopPolling();
+    _baselineChatVersion = initial?.chatVersion;
+    _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _pollOnce(pending);
+    });
+  }
+
+  Future<void> _pollOnce(PendingRequest pending) async {
+    if (_polling) return;
+    if (!mounted) {
+      _stopPolling();
+      return;
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) {
+      _stopPolling();
+      return;
+    }
+    _polling = true;
+    try {
+      final observe = await repo.client.remoteObserve(pending.target);
+      if (!mounted || _pending?.requestId != pending.requestId) return;
+      final resolved = await repo.resolvePending(pending, observe);
+      if (!mounted || _pending?.requestId != pending.requestId) return;
+      final job = resolved.job;
+      final changed =
+          resolved.state != pending.state ||
+          job?.state != pending.job?.state ||
+          job?.reason != pending.job?.reason;
+      if (changed) {
+        setState(() {
+          _pending = resolved;
+          _sendStatus = describePendingRequest(resolved);
+        });
+      }
+      if (resolved.state == PendingRequestState.unknown) {
+        _stopPolling();
+        return;
+      }
+      final terminal =
+          job != null && RemoteJobStates.isTerminal(job.state);
+      final versionChanged =
+          observe.chatVersion != null &&
+          observe.chatVersion != _baselineChatVersion;
+      if (terminal || versionChanged) {
+        _stopPolling();
+        _baselineChatVersion = observe.chatVersion;
+        await _load();
+      }
+    } on StException catch (e) {
+      if (!mounted) return;
+      setState(() => _sendStatus = '轮询失败：${e.userMessage}（稍后重试）');
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _sendStatus = '轮询失败：$e（稍后重试）');
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _send() async {
+    if (_sending) return;
+    final text = _input.text;
+    final invalid = validateSendText(text);
+    if (invalid != null) {
+      _showSnack(invalid);
+      return;
+    }
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    setState(() {
+      _sending = true;
+      _sendStatus = '正在确认电脑状态…';
+    });
+    try {
+      final observe = await repo.client.remoteObserve(_target);
+      if (!mounted) return;
+      final view = describeRemoteStatus(observe);
+      if (!view.canSend) {
+        setState(() => _sendStatus = '${view.title}${view.hint.isEmpty ? '' : '：${view.hint}'}');
+        return;
+      }
+      final pending = await repo.sendPending(
+        target: _target,
+        text: text,
+        epoch: observe.epoch,
+      );
+      if (!mounted) return;
+      _input.clear();
+      setState(() {
+        _pending = pending;
+        _sendStatus = describePendingRequest(pending);
+      });
+      _startPolling(pending, initial: observe);
+    } on StException catch (e) {
+      if (!mounted) return;
+      setState(() => _sendStatus = '发送失败：${e.userMessage}');
+      _showSnack(e.userMessage);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _sendStatus = '发送失败：$e');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _recoverPending() async {
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    List<PendingRequest> rows;
+    try {
+      rows = await repo.db.listPending(repo.baseUrl, widget.avatar, _chatId);
+    } on Object {
+      return;
+    }
+    PendingRequest? active;
+    for (final p in rows) {
+      if (p.state == PendingRequestState.queued) {
+        active = p;
+        break;
+      }
+      if (p.state == PendingRequestState.sent) {
+        final job = p.job;
+        if (job == null || !RemoteJobStates.isTerminal(job.state)) {
+          active = p;
+          break;
+        }
+      }
+    }
+    if (active == null || !mounted) return;
+    setState(() {
+      _pending = active;
+      _sendStatus = '有一条待确认的请求，正在核对…';
+    });
+    final target = active;
+    try {
+      final observe = await repo.client.remoteObserve(target.target);
+      if (!mounted || _pending?.requestId != target.requestId) return;
+      final resolved = await repo.resolvePending(target, observe);
+      if (!mounted || _pending?.requestId != target.requestId) return;
+      setState(() {
+        _pending = resolved;
+        _sendStatus = describePendingRequest(resolved);
+      });
+      final job = resolved.job;
+      if (resolved.state == PendingRequestState.sent &&
+          job != null &&
+          !RemoteJobStates.isTerminal(job.state)) {
+        _startPolling(resolved, initial: observe);
+      }
+    } on StException catch (e) {
+      if (!mounted) return;
+      setState(() => _sendStatus = '核对请求失败：${e.userMessage}');
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _sendStatus = '核对请求失败：$e');
+    }
+  }
+
+  void _showSnack(String message) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildComposer() {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_sendStatus.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    _sendStatus,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: scheme.outline,
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      enabled: !_sending,
+                      minLines: 1,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        hintText: '输入消息…',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  IconButton.filled(
+                    tooltip: '发送',
+                    icon: _sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send),
+                    onPressed: _sending ? null : _send,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -126,6 +381,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                               _MessageTile(message: messages[i]),
                         ),
                 ),
+                _buildComposer(),
               ],
             ),
     );

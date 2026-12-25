@@ -174,6 +174,11 @@ class StRepository {
       if (pending.state == PendingRequestState.sent) return pending;
       return _markPendingUnknown(pending, 'QUEUE_EXPIRED');
     }
+    if (pending.state == PendingRequestState.sent &&
+        pending.job?.state == job.state &&
+        pending.job?.updated == job.updated) {
+      return pending;
+    }
     final updated = pending.copyWith(
       state: PendingRequestState.sent,
       job: job,

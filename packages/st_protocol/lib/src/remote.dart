@@ -47,6 +47,8 @@ class RemoteJobStates {
     noTags,
   };
 
+  static bool isTerminal(String state) => terminal.contains(state);
+
   static bool isActive(String state) =>
       state == queued || state == claimed || state == replied;
 }

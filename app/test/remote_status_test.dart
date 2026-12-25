@@ -101,4 +101,55 @@ void main() {
     expect(remoteActionLabel(RemoteActions.switchChat), '切换聊天');
     expect(remoteActionLabel('new_action'), 'new_action');
   });
+
+  _pendingStatusTests();
+}
+
+void _pendingStatusTests() {
+  test('待定请求：排队中→发送中→失败→未知 文案', () {
+    PendingRequest p(String state, {RemoteJob? job, String error = ''}) =>
+        PendingRequest(
+          requestId: '00000000000000000000000000000000',
+          target: const RemoteTarget(avatar: 'a.png', chat: 'c'),
+          action: RemoteActions.send,
+          epoch: 'e1',
+          state: state,
+          text: 'hi',
+          job: job,
+          error: error,
+          createdAt: 0,
+          updatedAt: 0,
+        );
+    expect(
+      describePendingRequest(p(PendingRequestState.queued)),
+      '已发送，等待电脑接单…',
+    );
+    expect(
+      describePendingRequest(
+        p(
+          PendingRequestState.sent,
+          job: const RemoteJob(
+            id: '00000000000000000000000000000000',
+            action: RemoteActions.send,
+            state: RemoteJobStates.claimed,
+            created: 1,
+            updated: 2,
+          ),
+        ),
+      ),
+      '发送：电脑已接单',
+    );
+    expect(
+      describePendingRequest(
+        p(PendingRequestState.failed, error: 'WORKER_OFFLINE'),
+      ),
+      contains('电脑页面没接单'),
+    );
+    expect(
+      describePendingRequest(
+        p(PendingRequestState.unknown, error: 'QUEUE_RESET'),
+      ),
+      contains('不会自动重发'),
+    );
+  });
 }

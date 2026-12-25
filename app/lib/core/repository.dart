@@ -12,9 +12,8 @@ class StRepository {
 
   String get baseUrl => client.baseUrl;
 
-  static String _stripJsonl(String chat) => chat.endsWith('.jsonl')
-      ? chat.substring(0, chat.length - 6)
-      : chat;
+  static String _stripJsonl(String chat) =>
+      chat.endsWith('.jsonl') ? chat.substring(0, chat.length - 6) : chat;
 
   // ---- 角色 ----
 
@@ -31,10 +30,7 @@ class StRepository {
   Future<List<CharacterCard>> loadCharacters() async {
     try {
       final list = await client.charactersAll();
-      await db.saveKv(
-        'chars|$baseUrl',
-        [for (final c in list) c.toJson()],
-      );
+      await db.saveKv('chars|$baseUrl', [for (final c in list) c.toJson()]);
       return list;
     } on StException {
       final cached = await _cachedCharacters();
@@ -57,8 +53,7 @@ class StRepository {
       if (value is List) {
         return [
           for (final item in value)
-            if (item is Map)
-              ChatSummary.fromJson(item.cast<String, Object?>()),
+            if (item is Map) ChatSummary.fromJson(item.cast<String, Object?>()),
         ];
       }
       rethrow;
@@ -82,14 +77,38 @@ class StRepository {
 
   // ---- 发送：先落库 pending_request 再 enqueue（设计稿 §6.2） ----
 
-  /// 发送一条消息。requestId 在调 enqueue 之前就写进本地库；
-  /// enqueue 失败会留下 failed 记录再抛出，绝不自动重发。
+  /// 发送一条消息；等价于 [enqueuePending] 的 send 动作（阅读器输入栏用）。
   Future<PendingRequest> sendPending({
     required RemoteTarget target,
     required String text,
     required String epoch,
+  }) => enqueuePending(
+    target: target,
+    action: RemoteActions.send,
+    epoch: epoch,
+    text: text,
+  );
+
+  /// 任意动作入队（send/edit/delete/roll/tag/switch，设计稿 §12.3）。
+  ///
+  /// requestId 在调 enqueue 之前就写进本地库 `queued`；enqueue 明确失败
+  /// （409/429 等）落 `failed` 并保留错误码，绝不自动重发第二条。
+  /// 文本与引用按插件 `server/st-remote-poc.mjs` enqueue 分支在本地先校验，
+  /// 不合法直接抛 `INVALID_MESSAGE`，不发网络请求。
+  Future<PendingRequest> enqueuePending({
+    required RemoteTarget target,
+    required String action,
+    required String epoch,
+    String? text,
+    FloorRef? ref,
+    RemoteTarget? destination,
   }) async {
-    final invalid = validateSendText(text);
+    final invalid = _validateActionInput(
+      action: action,
+      text: text,
+      ref: ref,
+      destination: destination,
+    );
     if (invalid != null) {
       throw StException(StChannel.protocol, 'INVALID_MESSAGE', detail: invalid);
     }
@@ -97,10 +116,10 @@ class StRepository {
     final pending = PendingRequest(
       requestId: generateRequestId(),
       target: target,
-      action: RemoteActions.send,
+      action: action,
       epoch: epoch,
       state: PendingRequestState.queued,
-      text: text,
+      text: text ?? '',
       createdAt: now,
       updatedAt: now,
     );
@@ -110,8 +129,10 @@ class StRepository {
         target: target,
         epoch: epoch,
         requestId: pending.requestId,
-        action: RemoteActions.send,
+        action: action,
         text: text,
+        ref: ref,
+        destination: destination,
       );
       final sent = pending.copyWith(
         state: PendingRequestState.sent,
@@ -130,6 +151,28 @@ class StRepository {
         ),
       );
       rethrow;
+    }
+  }
+
+  String? _validateActionInput({
+    required String action,
+    required String? text,
+    required FloorRef? ref,
+    required RemoteTarget? destination,
+  }) {
+    switch (action) {
+      case RemoteActions.send:
+        return validateSendText(text ?? '');
+      case RemoteActions.edit:
+        final t = text ?? '';
+        if (t.length > 20000) return '消息太长了（最多 20000 字）';
+        if (t.contains('\u0000')) return '消息里有非法字符';
+        if (ref == null) return '缺少楼层引用';
+        return null;
+      case RemoteActions.switchChat:
+        return destination == null ? '缺少要切换到的聊天目标' : null;
+      default:
+        return ref == null ? '缺少楼层引用' : null;
     }
   }
 

@@ -301,4 +301,87 @@ void main() {
     await server.stop();
     await db.close();
   });
+  test('enqueuePending：edit/delete/roll 带 ref 入队，本地校验不发网络', () async {
+    final server = _FakeServer();
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    await client.login(handle: 'u', password: 'p');
+    final repo = StRepository(client: client, db: db);
+    const ref = FloorRef(
+      index: 1,
+      sendDate: '2025-12-24T12:00:01',
+      swipeId: 0,
+      isUser: false,
+      contentVersion: 'abc12345',
+    );
+
+    final deleted = await repo.enqueuePending(
+      target: _target,
+      action: RemoteActions.delete,
+      epoch: 'ep-1',
+      ref: ref,
+    );
+    expect(server.lastEnqueue['action'], 'delete');
+    expect((server.lastEnqueue['ref'] as Map)['index'], 1);
+    expect((server.lastEnqueue['ref'] as Map)['sendDate'], ref.sendDate);
+    expect(server.lastEnqueue.containsKey('text'), isFalse);
+    expect(deleted.state, PendingRequestState.sent);
+
+    final edited = await repo.enqueuePending(
+      target: _target,
+      action: RemoteActions.edit,
+      epoch: 'ep-1',
+      text: '新内容',
+      ref: ref,
+    );
+    expect(server.lastEnqueue['action'], 'edit');
+    expect(server.lastEnqueue['text'], '新内容');
+    expect(edited.state, PendingRequestState.sent);
+
+    final rolled = await repo.enqueuePending(
+      target: _target,
+      action: RemoteActions.roll,
+      epoch: 'ep-1',
+      ref: ref,
+    );
+    expect(server.lastEnqueue['action'], 'roll');
+    expect(rolled.job?.id, rolled.requestId);
+    final calls = server.enqueueCalls;
+
+    Future<void> rejected(Future<Object?> f) => expectLater(
+      f,
+      throwsA(
+        isA<StException>().having((e) => e.code, 'code', 'INVALID_MESSAGE'),
+      ),
+    );
+    await rejected(
+      repo.enqueuePending(
+        target: _target,
+        action: RemoteActions.delete,
+        epoch: 'ep-1',
+      ),
+    );
+    await rejected(
+      repo.enqueuePending(
+        target: _target,
+        action: RemoteActions.edit,
+        epoch: 'ep-1',
+        text: 'x' * 20001,
+        ref: ref,
+      ),
+    );
+    await rejected(
+      repo.enqueuePending(
+        target: _target,
+        action: RemoteActions.switchChat,
+        epoch: 'ep-1',
+      ),
+    );
+    expect(server.enqueueCalls, calls);
+
+    await server.stop();
+    await db.close();
+  });
+
 }

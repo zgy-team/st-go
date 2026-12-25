@@ -15,6 +15,7 @@ import '../../state/providers.dart';
 import '../remote/remote_status.dart';
 import 'floor_actions.dart';
 import 'search.dart';
+import 'swipe.dart';
 
 /// 阅读器：先显示本地缓存，再拉最新快照（替换并落盘）。
 class ReaderPage extends ConsumerStatefulWidget {
@@ -42,6 +43,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   final _itemScroll = ItemScrollController();
   bool _searchOpen = false;
   int? _focusIndex;
+  final Map<int, int> _swipeView = {};
   PendingRequest? _pending;
   String _sendStatus = '';
   bool _sending = false;
@@ -183,6 +185,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _retryAttempt = 0;
       setState(() {
         _messages = fresh;
+        _swipeView.clear();
         _fetchedAt = DateTime.now().millisecondsSinceEpoch;
         _fromCache = false;
         _error = null;
@@ -633,6 +636,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
   }
 
+  void _shiftSwipeView(ChatMessage m, int delta) {
+    final count = swipeTexts(m).length;
+    if (count <= 1) return;
+    final shown = _swipeView[m.index] ?? initialSwipeIndex(m);
+    final next = shiftSwipe(m, shown, delta);
+    if (next == shown) return;
+    setState(() => _swipeView[m.index] = next);
+  }
+
   void _jumpToFloor(int index) {
     FocusScope.of(context).unfocus();
     setState(() {
@@ -829,11 +841,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                           itemScrollController: _itemScroll,
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           itemCount: messages.length,
-                          itemBuilder: (context, i) => _MessageTile(
-                            message: messages[i],
-                            highlight: _focusIndex == i,
-                            onLongPress: () => _openFloorActions(i),
-                          ),
+                          itemBuilder: (context, i) {
+                            final m = messages[i];
+                            final count = swipeTexts(m).length;
+                            final shown =
+                                _swipeView[m.index] ?? initialSwipeIndex(m);
+                            return _MessageTile(
+                              message: m,
+                              highlight: _focusIndex == i,
+                              onLongPress: () => _openFloorActions(i),
+                              displayText: swipeText(m, shown),
+                              swipeIndex: count > 1 ? shown : -1,
+                              swipeCount: count,
+                              onShiftSwipe: (d) => _shiftSwipeView(m, d),
+                            );
+                          },
                         ),
                 ),
                 _buildComposer(),
@@ -877,11 +899,23 @@ class _MessageTile extends StatelessWidget {
   const _MessageTile({
     required this.message,
     required this.onLongPress,
+    required this.displayText,
+    required this.swipeIndex,
+    required this.swipeCount,
+    required this.onShiftSwipe,
     this.highlight = false,
   });
 
   final ChatMessage message;
   final VoidCallback onLongPress;
+
+  /// 当前要渲染的文本（可能是只读切换后的另一个 swipe）。
+  final String displayText;
+
+  /// 当前 swipe 下标；-1 表示不显示切换条。
+  final int swipeIndex;
+  final int swipeCount;
+  final ValueChanged<int> onShiftSwipe;
   final bool highlight;
 
   @override
@@ -934,11 +968,40 @@ class _MessageTile extends StatelessWidget {
                     bottomRight: Radius.circular(isUser ? 4 : 14),
                   ),
                 ),
-                child: message.mes.trim().isEmpty
+                child: displayText.trim().isEmpty
                     ? const SizedBox.shrink()
-                    : GptMarkdown(message.mes, style: mkStyle),
+                    : GptMarkdown(displayText, style: mkStyle),
               ),
             ),
+            if (swipeCount > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: '上一版（只读）',
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: swipeIndex > 0 ? () => onShiftSwipe(-1) : null,
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Text(
+                      '${swipeIndex + 1}/$swipeCount',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                    IconButton(
+                      tooltip: '下一版（只读）',
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: swipeIndex < swipeCount - 1
+                          ? () => onShiftSwipe(1)
+                          : null,
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

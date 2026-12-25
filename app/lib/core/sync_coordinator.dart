@@ -536,6 +536,9 @@ class SyncCoordinator {
       final pendingAtStart = s.pending?.requestId;
       final observe = await repo.client.remoteObserve(s.target);
       if (!_valid(s, gen)) return null;
+      // 请求在飞期间网络已断开：成功回执也不能清掉离线错误或触发对账，
+      // 等联网事件恢复后再由立即补跑的一轮 observe 重新确认服务端状态。
+      if (!_online) return null;
       final now = DateTime.now().millisecondsSinceEpoch;
       s.observe = observe;
       s.error = null;
@@ -569,10 +572,18 @@ class SyncCoordinator {
       return observe;
     } on StException catch (e) {
       if (!_valid(s, gen)) return null;
+      if (!_online) {
+        _markOffline(s);
+        return null;
+      }
       _observeFailed(s, e);
       return null;
     } on Object catch (e) {
       if (!_valid(s, gen)) return null;
+      if (!_online) {
+        _markOffline(s);
+        return null;
+      }
       _observeFailed(
         s,
         StException(StChannel.protocol, 'BAD_RESPONSE', detail: '$e'),

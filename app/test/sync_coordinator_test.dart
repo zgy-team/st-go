@@ -863,6 +863,45 @@ void main() {
     await close();
   });
 
+  test('离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账', () async {
+    final network = _FakeNetwork();
+    await open(network: network);
+    final gate = Completer<RemoteObserve>();
+    client.onObserve = (t) {
+      if (!gate.isCompleted && client.observeCalls == 1) return gate.future;
+      return Future.value(_obs(chatVersion: 'v1'));
+    };
+    client.onChat = (a, c) async => _msgs(const ['联网恢复后的聊天']);
+
+    coordinator.attachReader(_target);
+    await _waitFor(() => client.observeCalls == 1, reason: '首次 observe 在飞');
+    network.set(false);
+    await _waitFor(() => !coordinator.isOnline, reason: '进入离线状态');
+    expect(coordinator.latestError(_target)?.code, 'OFFLINE');
+
+    // 旧代码会在在飞请求成功后无条件 s.error = null，清掉 OFFLINE 且不重建快照。
+    gate.complete(_obs(chatVersion: 'v1'));
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(coordinator.isOnline, isFalse);
+    expect(
+      coordinator.latestError(_target)?.code,
+      'OFFLINE',
+      reason: '离线期间迟到的成功回执不得清除离线错误',
+    );
+    expect(hasSnapshot('v1'), isFalse, reason: '离线期间不应用新增/迟到快照');
+
+    network.set(true);
+    await _waitFor(
+      () => hasSnapshot('v1', contains: '联网恢复后的聊天'),
+      reason: '恢复联网后重新 observe 并拉取快照',
+      timeout: const Duration(milliseconds: 900),
+    );
+    expect(coordinator.latestError(_target), isNull);
+    expect(client.observeCalls, greaterThanOrEqualTo(2));
+    await network.close();
+    await close();
+  });
+
   test('离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求', () async {
     final network = _FakeNetwork();
     await open(network: network);

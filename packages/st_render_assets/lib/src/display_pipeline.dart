@@ -273,15 +273,22 @@ String _regexFingerprint(DisplayRegexConfig regex) {
 }
 
 /// 64-bit FNV-1a（十六进制），用于稳定缓存 key；不是安全哈希。
+///
+/// Dart VM 的 `int` 是 64 位有符号整数，乘法和位运算按 64 位补码回绕，
+/// 因此可以直接做原生 64 位 FNV-1a，输出与无符号 64 位参考实现一致。
+/// 不要改回逐字符 `BigInt`：10k 字正文的缓存 key 计算会慢约 60 倍，
+/// 滚动/重建时每次缓存命中都会落在 UI isolate 上。
 String fnv1a64(String input) {
-  var hash = BigInt.parse('cbf29ce484222325', radix: 16);
-  final prime = BigInt.parse('100000001b3', radix: 16);
-  final mask = BigInt.parse('ffffffffffffffff', radix: 16);
+  var hash = 0xcbf29ce484222325;
+  const prime = 0x100000001b3;
   for (final unit in input.codeUnits) {
-    hash ^= BigInt.from(unit);
-    hash = (hash * prime) & mask;
+    hash ^= unit;
+    hash *= prime;
   }
-  return hash.toRadixString(16).padLeft(16, '0');
+  final hi = (hash >> 32) & 0xFFFFFFFF;
+  final lo = hash & 0xFFFFFFFF;
+  return hi.toRadixString(16).padLeft(8, '0') +
+      lo.toRadixString(16).padLeft(8, '0');
 }
 
 /// 依据整份快照计算非系统楼层 depth（0 是最新）。

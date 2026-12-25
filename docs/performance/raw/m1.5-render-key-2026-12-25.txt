@@ -1,0 +1,29 @@
+st-go M1.5 render key FNV-1a64 主机微基准（host L1，非真机/非门禁）
+日期：2026-12-25
+环境：Windows host，Dart VM（Flutter 3.50.4 / Dart 3.14.4），JIT `dart run`
+工作树：v1.15.0+20（bd105d9）+ 本轮本地优化
+样例：body=10800 字符混合 Markdown/HTML/中文，raw=10819 字符（`<content>...</content>`），
+      同一 DisplayRequest（depth=3，chatKey=server|acct|avatar|chat.jsonl）
+方法：warmup 20 次；renderDisplay 300 次平均值；RenderCache 命中 2000 次平均值；
+      fnv1a64 对 10800 字符正文 1000 次平均值。
+
+优化前（display_pipeline.dart 使用逐字符 BigInt FNV-1a）：
+run1: renderDisplay miss avg=4.9165 ms | RenderCache hit avg=0.7391 ms | fnv1a64(10k) avg=0.7312 ms
+run2: renderDisplay miss avg=4.7517 ms | RenderCache hit avg=0.7518 ms | fnv1a64(10k) avg=0.7407 ms
+run3: renderDisplay miss avg=5.0012 ms | RenderCache hit avg=0.7897 ms | fnv1a64(10k) avg=0.8130 ms
+requestKey 三轮一致：daaee953b86a4839
+
+优化后（原生 64 位 int 回绕实现，输出与无符号 64 位 BigInt 参考逐位一致）：
+run1: renderDisplay miss avg=3.2050 ms | RenderCache hit avg=0.0168 ms | fnv1a64(10k) avg=0.0111 ms
+run2: renderDisplay miss avg=3.3222 ms | RenderCache hit avg=0.0184 ms | fnv1a64(10k) avg=0.0118 ms
+run3: renderDisplay miss avg=3.3211 ms | RenderCache hit avg=0.0177 ms | fnv1a64(10k) avg=0.0120 ms
+requestKey 三轮一致：daaee953b86a4839（与优化前相同）
+
+结论（仅主机 L1）：
+- fnv1a64(10800 字符) 0.7312–0.8130 ms -> 0.0111–0.0120 ms（约 62–68 倍）；
+- RenderCache 命中 0.7391–0.7897 ms -> 0.0168–0.0184 ms（约 40–45 倍）；
+- renderDisplay 冷 miss 4.7517–5.0012 ms -> 3.2050–3.3222 ms（约 33%，剩余为标签/正则/HTML 清洗与渲染 key）；
+- 请求 key 与渲染 key 金样未变：requestKey=9059ccc646999502 / renderKey=32b9d2c4d72c0933（简单样例），
+  长样例 requestKey=daaee953b86a4839；
+- 本结果只用于验证主机侧优化与防回退，不代表 Android 真机滚动 p95/p99、首屏或耗电；
+  M0.5/M1.5 真机门禁不变。

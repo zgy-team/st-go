@@ -1,0 +1,111 @@
+import 'package:st_render_assets/st_render_assets.dart';
+import 'package:test/test.dart';
+
+/// 优化前的无符号 64 位参考实现，仅用于验证原生 int 回绕语义的等价性。
+String _referenceFnv1a64(String input) {
+  var hash = BigInt.parse('cbf29ce484222325', radix: 16);
+  final prime = BigInt.parse('100000001b3', radix: 16);
+  final mask = BigInt.parse('ffffffffffffffff', radix: 16);
+  for (final unit in input.codeUnits) {
+    hash ^= BigInt.from(unit);
+    hash = (hash * prime) & mask;
+  }
+  return hash.toRadixString(16).padLeft(16, '0');
+}
+
+void main() {
+  group('fnv1a64 原生 64 位实现', () {
+    test('标准向量与旧无符号 BigInt 参考实现逐位一致', () {
+      final longBody =
+          '## Scene\n\n**Bold** and *italic* 长正文 mixed markdown '
+              '<div>safe</div> 配图提示 ' *
+          150;
+      final samples = <String>[
+        '',
+        'a',
+        'foobar',
+        'hello',
+        '你好世界',
+        'hello😀世界',
+        longBody,
+        'x' * 65537,
+      ];
+      for (final sample in samples) {
+        expect(
+          fnv1a64(sample),
+          _referenceFnv1a64(sample),
+          reason: '长度 ${sample.length} 的哈希与旧实现不一致',
+        );
+      }
+      expect(fnv1a64(''), 'cbf29ce484222325');
+      expect(fnv1a64('a'), 'af63dc4c8601ec8c');
+      expect(fnv1a64('foobar'), '85944171f73967e8');
+      expect(fnv1a64('你好世界'), '4bec0f6a8e22cfd4');
+      expect(fnv1a64('hello😀世界'), 'c440dd48843b1754');
+    });
+
+    test('请求 key 与渲染 key 在优化后保持原有金样', () {
+      const request = DisplayRequest(
+        rawText: '<content>Hello **world**</content>',
+        name: 'Mira',
+        characterName: 'Mira',
+        userName: 'You',
+        depth: 2,
+        chatKey: 'server|acct|avatar|chat.jsonl',
+      );
+      final result = renderDisplay(request);
+      expect(computeRequestKey(request), '9059ccc646999502');
+      expect(result.cacheKey, '32b9d2c4d72c0933');
+      expect(result.mode, DisplayRenderMode.markdown);
+    });
+
+    test('10k 正文哈希与缓存命中不退化为逐字符 BigInt', () {
+      // 旧实现 10k 字哈希约 0.7ms，RenderCache 命中每次重算 key 同样约 0.7ms；
+      // 原生 64 位实现约 0.01ms，阈值留在中间以抓回退且不依赖精确机器。
+      final body =
+          '## Scene\n\n**Bold** and *italic* 长正文 mixed markdown '
+              '<div>safe</div> 配图提示 ' *
+          150;
+      final request = DisplayRequest(
+        rawText: '<content>$body</content>',
+        name: 'Mira',
+        characterName: 'Mira',
+        userName: 'You',
+        depth: 3,
+        chatKey: 'server|acct|avatar|chat.jsonl',
+      );
+
+      for (var i = 0; i < 20; i++) {
+        fnv1a64(body);
+        computeRequestKey(request);
+      }
+      final hashWatch = Stopwatch()..start();
+      for (var i = 0; i < 500; i++) {
+        fnv1a64(body);
+      }
+      hashWatch.stop();
+      final hashAvgMs = hashWatch.elapsedMicroseconds / 500 / 1000;
+      expect(
+        hashAvgMs,
+        lessThan(0.25),
+        reason: 'fnv1a64(10k) 平均 ${hashAvgMs.toStringAsFixed(3)}ms',
+      );
+
+      final cache = RenderCache(capacity: 8)..render(request);
+      for (var i = 0; i < 20; i++) {
+        cache.render(request);
+      }
+      final hitWatch = Stopwatch()..start();
+      for (var i = 0; i < 500; i++) {
+        cache.render(request);
+      }
+      hitWatch.stop();
+      final hitAvgMs = hitWatch.elapsedMicroseconds / 500 / 1000;
+      expect(
+        hitAvgMs,
+        lessThan(0.25),
+        reason: 'RenderCache 命中平均 ${hitAvgMs.toStringAsFixed(3)}ms',
+      );
+    });
+  });
+}

@@ -100,6 +100,49 @@ void main() {
     expect(remoteActionLabel('new_action'), 'new_action');
   });
 
+  test('自适应轮询间隔：空闲 5 秒、排队/接单 1 秒、等回复 2 秒', () {
+    RemoteJob job(String state) => RemoteJob(
+      id: '00000000000000000000000000000000',
+      action: RemoteActions.send,
+      state: state,
+      created: 1,
+      updated: 1,
+    );
+    RemoteObserve obs(List<RemoteJob> jobs) => RemoteObserve(
+      epoch: 'e-1',
+      serverVersion: '0.1.22',
+      online: true,
+      workerPresence: 'fresh',
+      ready: true,
+      jobs: jobs,
+    );
+    expect(remotePollInterval(null), const Duration(seconds: 5));
+    expect(remotePollInterval(obs(const [])), const Duration(seconds: 5));
+    expect(
+      remotePollInterval(obs([job(RemoteJobStates.done)])),
+      const Duration(seconds: 5),
+    );
+    expect(
+      remotePollInterval(obs([job(RemoteJobStates.queued)])),
+      const Duration(seconds: 1),
+    );
+    expect(
+      remotePollInterval(obs([job(RemoteJobStates.claimed)])),
+      const Duration(seconds: 1),
+    );
+    expect(
+      remotePollInterval(obs([job(RemoteJobStates.replied)])),
+      const Duration(seconds: 2),
+    );
+    // 有排队就不管顺序都按 1 秒问。
+    expect(
+      remotePollInterval(
+        obs([job(RemoteJobStates.replied), job(RemoteJobStates.queued)]),
+      ),
+      const Duration(seconds: 1),
+    );
+  });
+
   _pendingStatusTests();
 
   test('待确认请求：哪些要展示、哪些能再核对', () {

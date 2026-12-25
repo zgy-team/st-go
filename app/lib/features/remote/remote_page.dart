@@ -61,9 +61,10 @@ class _RemotePageState extends ConsumerState<RemotePage>
     super.dispose();
   }
 
+  /// 一次只排一个定时器；间隔跟着 observe 走（设计稿 §8.5）。
   void _startTimer(RemoteTarget target) {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _timer = Timer(remotePollInterval(_observe), () {
       if (!mounted || _watching != target || !_visible) return;
       _refresh(target);
     });
@@ -157,6 +158,7 @@ class _RemotePageState extends ConsumerState<RemotePage>
     } finally {
       _loading = false;
       unawaited(_loadPending());
+      if (mounted && _watching == target && _visible) _startTimer(target);
     }
   }
 
@@ -507,7 +509,7 @@ class _RemotePageState extends ConsumerState<RemotePage>
           if (_updatedAt > 0) ...[
             const SizedBox(height: 12),
             Text(
-              '每 5 秒自动刷新 · 最后更新 ${_hms(_updatedAt)}',
+              '自动刷新（任务中更快）· 最后更新 ${_hms(_updatedAt)}',
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),

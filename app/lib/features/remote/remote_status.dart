@@ -195,3 +195,16 @@ bool pendingSettled(PendingRequest p) {
   final job = p.job;
   return job != null && RemoteJobStates.isTerminal(job.state);
 }
+
+/// 自适应轮询间隔（设计稿 §8.5）：有排队/已接单任务 1 秒；只有等回复 2 秒；空闲 5 秒。
+Duration remotePollInterval(RemoteObserve? observe) {
+  var anyReplied = false;
+  for (final job in observe?.jobs ?? const <RemoteJob>[]) {
+    if (job.state == RemoteJobStates.queued ||
+        job.state == RemoteJobStates.claimed) {
+      return const Duration(seconds: 1);
+    }
+    if (job.state == RemoteJobStates.replied) anyReplied = true;
+  }
+  return anyReplied ? const Duration(seconds: 2) : const Duration(seconds: 5);
+}

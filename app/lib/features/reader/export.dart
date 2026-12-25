@@ -68,6 +68,13 @@ String buildExport(
   }
 }
 
+/// 系统分享时用的 MIME 类型。
+String exportMimeType(ChatExportFormat format) => switch (format) {
+  ChatExportFormat.txt => 'text/plain',
+  ChatExportFormat.md => 'text/markdown',
+  ChatExportFormat.json => 'application/json',
+};
+
 /// 导出文件名：`st-go-角色-20261225-133100.txt`，非法字符换 `_`。
 String exportFileName(
   ChatExportFormat format, {

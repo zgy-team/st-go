@@ -3,28 +3,50 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import 'export.dart';
 
-/// 导出确认对话框：必须勾选「可以离开手机」才允许复制/保存。
+/// 分享文件的方式；默认交给系统分享面板，测试可注入。
+typedef ShareFileCallback = Future<void> Function(String path, String name);
+
+/// 导出确认对话框：必须勾选「可以离开手机」才允许复制/保存/分享。
 Future<void> showExportDialog(
   BuildContext context, {
   required String characterName,
   required List<ChatMessage> messages,
+  ShareFileCallback? shareFile,
 }) {
   return showDialog<void>(
     context: context,
-    builder: (_) =>
-        _ExportDialog(characterName: characterName, messages: messages),
+    builder: (_) => _ExportDialog(
+      characterName: characterName,
+      messages: messages,
+      shareFile: shareFile,
+    ),
+  );
+}
+
+Future<void> _shareWithSystem(String path, String name, String mime) async {
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(path, name: name, mimeType: mime)],
+      subject: name,
+    ),
   );
 }
 
 class _ExportDialog extends StatefulWidget {
-  const _ExportDialog({required this.characterName, required this.messages});
+  const _ExportDialog({
+    required this.characterName,
+    required this.messages,
+    this.shareFile,
+  });
 
   final String characterName;
   final List<ChatMessage> messages;
+  final ShareFileCallback? shareFile;
 
   @override
   State<_ExportDialog> createState() => _ExportDialogState();
@@ -79,6 +101,37 @@ class _ExportDialogState extends State<_ExportDialog> {
         setState(() {
           _busy = false;
           _saveError = '导出失败：$e';
+        });
+      }
+    }
+  }
+
+  Future<void> _share() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _busy = true;
+      _saveError = '';
+    });
+    try {
+      final dir = await getTemporaryDirectory();
+      final out = Directory('${dir.path}/exports');
+      await out.create(recursive: true);
+      final name = exportFileName(_format, characterName: widget.characterName);
+      final file = File('${out.path}/$name');
+      await file.writeAsString(_content, flush: true);
+      final share =
+          widget.shareFile ??
+          (String p, String n) =>
+              _shareWithSystem(p, n, exportMimeType(_format));
+      await share(file.path, name);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      messenger.showSnackBar(const SnackBar(content: Text('已交给系统分享')));
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _saveError = '分享失败：$e';
         });
       }
     }
@@ -151,6 +204,10 @@ class _ExportDialogState extends State<_ExportDialog> {
         TextButton(
           onPressed: !_confirmed || _busy ? null : _copy,
           child: const Text('复制'),
+        ),
+        FilledButton.tonal(
+          onPressed: !_confirmed || _busy ? null : _share,
+          child: const Text('分享'),
         ),
         FilledButton(
           onPressed: !_confirmed || _busy ? null : _save,

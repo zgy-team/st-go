@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
@@ -11,6 +12,7 @@ import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../remote/remote_status.dart';
 import 'floor_actions.dart';
+import 'search.dart';
 
 /// 阅读器：先显示本地缓存，再拉最新快照（替换并落盘）。
 class ReaderPage extends ConsumerStatefulWidget {
@@ -32,6 +34,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   StException? _error;
 
   final _input = TextEditingController();
+  final _search = TextEditingController();
+  final _itemScroll = ItemScrollController();
+  bool _searchOpen = false;
+  int? _focusIndex;
   PendingRequest? _pending;
   String _sendStatus = '';
   bool _sending = false;
@@ -63,6 +69,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _input.removeListener(_onInputChanged);
     if (_draftLoaded) unawaited(_persistDraft(_input.text));
     _input.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -572,6 +579,64 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
   }
 
+  void _jumpToFloor(int index) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _searchOpen = false;
+      _search.clear();
+      _focusIndex = index;
+    });
+    if (_itemScroll.isAttached) {
+      _itemScroll.scrollTo(
+        index: index,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.1,
+      );
+    }
+  }
+
+  Widget _buildSearchResults(List<ChatMessage> messages) {
+    final matches = searchMessages(messages, _search.text);
+    if (matches.isEmpty) {
+      return const EmptyHint('本地快照里没有找到这个词');
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return ListView.separated(
+      itemCount: matches.length,
+      separatorBuilder: (context, i) => const Divider(height: 1),
+      itemBuilder: (context, i) {
+        final m = matches[i];
+        final tail = m.matchStart + m.matchLength;
+        return ListTile(
+          leading: Text('#${m.index + 1}'),
+          title: Text(
+            m.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          subtitle: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: m.snippet.substring(0, m.matchStart)),
+                TextSpan(
+                  text: m.snippet.substring(m.matchStart, tail),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: scheme.primary,
+                    backgroundColor: scheme.primaryContainer,
+                  ),
+                ),
+                TextSpan(text: m.snippet.substring(tail)),
+              ],
+            ),
+          ),
+          onTap: () => _jumpToFloor(m.index),
+        );
+      },
+    );
+  }
+
   Widget _buildComposer() {
     final scheme = Theme.of(context).colorScheme;
     return Material(
@@ -640,6 +705,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
+            tooltip: '搜索消息',
+            icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
+            onPressed: messages == null
+                ? null
+                : () => setState(() {
+                    _searchOpen = !_searchOpen;
+                    if (!_searchOpen) _search.clear();
+                  }),
+          ),
+          IconButton(
             tooltip: '刷新',
             icon: const Icon(Icons.refresh),
             onPressed: _loadingFresh ? null : _load,
@@ -665,14 +740,40 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                   ),
                 if (_error == null && _fromCache)
                   _Banner(text: '离线缓存 · 更新于 ${formatDateTime(_fetchedAt)}'),
+                if (_searchOpen)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: TextField(
+                      controller: _search,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: '搜索消息…',
+                        prefixIcon: const Icon(Icons.search),
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: '清除',
+                                icon: const Icon(Icons.clear),
+                                onPressed: () => setState(_search.clear),
+                              ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
                 Expanded(
-                  child: messages.isEmpty
+                  child: _searchOpen && _search.text.trim().isNotEmpty
+                      ? _buildSearchResults(messages)
+                      : messages.isEmpty
                       ? const EmptyHint('这个聊天还没有消息')
-                      : ListView.builder(
+                      : ScrollablePositionedList.builder(
+                          itemScrollController: _itemScroll,
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           itemCount: messages.length,
                           itemBuilder: (context, i) => _MessageTile(
                             message: messages[i],
+                            highlight: _focusIndex == i,
                             onLongPress: () => _openFloorActions(i),
                           ),
                         ),
@@ -715,10 +816,15 @@ class _Banner extends StatelessWidget {
 }
 
 class _MessageTile extends StatelessWidget {
-  const _MessageTile({required this.message, required this.onLongPress});
+  const _MessageTile({
+    required this.message,
+    required this.onLongPress,
+    this.highlight = false,
+  });
 
   final ChatMessage message;
   final VoidCallback onLongPress;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -759,7 +865,10 @@ class _MessageTile extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 decoration: BoxDecoration(
-                  color: bg,
+                  color: highlight ? scheme.tertiaryContainer : bg,
+                  border: highlight
+                      ? Border.all(color: scheme.tertiary, width: 1.5)
+                      : null,
                   borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(14),
                     topRight: const Radius.circular(14),

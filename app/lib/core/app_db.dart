@@ -88,6 +88,30 @@ class AppDb {
 
   Future<void> close() => _db.close();
 
+  /// 诊断用的纯计数：不含任何正文、凭据或账号。
+  Future<AppDbStats> stats() async {
+    Future<int> count(String table) async {
+      final rows = await _db.rawQuery('SELECT COUNT(*) AS c FROM $table');
+      return (rows.first['c'] as int?) ?? 0;
+    }
+
+    final pending = <String, int>{};
+    final pendingRows = await _db.rawQuery(
+      'SELECT state, COUNT(*) AS c FROM pending_request GROUP BY state',
+    );
+    for (final r in pendingRows) {
+      final state = r['state'];
+      if (state is String) pending[state] = (r['c'] as int?) ?? 0;
+    }
+    return AppDbStats(
+      snapshots: await count('snapshots'),
+      messages: await count('messages'),
+      kv: await count('kv'),
+      drafts: await count('draft'),
+      pendingByState: Map.unmodifiable(pending),
+    );
+  }
+
   // ---- 快照 / 消息 ----
 
   Future<void> saveSnapshot(
@@ -332,4 +356,21 @@ class AppDb {
       fetchedAt: rows.first['fetched_at']! as int,
     );
   }
+}
+
+/// 本地库计数（诊断用）。
+class AppDbStats {
+  const AppDbStats({
+    required this.snapshots,
+    required this.messages,
+    required this.kv,
+    required this.drafts,
+    required this.pendingByState,
+  });
+
+  final int snapshots;
+  final int messages;
+  final int kv;
+  final int drafts;
+  final Map<String, int> pendingByState;
 }

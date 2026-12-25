@@ -1,6 +1,11 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_db.dart';
+import '../../core/config.dart';
+import '../../core/diagnostics.dart';
 import '../../state/providers.dart';
 
 /// 「我的」：外观、服务器会话、关于。
@@ -28,6 +33,57 @@ class SettingsPage extends ConsumerWidget {
     if (ok == true) {
       await ref.read(sessionProvider.notifier).logout();
     }
+  }
+
+  Future<void> _showDiagnostics(BuildContext context, WidgetRef ref) async {
+    AppDbStats stats;
+    try {
+      stats = await ref.read(appDbProvider).stats();
+    } on Object {
+      stats = const AppDbStats(
+        snapshots: 0,
+        messages: 0,
+        kv: 0,
+        drafts: 0,
+        pendingByState: {},
+      );
+    }
+    if (!context.mounted) return;
+    final text = buildDiagnosticsText(
+      DiagnosticsSnapshot(
+        appVersion: kAppVersion,
+        platform: defaultTargetPlatform.name,
+        serverHost: serverHostOf(ref.read(sessionProvider).baseUrl),
+        themeMode: ref.read(themeModeProvider).name,
+        stats: stats,
+        generatedAt: DateTime.now(),
+      ),
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('诊断信息'),
+        content: SingleChildScrollView(child: SelectableText(text)),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (ctx.mounted) Navigator.of(ctx).pop();
+              if (context.mounted) {
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  const SnackBar(content: Text('诊断信息已复制，可直接贴给开发者')),
+                );
+              }
+            },
+            child: const Text('复制'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -89,11 +145,19 @@ class SettingsPage extends ConsumerWidget {
               label: const Text('退出登录'),
             ),
           ),
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: const Text('诊断信息'),
+            subtitle: const Text('只含版本、主机和本地计数，可安全复制'),
+            onTap: () => _showDiagnostics(context, ref),
+          ),
           const Divider(height: 32),
           const ListTile(
             leading: Icon(Icons.info_outline),
             title: Text('关于'),
-            subtitle: Text('st-go M1 · 0.1.0\nSillyTavern 独立手机客户端（阅读器阶段）'),
+            subtitle: Text(
+              'st-go M2 · $kAppVersion\nSillyTavern 独立手机客户端（遥控阶段）',
+            ),
           ),
         ],
       ),

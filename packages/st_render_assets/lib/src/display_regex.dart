@@ -3,7 +3,11 @@
 /// 与官方 `getRegexedString` 对齐的关键点：
 /// - 只执行未禁用、`markdownOnly` 为真、placement 命中、depth 范围内的脚本；
 /// - 宏替换（`{{char}}` / `{{user}}` / `{{match}}` / trimStrings）；
-/// - 支持 `/pattern/flags`、`$1` / `$<name>` / `$$` 替换与 `substituteRegex`。
+/// - 按 ST `regexFromString` 解析正则，并复刻其非法 flags 回退与跳过语义；
+/// - `$1` / `$<name>` / `{{match}}` 替换；`$$`、`$&` 等保持字面，
+///   捕获缺失或为空时输出空串，与 ST 1.19 一致；
+/// - `substituteRegex`：0 不替换，1 原始宏值，2 特殊字符转义后的宏值，
+///   其他值按原样匹配。
 library;
 
 import 'dart:collection';
@@ -237,52 +241,60 @@ _ParsedRegex? _cachedParsedRegex(String patternText) {
 }
 
 /// 解析 `/pattern/flags`；非法输入返回 null（与官方跳过坏脚本一致）。
-_ParsedRegex? _parseRegexLiteral(String raw) {
-  _debugDisplayRegexParseCount++;
-  final trimmed = raw.trim();
-  if (trimmed.length < 2 || !trimmed.startsWith('/')) return null;
-  var closing = -1;
-  var escaped = false;
-  var inClass = false;
-  for (var i = 1; i < trimmed.length; i++) {
-    final c = trimmed[i];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (c == '\\') {
-      escaped = true;
-      continue;
-    }
-    if (c == '[') {
-      inClass = true;
-      continue;
-    }
-    if (c == ']') {
-      inClass = false;
-      continue;
-    }
-    if (c == '/' && !inClass) {
-      closing = i;
-      break;
+///
+/// 复刻 ST 1.19.0 `public/scripts/utils.js` 的 `regexFromString`：
+/// `/(\/?)(.+)\1([a-z]*)/i`；flags 非空且不在白名单、或重复时，
+/// 回退为把整串输入当作无 flags 的 RegExp；始终不能编译时返回 null。
+final RegExp _stRegexFromStringPattern = RegExp(
+  r'(/?)(.+)\1([a-z]*)',
+  caseSensitive: false,
+);
+
+/// ST 白名单；白名单内 JS 支持的 flags 是 [jsSupportedRegexFlags]。
+const String _stRegexFlagWhitelist = 'gmixXsuUAJ';
+const String _jsSupportedRegexFlags = 'gimsu';
+
+bool _hasValidStRegexFlags(String flags) {
+  final seen = <String>{};
+  for (var i = 0; i < flags.length; i++) {
+    final flag = flags[i];
+    if (!_stRegexFlagWhitelist.contains(flag) || !seen.add(flag)) {
+      return false;
     }
   }
-  if (closing < 0) return null;
-  final source = trimmed.substring(1, closing);
-  final flags = trimmed
-      .substring(closing + 1)
-      .replaceAll(RegExp(r'[^gimsuy]'), '');
-  final dartFlags = flags
-      .replaceAll('g', '')
-      .replaceAll('u', '')
-      .replaceAll('y', '');
+  return true;
+}
+
+_ParsedRegex? _compileFallbackLiteral(String raw) {
+  try {
+    return _ParsedRegex(RegExp(raw), raw, '');
+  } on FormatException {
+    return null;
+  }
+}
+
+_ParsedRegex? _parseRegexLiteral(String raw) {
+  _debugDisplayRegexParseCount++;
+  final match = _stRegexFromStringPattern.firstMatch(raw);
+  if (match == null) return null;
+  final source = match.group(2)!;
+  final flags = match.group(3) ?? '';
+  // ST 只在 flags 非空时检查白名单；`/foo/` 的空 flags 仍按 pattern 编译。
+  if (flags.isNotEmpty && !_hasValidStRegexFlags(flags)) {
+    return _compileFallbackLiteral(raw);
+  }
+  // 白名单内 x/X/U/A/J 是 PCRE 扩展，JS RegExp 构造会抛错，ST 捕获后跳过。
+  for (final rune in flags.runes) {
+    if (!_jsSupportedRegexFlags.codeUnits.contains(rune)) return null;
+  }
   try {
     return _ParsedRegex(
       RegExp(
         source,
-        caseSensitive: !dartFlags.contains('i'),
-        multiLine: dartFlags.contains('m'),
-        dotAll: dartFlags.contains('s'),
+        caseSensitive: !flags.contains('i'),
+        multiLine: flags.contains('m'),
+        dotAll: flags.contains('s'),
+        unicode: flags.contains('u'),
       ),
       source,
       flags,
@@ -296,15 +308,64 @@ String _substituteParams(
   String input, {
   required String characterName,
   required String userName,
-  String? match,
 }) {
-  var out = input
+  return input
       .replaceAll('{{char}}', characterName)
       .replaceAll('{{user}}', userName)
       .replaceAll('{{newline}}', '\n');
-  if (match != null) out = out.replaceAll('{{match}}', match);
-  return out;
 }
+
+const Map<int, String> _regexMacroControlEscapes = {
+  0: r'\0',
+  9: r'\t',
+  10: r'\n',
+  11: r'\v',
+  12: r'\f',
+  13: r'\r',
+};
+
+const Set<int> _regexMacroSpecialCodes = {
+  36, // $
+  40, // (
+  41, // )
+  42, // *
+  43, // +
+  46, // .
+  47, // /
+  63, // ?
+  91, // [
+  92, // \
+  93, // ]
+  94, // ^
+  123, // {
+  124, // |
+  125, // }
+};
+
+/// 复刻 ST `sanitizeRegexMacro`：转义正则元字符（含 `/`），
+/// 并把控制字符写成正则转义序列。
+String _sanitizeRegexMacro(String value) {
+  if (value.isEmpty) return value;
+  final buffer = StringBuffer();
+  for (final rune in value.runes) {
+    final escaped = _regexMacroControlEscapes[rune];
+    if (escaped != null) {
+      buffer.write(escaped);
+      continue;
+    }
+    if (_regexMacroSpecialCodes.contains(rune)) {
+      buffer.writeCharCode(0x5c);
+    }
+    buffer.writeCharCode(rune);
+  }
+  return buffer.toString();
+}
+
+final RegExp _matchTokenPattern = RegExp(
+  r'\{\{match\}\}',
+  caseSensitive: false,
+);
+final RegExp _replacementTokenPattern = RegExp(r'\$(\d+)|\$<([^>]+)>');
 
 /// 执行单个脚本；replacement/匹配规则按 ST 1.19 语义。
 String applyDisplayRegexScript(
@@ -315,87 +376,52 @@ String applyDisplayRegexScript(
   bool isMarkdown = true,
 }) {
   if (input.isEmpty) return input;
-  final macroChar = script.substituteRegex == 2
-      ? RegExp.escape(characterName)
-      : characterName;
-  final macroUser = script.substituteRegex == 2
-      ? RegExp.escape(userName)
-      : userName;
-  var patternText = script.findRegex;
-  if (script.substituteRegex != 0) {
-    patternText = _substituteParams(
-      patternText,
-      characterName: macroChar,
-      userName: macroUser,
-    );
-  }
+  final patternText = switch (script.substituteRegex) {
+    1 => _substituteParams(
+      script.findRegex,
+      characterName: characterName,
+      userName: userName,
+    ),
+    2 => _substituteParams(
+      script.findRegex,
+      characterName: _sanitizeRegexMacro(characterName),
+      userName: _sanitizeRegexMacro(userName),
+    ),
+    _ => script.findRegex,
+  };
   final parsed = _cachedParsedRegex(patternText);
   if (parsed == null) return input;
 
-  final template = script.replaceString.replaceAll('{{match}}', r'$0');
+  final template = script.replaceString.replaceAllMapped(
+    _matchTokenPattern,
+    (_) => r'$0',
+  );
   String expand(Match m) {
-    final buffer = StringBuffer();
-    var i = 0;
-    while (i < template.length) {
-      final ch = template[i];
-      if (ch != r'$' || i + 1 >= template.length) {
-        buffer.write(ch);
-        i++;
-        continue;
-      }
-      final next = template[i + 1];
-      if (next == r'$') {
-        buffer.write(r'$');
-        i += 2;
-        continue;
-      }
-      if (next == '&') {
-        buffer.write(m.group(0) ?? '');
-        i += 2;
-        continue;
-      }
-      if (next == '<') {
-        final end = template.indexOf('>', i + 2);
-        if (end > 0) {
-          final name = template.substring(i + 2, end);
-          final groupValue = _namedGroup(m, name);
-          if (groupValue != null) {
-            buffer.write(
-              _trimCapture(groupValue, script, characterName, userName),
-            );
-          }
-          i = end + 1;
-          continue;
+    final expanded = template.replaceAllMapped(_replacementTokenPattern, (
+      token,
+    ) {
+      final digits = token.group(1);
+      String? value;
+      if (digits != null) {
+        var start = 0;
+        while (start < digits.length - 1 && digits.codeUnitAt(start) == 0x30) {
+          start++;
         }
+        final normalized = digits.substring(start);
+        final index = normalized.length > 18 ? null : int.tryParse(normalized);
+        if (index == null || index > m.groupCount) return '';
+        value = m.group(index);
+      } else {
+        final name = token.group(2);
+        if (name != null) value = _namedGroup(m, name);
       }
-      if (next.codeUnitAt(0) >= 48 && next.codeUnitAt(0) <= 57) {
-        var end = i + 2;
-        var numText = next;
-        if (end < template.length &&
-            template.codeUnitAt(end) >= 48 &&
-            template.codeUnitAt(end) <= 57) {
-          final candidate = int.tryParse(template.substring(i + 1, end + 1));
-          if (candidate != null && candidate <= m.groupCount) {
-            numText = template.substring(i + 1, end + 1);
-            end++;
-          }
-        }
-        final index = int.tryParse(numText) ?? 0;
-        if (index <= m.groupCount) {
-          final value = m.group(index) ?? '';
-          buffer.write(_trimCapture(value, script, characterName, userName));
-        }
-        i = end;
-        continue;
-      }
-      buffer.write(ch);
-      i++;
-    }
+      if (value == null || value.isEmpty) return '';
+      return _trimCapture(value, script, characterName, userName);
+    });
     return _substituteParams(
-      buffer.toString(),
+      expanded,
       characterName: characterName,
       userName: userName,
-      match: m.group(0),
     );
   }
 

@@ -242,7 +242,7 @@ void main() {
       expect(out, '爱丽丝/我:12-fooX 爱丽丝/我:3-bar');
     });
 
-    test('supports named groups, \$\$ and {{match}}', () {
+    test('supports named groups and {{match}}; keeps \$\$ literal', () {
       final s = script(
         find: r'/(?<word>\w+)/g',
         replace: r'[$<word>|$$|{{match}}]',
@@ -254,7 +254,7 @@ void main() {
         characterName: 'C',
         userName: 'U',
       );
-      expect(out, '[f|\$|f] [b|\$|b]');
+      expect(out, r'[f|$$|f] [b|$$|b]');
     });
 
     test('substituteRegex=2 escapes regex metacharacters in names', () {

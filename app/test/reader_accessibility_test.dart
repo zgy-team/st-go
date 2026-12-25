@@ -170,6 +170,27 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, '取消'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+
+      // 底部输入栏的楼层跳转入口、弹窗与跳转后的页面在 320dp/2x 下不溢出。
+      await tester.tap(find.byTooltip('跳转到楼层'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '楼层跳转弹窗在 320dp/2x 不应溢出');
+      expect(find.text('跳转到楼层'), findsOneWidget);
+      final jumpInput = find.byKey(const ValueKey('jump-floor-input'));
+      expect(jumpInput, findsOneWidget);
+      await tester.enterText(jumpInput, '2');
+      await tester.tap(find.byKey(const ValueKey('jump-floor-confirm')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '跳转到 2 楼后 320dp/2x 不应溢出');
+      expect(find.text('跳转到楼层'), findsNothing);
+      final readerState = tester.state(find.byType(ReaderPage)) as dynamic;
+      // 两条短楼在 320dp 视口可同时可见，跳到末楼后首可见下标仍可能是 0；
+      // 这里验证跳转已执行且目标楼可见、高亮，页面无溢出异常。
+      expect(readerState.debugFirstVisibleFloor, isNotNull);
+      final target = find.byKey(const ValueKey('reader-floor-1'));
+      expect(target, findsOneWidget);
+      expect((tester.widget(target) as dynamic).highlight, isTrue);
+      expect(tester.takeException(), isNull);
     } finally {
       coordinator.dispose();
       await db.close();

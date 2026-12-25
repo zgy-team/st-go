@@ -112,6 +112,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   bool _searchOpen = false;
   int? _focusIndex;
   bool _floorJumped = false;
+  bool _jumpToFloorDialogOpen = false;
   final Map<int, int> _swipeView = {};
 
   /// 缓存窗口：只常驻最新一页，[_windowStart] 指向最旧已加载楼层的下标。
@@ -895,6 +896,46 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     setState(() => _searchOpen = true);
   }
 
+  /// 按 1-based 楼层号跳转。窗口化阅读先一次性补齐完整快照（与搜索、
+  /// 导出、楼层操作一致，并保持当前阅读锚点），再校验目标是否仍然存在。
+  Future<void> _openJumpToFloor() async {
+    if (_jumpToFloorDialogOpen) return;
+    final total = _totalCount;
+    if (total <= 0 || _messages == null) return;
+    final anchor = _visibleTopAnchor();
+    final currentFloor = ((anchor?.index ?? _windowStart) + 1).clamp(1, total);
+    _jumpToFloorDialogOpen = true;
+    int? selected;
+    try {
+      selected = await showDialog<int>(
+        context: context,
+        builder: (_) =>
+            _JumpToFloorDialog(total: total, currentFloor: currentFloor),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _jumpToFloorDialogOpen = false);
+      } else {
+        _jumpToFloorDialogOpen = false;
+      }
+    }
+    if (selected == null || !mounted) return;
+    if (_isWindowed) {
+      final repo = ref.read(repositoryProvider);
+      if (repo == null) return;
+      final full = await _ensureFullMessages(repo);
+      if (full == null || !mounted) return;
+    }
+    final messages = _messages;
+    if (messages == null) return;
+    final index = selected - 1;
+    if (index < 0 || index >= messages.length) {
+      _showSnack('楼层 $selected 不存在，当前共 ${messages.length} 楼');
+      return;
+    }
+    _jumpToFloor(index);
+  }
+
   Future<void> _openExport() async {
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
@@ -1421,6 +1462,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                         isDense: true,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: '跳转到楼层',
+                    icon: const Icon(Icons.format_list_numbered),
+                    onPressed: _sending || _jumpToFloorDialogOpen
+                        ? null
+                        : () => unawaited(_openJumpToFloor()),
                   ),
                   IconButton.filled(
                     tooltip: '发送',
@@ -2100,6 +2148,93 @@ class _ReaderTagsDialogState extends State<_ReaderTagsDialog> {
           child: const Text('取消'),
         ),
         FilledButton(onPressed: _submit, child: const Text('应用')),
+      ],
+    );
+  }
+}
+
+/// 阅读器楼层号跳转弹窗。控制器由弹窗自己的 State 持有并在退场时释放，
+/// 避免长聊天里关闭弹窗动画期间访问已释放的输入控制器。
+class _JumpToFloorDialog extends StatefulWidget {
+  const _JumpToFloorDialog({required this.total, required this.currentFloor});
+
+  final int total;
+  final int currentFloor;
+
+  @override
+  State<_JumpToFloorDialog> createState() => _JumpToFloorDialogState();
+}
+
+class _JumpToFloorDialogState extends State<_JumpToFloorDialog> {
+  late final TextEditingController _controller;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.currentFloor.toString())
+      ..selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: widget.currentFloor.toString().length,
+      );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final floor = int.tryParse(_controller.text.trim());
+    if (floor == null || floor < 1 || floor > widget.total) {
+      setState(() => _error = '请输入 1–${widget.total} 之间的楼层号');
+      return;
+    }
+    Navigator.of(context).pop(floor);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('跳转到楼层'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('共 ${widget.total} 楼'),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('jump-floor-input'),
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textInputAction: TextInputAction.go,
+            decoration: InputDecoration(
+              labelText: '楼层号',
+              border: const OutlineInputBorder(),
+              errorText: _error,
+              errorMaxLines: 2,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('jump-floor-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const ValueKey('jump-floor-confirm'),
+          onPressed: _submit,
+          child: const Text('跳转'),
+        ),
       ],
     );
   }

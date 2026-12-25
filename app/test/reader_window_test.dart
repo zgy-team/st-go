@@ -52,6 +52,31 @@ class _FakeClient extends SillyTavernClient {
   }
 }
 
+/// 让测试可以卡住内存完整缓存的读取，验证加载期间快照被替换时不会越界定位。
+class _GatedRepository extends StRepository {
+  _GatedRepository({
+    required super.client,
+    required super.db,
+    required super.account,
+  });
+
+  Completer<void>? gate;
+  int cachedChatCalls = 0;
+
+  @override
+  Future<({List<ChatMessage> messages, int fetchedAt})?> cachedChat(
+    String avatar,
+    String chat,
+  ) async {
+    final pending = gate;
+    cachedChatCalls++;
+    // 只卡住本次阅读器“补齐完整缓存”的第一次读取；协调器在收到新快照后
+    // 读取旧缓存做 diff 的调用必须继续完成，才能模拟在线快照真的到达。
+    if (cachedChatCalls == 1 && pending != null) await pending.future;
+    return super.cachedChat(avatar, chat);
+  }
+}
+
 ChatMessage _msg(int i) {
   final body = 'floor $i 的正文';
   final rawBody = '<content>$body</content>';
@@ -697,6 +722,416 @@ void main() {
       expect(anchor, isNotNull);
       expect(anchor!, inInclusiveRange(85, 110));
       expect(find.text('加载失败，点击重试'), findsNothing);
+      expect(client.chatCalls, 1);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-jump-floor-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await tester.enterText(composer, '草稿仍然保留');
+      await tester.pump(const Duration(milliseconds: 450));
+      final savedDraft = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(savedDraft?.text, '草稿仍然保留');
+
+      await tester.tap(find.byTooltip('跳转到楼层'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('跳转到楼层'), findsOneWidget);
+      expect(find.text('共 120 楼'), findsOneWidget);
+      final input = find.byKey(const ValueKey('jump-floor-input'));
+      expect(input, findsOneWidget);
+      expect(tester.widget<TextField>(input).controller?.text, '101');
+
+      await tester.enterText(input, '51');
+      await tester.tap(find.byKey(const ValueKey('jump-floor-confirm')));
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 120 &&
+            state.debugWindowStart == 0 &&
+            find
+                .textContaining('floor 50 的正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty &&
+            (state.debugFirstVisibleFloor as int?) != null &&
+            (state.debugFirstVisibleFloor as int) >= 48 &&
+            (state.debugFirstVisibleFloor as int) <= 52,
+        reason: '按楼层号跳转到 #51',
+      );
+      final first = state.debugFirstVisibleFloor as int?;
+      expect(first, isNotNull);
+      expect(first!, inInclusiveRange(48, 52));
+      expect(
+        (tester.widget(
+          find.byKey(const ValueKey('reader-floor-50')),
+        ) as dynamic).highlight,
+        isTrue,
+      );
+      expect(tester.widget<TextField>(composer).controller?.text, '草稿仍然保留');
+      final pendingList = await tester.runAsync(
+        () => repo.listPendingForTarget('alice.png', 'chat1'),
+      );
+      expect(pendingList, isEmpty);
+      expect(client.chatCalls, 1);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('楼层号非法或越界有提示且不跳转，首尾边界可到达', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-jump-invalid-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+
+      await tester.tap(find.byTooltip('跳转到楼层'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final input = find.byKey(const ValueKey('jump-floor-input'));
+      const errorText = '请输入 1–120 之间的楼层号';
+
+      for (final invalid in ['0', '121', 'abc']) {
+        await tester.enterText(input, invalid);
+        await tester.tap(find.byKey(const ValueKey('jump-floor-confirm')));
+        await tester.pump();
+        expect(find.text(errorText), findsOneWidget, reason: '非法输入 $invalid');
+        expect(find.text('跳转到楼层'), findsOneWidget);
+        expect(state.debugLoadedFloorCount, 20);
+        expect(state.debugWindowStart, 100);
+        expect(client.chatCalls, 1);
+      }
+      expect(
+        await tester.runAsync(
+          () => repo.listPendingForTarget('alice.png', 'chat1'),
+        ),
+        isEmpty,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('jump-floor-cancel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('跳转到楼层'), findsNothing);
+      expect(state.debugLoadedFloorCount, 20);
+      expect(state.debugWindowStart, 100);
+
+      // 重新打开后用键盘“前往”提交最小边界 1，应补全缓存并定位第一楼。
+      await tester.tap(find.byTooltip('跳转到楼层'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.enterText(input, '1');
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 120 &&
+            state.debugWindowStart == 0 &&
+            find
+                .textContaining('floor 0 的正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty &&
+            (state.debugFirstVisibleFloor as int?) != null &&
+            (state.debugFirstVisibleFloor as int) >= 0 &&
+            (state.debugFirstVisibleFloor as int) <= 2,
+        reason: '跳转到第 1 楼',
+      );
+      final first = state.debugFirstVisibleFloor as int?;
+      expect(first, isNotNull);
+      expect(first!, inInclusiveRange(0, 2));
+      expect(
+        (tester.widget(
+          find.byKey(const ValueKey('reader-floor-0')),
+        ) as dynamic).highlight,
+        isTrue,
+      );
+
+      // 全量态再次打开：当前首楼预填，输入最大边界 120 应定位最后一楼。
+      await tester.tap(find.byTooltip('跳转到楼层'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.widget<TextField>(input).controller?.text, '1');
+      await tester.enterText(input, '120');
+      await tester.tap(find.byKey(const ValueKey('jump-floor-confirm')));
+      await _pumpUntil(
+        tester,
+        () =>
+            find
+                .textContaining('floor 119 的正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty &&
+            (state.debugFirstVisibleFloor as int?) != null &&
+            (state.debugFirstVisibleFloor as int) > 100,
+        reason: '跳转到最后一楼',
+      );
+      expect(
+        (tester.widget(
+          find.byKey(const ValueKey('reader-floor-119')),
+        ) as dynamic).highlight,
+        isTrue,
+      );
+      expect(
+        await tester.runAsync(
+          () => repo.listPendingForTarget('alice.png', 'chat1'),
+        ),
+        isEmpty,
+      );
+      expect(client.chatCalls, 1);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('弹窗期间在线快照缩短：确认越界目标提示当前总楼数且不跳转', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-jump-short-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+
+      await tester.tap(find.byTooltip('跳转到楼层'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final input = find.byKey(const ValueKey('jump-floor-input'));
+      await tester.enterText(input, '101');
+      await tester.pump();
+
+      pending.complete(_many(60));
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 60 &&
+            state.debugWindowStart == 0 &&
+            state.debugTotalFloorCount == 60,
+        reason: '在线快照缩短为 60 楼',
+      );
+      expect(find.text('跳转到楼层'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('jump-floor-confirm')));
+      await _pumpUntil(
+        tester,
+        () => find.text('楼层 101 不存在，当前共 60 楼').evaluate().isNotEmpty,
+        reason: '越界目标提示当前总楼数',
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('跳转到楼层'), findsNothing);
+      final first = state.debugFirstVisibleFloor as int?;
+      expect(first, isNotNull);
+      expect(first!, greaterThan(40), reason: '未越界跳转，仍停留在新快照尾部附近');
+      expect(find.textContaining('floor 0 的正文'), findsNothing);
+      final target = find.byKey(const ValueKey('reader-floor-50'));
+      if (target.evaluate().isNotEmpty) {
+        expect((tester.widget(target) as dynamic).highlight, isFalse);
+      }
+      expect(
+        await tester.runAsync(
+          () => repo.listPendingForTarget('alice.png', 'chat1'),
+        ),
+        isEmpty,
+      );
+      expect(client.chatCalls, 1);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-jump-race-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = _GatedRepository(client: client, db: db, account: 'alice')
+      ..gate = Completer<void>();
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+
+      await tester.tap(find.byTooltip('跳转到楼层'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final input = find.byKey(const ValueKey('jump-floor-input'));
+      await tester.enterText(input, '51');
+      await tester.tap(find.byKey(const ValueKey('jump-floor-confirm')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(state.debugLoadedFloorCount, 20);
+      expect(state.debugWindowStart, 100);
+
+      pending.complete(_many(60));
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 60 &&
+            state.debugWindowStart == 0 &&
+            state.debugTotalFloorCount == 60,
+        reason: '在线新快照替换窗口',
+      );
+      repo.gate!.complete();
+      repo.gate = null;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+
+      expect(state.debugLoadedFloorCount, 60);
+      expect(state.debugWindowStart, 0);
+      expect(state.debugTotalFloorCount, 60);
+      final first = state.debugFirstVisibleFloor as int?;
+      expect(first, isNotNull);
+      expect(first!, greaterThan(40), reason: '应保持新快照尾部锚点，不跳到旧目标 #51');
+      expect(find.textContaining('floor 50 的正文'), findsNothing);
+      expect(find.textContaining('floor 0 的正文'), findsNothing);
+      expect(
+        await tester.runAsync(
+          () => repo.listPendingForTarget('alice.png', 'chat1'),
+        ),
+        isEmpty,
+      );
       expect(client.chatCalls, 1);
     } finally {
       await tester.pumpWidget(const SizedBox());

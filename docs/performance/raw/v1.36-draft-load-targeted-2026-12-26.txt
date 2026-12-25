@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

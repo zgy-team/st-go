@@ -191,6 +191,30 @@ RemoteJob _job(String id, String state, {int updated = 1}) => RemoteJob(
   updated: updated,
 );
 
+/// 模拟草稿读取被数据库/磁盘延迟，其余仓库行为保持真实。
+class _DelayedDraftRepository extends StRepository {
+  _DelayedDraftRepository({
+    required super.client,
+    required super.db,
+    required super.account,
+  });
+
+  Completer<void>? draftGate;
+
+  @override
+  Future<({String text, int updatedAt})?> loadDraft(
+    String avatar,
+    String chat,
+  ) async {
+    final gate = draftGate;
+    if (gate != null) {
+      draftGate = null;
+      await gate.future;
+    }
+    return super.loadDraft(avatar, chat);
+  }
+}
+
 Future<void> _pumpUntil(
   WidgetTester tester,
   bool Function() condition, {
@@ -1139,6 +1163,99 @@ void main() {
             .isNotEmpty,
         reason: '返回后持续自动同步',
       );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-draft-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = _DelayedDraftRepository(
+      client: client,
+      db: db,
+      account: 'alice',
+    );
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 40),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+
+    try {
+      await tester.runAsync(() => repo.saveDraft('alice.png', 'chat1', '旧草稿'));
+      final draftGate = Completer<void>();
+      repo.draftGate = draftGate;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () => composer.evaluate().isNotEmpty,
+        reason: '阅读器输入框',
+      );
+      expect(
+        tester.widget<TextField>(composer).controller?.text,
+        isEmpty,
+        reason: '旧草稿仍在异步读取中',
+      );
+
+      // 用户在草稿读取完成前已经输入；迟到的旧草稿不得覆盖，且新输入必须落库。
+      await tester.enterText(composer, '加载中输入');
+      await tester.pump();
+      expect(tester.widget<TextField>(composer).controller?.text, '加载中输入');
+
+      draftGate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.widget<TextField>(composer).controller?.text,
+        '加载中输入',
+        reason: '迟到的旧草稿不覆盖用户输入',
+      );
+
+      await tester.pump(const Duration(milliseconds: 450));
+      final saved = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(saved?.text, '加载中输入', reason: '加载窗口内的输入应在防抖后自动保存');
     } finally {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();

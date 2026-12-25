@@ -240,8 +240,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       _input.text = loaded;
       _input.selection = TextSelection.collapsed(offset: _input.text.length);
     }
-    _draftSeenText = _input.text;
+    final onDisk = loaded ?? '';
     _draftLoaded = true;
+    _draftSeenText = onDisk;
+    // 加载完成前已有输入时，旧代码把 seen 直接记为当前文本，导致之后没有
+    // 新按键就不会安排保存。这里以磁盘内容为基准，差异交给输入防抖落库。
+    if (_input.text != onDisk) _onInputChanged();
   }
 
   void _onInputChanged() {

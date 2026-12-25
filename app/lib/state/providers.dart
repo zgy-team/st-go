@@ -259,6 +259,7 @@ String? _readerScope(SessionState s) {
 class ReaderStyleNotifier extends Notifier<ReaderStyle> {
   String? _scope;
   String? _account;
+  int _revision = 0;
 
   @override
   ReaderStyle build() {
@@ -277,6 +278,7 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
     if (_scope != scope) return;
     final account = _account;
     if (account == null) return;
+    final revision = _revision;
     final Object? value;
     try {
       value =
@@ -287,21 +289,25 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
     } on Object {
       return;
     }
-    if (_scope != scope) return;
+    // 初始读取晚于用户刚调整的样式/恢复默认时丢弃旧值，不能把界面改回去。
+    if (_scope != scope || revision != _revision) return;
     state = ReaderStyle.fromKv(value);
   }
 
   Future<void> setFontSize(double v) async {
+    _revision++;
     state = state.copyWith(fontSize: v);
     await _save();
   }
 
   Future<void> setLineHeight(double v) async {
+    _revision++;
     state = state.copyWith(lineHeight: v);
     await _save();
   }
 
   Future<void> reset() async {
+    _revision++;
     state = const ReaderStyle();
     await _save();
   }

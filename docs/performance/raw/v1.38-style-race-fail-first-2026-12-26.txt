@@ -1,0 +1,53 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart
+00:00 +0: 阅读样式：初始加载晚到不会覆盖刚调整的字号
+00:00 +0 -1: 阅读样式：初始加载晚到不会覆盖刚调整的字号 [E]
+  Expected: <Instance of 'ReaderStyle'>
+    Actual: <Instance of 'ReaderStyle'>
+  旧加载结果晚到不能覆盖刚调整的字号
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\reader_style_race_test.dart 86:5               main.<fn>
+  
+00:00 +0 -1: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去
+00:00 +0 -2: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去 [E]
+  Expected: <Instance of 'ReaderStyle'>
+    Actual: <Instance of 'ReaderStyle'>
+  旧加载结果晚到不能覆盖用户刚恢复的默认样式
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\reader_style_race_test.dart 105:5              main.<fn>
+  
+00:00 +0 -2: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <24>
+  Actual: <20.0>
+设置页字号滑杆不能因旧加载晚到回退
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart:148:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart line 148
+The test description was:
+  设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -3: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择 [E]
+  Test failed. See exception logs above.
+  The test description was: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+  
+00:01 +0 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：初始加载晚到不会覆盖刚调整的字号
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去

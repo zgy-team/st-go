@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart
+00:00 +0: 阅读样式：初始加载晚到不会覆盖刚调整的字号
+00:00 +1: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去
+00:00 +2: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+00:00 +3: All tests passed!

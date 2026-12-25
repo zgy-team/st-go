@@ -1,0 +1,5 @@
+PARSED_KEYS=[firstRun, username, api_server, preset_settings, user_avatar, amount_gen, max_context, main_api] extIsMap=true rawRegexType=List<dynamic> rawRegexLen=1
+DISPLAY_CONFIG scripts=1 disabled=false isEmpty=false
+SCRIPT id=l3-display-0 name=L3合成显示正则 find=/REMOTE_STYLE_GREEN|GLOBAL_STYLE_BLUE/g replace=REAL_STYLE_OK placement=[2] markdownOnly=true promptOnly=false runOnEdit=false minDepth=null maxDepth=null
+APPLIED=REAL_STYLE_OK REAL_STYLE_OK
+CHAT_LEN=8 CHAT_RAW_HAS_STYLE=true CHAT_PROJECTED_HAS_STYLE=true CHAT_OLD_TOKEN_GONE=true

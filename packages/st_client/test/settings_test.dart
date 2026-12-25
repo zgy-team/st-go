@@ -43,6 +43,22 @@ void main() {
         };
         if (shape == 'wrapped') {
           request.response.write(jsonEncode({'settings': settings}));
+        } else if (shape == 'string') {
+          // SillyTavern 1.19.0 `/api/settings/get` 把设置文件的原始 JSON
+          // 文本放在 `settings` 字符串里，而不是嵌套对象。
+          request.response.write(
+            jsonEncode({'settings': jsonEncode(settings)}),
+          );
+        } else if (shape == 'dataString') {
+          request.response.write(
+            jsonEncode({
+              'data': {'settings': jsonEncode(settings)},
+            }),
+          );
+        } else if (shape == 'badString') {
+          request.response.write(jsonEncode({'settings': '{not-json'}));
+        } else if (shape == 'badStringObject') {
+          request.response.write(jsonEncode({'settings': '[1,2,3]'}));
         } else if (shape == 'bad') {
           request.response.write(jsonEncode([1, 2, 3]));
         } else {
@@ -75,6 +91,49 @@ void main() {
     expect(sawCsrf, isTrue);
     expect(settings['extension_settings'], isA<Map>());
     client.close();
+  });
+
+  test(
+    'settingsGet parses SillyTavern 1.19 stringified settings payload',
+    () async {
+      shape = 'string';
+      final client = SillyTavernClient(baseUrl: baseUrl);
+      await client.login(handle: 'alice', password: 'pw');
+      final settings = await client.settingsGet();
+      expect(sawCsrf, isTrue);
+      final ext = settings['extension_settings'];
+      expect(ext, isA<Map>());
+      expect((ext as Map)['regex'], isA<List>());
+      expect((ext['regex'] as List).single, containsPair('findRegex', '/猫/g'));
+      client.close();
+    },
+  );
+
+  test('settingsGet parses stringified settings nested under data', () async {
+    shape = 'dataString';
+    final client = SillyTavernClient(baseUrl: baseUrl);
+    await client.login(handle: 'alice', password: 'pw');
+    final settings = await client.settingsGet();
+    expect(settings['extension_settings'], isA<Map>());
+    client.close();
+  });
+
+  test('settingsGet rejects malformed stringified settings payload', () async {
+    for (final kind in ['badString', 'badStringObject']) {
+      shape = kind;
+      final client = SillyTavernClient(baseUrl: baseUrl);
+      await client.login(handle: 'alice', password: 'pw');
+      await expectLater(
+        client.settingsGet(),
+        throwsA(
+          isA<StException>()
+              .having((e) => e.code, 'code', 'BAD_RESPONSE')
+              .having((e) => e.detail, 'detail', 'settings'),
+        ),
+        reason: kind,
+      );
+      client.close();
+    }
   });
 
   test('settingsGet rejects non-object response', () async {

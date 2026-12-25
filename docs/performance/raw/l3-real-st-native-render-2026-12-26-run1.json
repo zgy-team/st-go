@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "selected": {
+    "index": 1,
+    "avatar": "角色.png",
+    "chatId": "测试",
+    "length": 3
+  },
+  "markdownStrong": "Markdown 加粗有效",
+  "firstImages": [
+    "http://127.0.0.1:18978/user/images/native_current.png"
+  ],
+  "secondImages": [
+    "http://127.0.0.1:18978/user/images/native_current.png"
+  ],
+  "cacheInvalidated": true,
+  "phoneStayedStale": 3,
+  "remoteRowsAfterAppend": 7,
+  "depthRecomputed": true,
+  "narratorTypeFromSnapshot": true,
+  "documentSourceHidden": true,
+  "disclosureSurvivesImage": true,
+  "errors": []
+}

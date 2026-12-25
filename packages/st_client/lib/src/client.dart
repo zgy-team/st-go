@@ -606,7 +606,10 @@ class SillyTavernClient {
   /// 读取当前登录账号的 SillyTavern 设置（显示正则脚本、扩展开关等）。
   ///
   /// 只读接口；返回的永远不是另一账号的设置，因为服务端按当前会话身份
-  /// 返回。兼容两种响应形状：直接设置对象，或 `{settings: {...}}` 包装。
+  /// 返回。兼容直接设置对象、`{settings: {...}}` 包装，以及 SillyTavern
+  /// 1.19 `/api/settings/get` 把设置文件 JSON 原文放在 `settings`（或
+  /// `data.settings`）字符串里的真实响应形状。字符串必须是 JSON 对象，
+  /// 否则按协议错误处理，避免静默丢掉用户的显示正则配置。
   Future<Map<String, Object?>> settingsGet() async {
     final text = await _send(
       () => _dio.post<String>(
@@ -625,12 +628,15 @@ class SillyTavernClient {
     }
     final map = decoded.cast<String, Object?>();
     final nested = map['settings'];
-    if (nested is Map) {
-      return nested.cast<String, Object?>();
+    if (nested is Map || nested is String) {
+      return _decodeSettingsObject(nested);
     }
     final data = map['data'];
-    if (data is Map && data['settings'] is Map) {
-      return (data['settings'] as Map).cast<String, Object?>();
+    if (data is Map) {
+      final wrapped = data['settings'];
+      if (wrapped is Map || wrapped is String) {
+        return _decodeSettingsObject(wrapped);
+      }
     }
     return map;
   }
@@ -849,6 +855,24 @@ Object? _tryDecode(String text) {
   } on FormatException {
     return null;
   }
+}
+
+/// 解析设置响应中的对象或 JSON 原文字符串；畸形响应按 BAD_RESPONSE 抛出。
+Map<String, Object?> _decodeSettingsObject(Object? raw) {
+  if (raw is Map) {
+    return raw.cast<String, Object?>();
+  }
+  if (raw is String) {
+    final decoded = _tryDecode(raw);
+    if (decoded is Map) {
+      return decoded.cast<String, Object?>();
+    }
+  }
+  throw const StException(
+    StChannel.protocol,
+    'BAD_RESPONSE',
+    detail: 'settings',
+  );
 }
 
 Object? _jsonField(String text, String key) {

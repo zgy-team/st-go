@@ -1,0 +1,30 @@
+== protocol ==
+00:00 +19: All tests passed!
+00:00 +19: All tests passed!
+00:00 +19: All tests passed!
+== client ==
+No issues found!
+00:02 +36: All tests passed!
+00:02 +36: All tests passed!
+00:02 +36: All tests passed!
+== render ==
+No issues found!
+00:00 +63: All tests passed!
+00:00 +63: All tests passed!
+00:00 +63: All tests passed!
+== app ==
+Analyzing app...                                                
+No issues found! (ran in 3.9s)
+00:36 +159: All tests passed!
+00:23 +159: All tests passed!
+00:40 +159: All tests passed!
+== format ==
+Formatted 114 files (0 changed) in 0.50 seconds.
+== git status ==
+ M packages/st_client/lib/src/client.dart
+ M packages/st_client/test/settings_test.dart
+?? app/test/settings_display_regex_test.dart
+?? docs/performance/raw/l3-real-st-native-render-2026-12-26-run1.json
+?? docs/performance/raw/l3-real-st-stgoclient-settings-2026-12-26-run1.txt
+?? docs/performance/raw/l3-real-st-stgoclient-settings-2026-12-26-run2.txt
+?? docs/performance/raw/l3-real-st-stgoclient-settings-2026-12-26-run3.txt

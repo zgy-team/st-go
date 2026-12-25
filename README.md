@@ -53,7 +53,7 @@ flowchart LR
 
 - 真实酒馆显示正则金样、复杂卡片保真与可取消的后台 isolate 投影/正则。
 - 同源配图与柏宝绘手动 tag 的真实插件/真机验收、Android 真机低内存档探测与缓存表现验证；楼层管理进一步强化（已补本地复制正文）与移动端单手/大字体视觉体验。
-- Android 模拟器（Pixel9_API36，非真机）已验证 debug/release 构建、安装与登录页启动，并跑通 2000 楼 fixture 独立 bench（`md`/`mixed` 各 3 轮冷启动：build p50 4.8–5.5ms、raster p50 27.7–31.1ms 受 SwiftShader 软件光栅限制、PSS 158.7–159.6MB）；v1.11.0+15 重建 release arm64 split 28,474,812 bytes（27.15MiB）仍超 25MiB 门禁，v1.12.0+16 角色级正文标签、v1.12.1+17 全局标签加载竞态修复与 v1.13.0+18 快照分页查询 API 均为纯主机侧 L1/L2 变更、未重建 APK；最近服务器列表真实登录持久化未在模拟器验收，生产阅读器 2000 楼（DB/图片管线）、耗电、真实网络切换与真实酒馆 L3 仍需真机补验。
+- Android 模拟器（Pixel9_API36，非真机）已验证 debug/release 构建、安装与登录页启动，并跑通 2000 楼 fixture 独立 bench（`md`/`mixed` 各 3 轮冷启动：build p50 4.8–5.5ms、raster p50 27.7–31.1ms 受 SwiftShader 软件光栅限制、PSS 158.7–159.6MB）；v1.14.0+19 在 `android/app/build.gradle.kts` 启用 `jniLibs.useLegacyPackaging=true` 压缩 native 库后，同代码同版本 arm64 release split 从 28,474,812 bytes（27.16MiB，未过门禁）受控降到 13,736,572 bytes，终包 v1.14.0+19 为 13,736,552 bytes（13.10MiB，-51.76%），通过 ≤25MiB 体积子门禁；v1.14.0+19 arm64（2019）与 x86_64（4019）release split 均干净安装成功，登录页各 3 次冷启动正常（arm64 3467/3857/3391ms、PSS 190,310KB；x86_64 2148/1250/1195ms、PSS 94,078KB，仅软件模拟器冒烟）、logcat 无 FATAL/MissingPlugin/UnsatisfiedLink，`tooling/check_apk_size.py` 终包各复跑三次通过。最近服务器列表真实登录持久化未在模拟器验收，生产阅读器 2000 楼（DB/图片管线）、耗电、真实网络切换、参考真机 A/B 与真实酒馆 L3 仍需补验，M0.5 阶段门禁未通过。
 - 将阅读器接入快照窗口分页（`AppDb.loadSnapshotWindow`/`StRepository.cachedChatWindow` keyset 分页 API 已于 v1.13.0+18 落码并完成 L1 回归，阅读器仍全量加载）、把全量消息编码与比较移出 UI isolate、整列表逐楼重建优化、持久化渲染缓存（差量写入已于 v1.2.0+3 落码：`AppDb.saveSnapshot` 事务内按 payload 只 upsert 变化楼层并删除缺失楼）。
 - 真实酒馆与 Android 真机上的账号切换、断网恢复、后台通知和耗电验收。
 - 多服务器管理（已补登录页最近服务器地址记忆，完整档案切换待做）、复杂设置 Web 入口，以及电脑免开浏览器运行的探索。
@@ -82,7 +82,7 @@ flowchart LR
 | 阶段 | 目标 | 状态 |
 | :--- | :--- | :--- |
 | M0 | 工程骨架、协议金样、客户端基础 | 已落码 |
-| M0.5 | 2000 楼渲染与真机性能基准 | 主机初测；Android 模拟器登录页冒烟与 2000 楼独立 bench（profile，md/mixed 各 3 轮）通过（非真机）；真机门禁待验，release arm64 split 27.15MiB 超 25MiB |
+| M0.5 | 2000 楼渲染与真机性能基准 | 主机初测；Android 模拟器登录页冒烟与 2000 楼独立 bench（profile，md/mixed 各 3 轮）通过（非真机）；v1.14.0+19 native 库压缩后 arm64 release split 13.10MiB ≤25MiB，体积子门禁通过；真机 A/B、生产阅读器 2000 楼、耗电与真实酒馆 L3 待验 |
 | M1 | 登录、角色、聊天、阅读器与缓存 | 已落码；M1.5 全局/角色级正文标签、显示正则、安全渲染、窗口缓存与同源配图主机侧 L1/L2 通过，DB 窗口化、isolate 与真机验收待补 |
 | M2 | 遥控、请求恢复、账号隔离与免刷新同步 | 主机侧 L1/L2 通过（M2.1/M2.2，含网络状态监听与断线恢复自动对账）；真实端到端与真机网络切换待验 |
 | M3 | 完善阅读、美化、图片及管理体验 | 部分通过（主机侧 L1/L2：手动 tag、同源配图、离屏取消在途配图下载、设备内存档位分级缓存、楼层本地复制正文、内存压力清理、320dp 大字体操作面板修复、登录页最近服务器地址安全记忆）；Android 模拟器 debug/release 构建与登录页启动已补验（非真机）；真机视觉、真机低内存档、真实服务器登录持久化与真实插件待验 |

@@ -1,0 +1,33 @@
+ST-Go M0.5 release APK native-library compression evidence (2026-12-25)
+base: 3fe1895 (v1.13.0+18), Windows 10.0.26100 x86_64, Flutter 3.50.4 / Dart 3.14.4 / JDK 17.0.20.1
+device: Pixel9_API36 AVD (ro.product.cpu.abi=x86_64, API 36, 1080x2424 420dpi, 2560MB RAM, WHPX, SwiftShader); NOT a physical device
+build env: FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn PUB_HOSTED_URL=https://pub.flutter-io.cn; temporary kotlin.incremental=false, pubspec.lock & gradle.properties restored after build
+command: flutter build apk --release --split-per-abi --target-platform android-arm64 --no-pub  (and android-x64 for x86_64 split)
+
+A/B on identical 3fe1895 code:
+- baseline (no packaging block): 28,474,812 bytes / 27.16 MiB; lib/arm64-v8a/{libapp,libdartjni,libflutter,libsqlite3}.so all STORED
+  python tooling/check_apk_size.py baseline.apk -> FAIL uncompressed native libraries; FAIL 28474812 > 26214400 (25 MiB)
+- packaging { jniLibs { useLegacyPackaging = true } }: 13,736,572 bytes / 13.10 MiB
+  delta -14,738,240 bytes (-51.76%); SHA-256 of compressed arm64 APK: e90783c741a1605cb206ad21c2d84481513bc71aaa94e5aa1fd7a54a0ee7abc9
+  tooling/check_apk_size.py x3 -> PASS (native_libs=4 compressed=True)
+  entries: libapp.so 14,091,224 -> 6,334,757; libflutter.so 11,346,608 -> 5,405,837; libsqlite3.so 1,762,768 -> 879,689 (bytes compressed)
+  aapt2 dump xmltree AndroidManifest.xml -> extractNativeLibs(0x010104ea)=true; versionCode=2018 versionName="1.13.0"
+- x86_64 split rebuilt with same packaging: 14,038,012 bytes / 13.39 MiB, script x3 PASS
+- pre-existing armeabi-v7a artifact: 24,977,516 bytes / 23.82 MiB (not rebuilt this round)
+
+emulator smoke:
+- arm64 split: adb install -r Success; dumpsys package versionCode=2018 versionName=1.13.0; 3x cold am start -W TotalTime 3468 / 2924 / 3025 ms; PSS 198,064 KB (ARM translation on x86_64 AVD); screenshot login page OK; logcat no FATAL EXCEPTION / MissingPluginException / UnsatisfiedLinkError / Failed to extract
+- x86_64 split: adb install -r Success; dumpsys package versionCode=4018 versionName=1.13.0; 3x cold am start -W TotalTime 1505 / 1182 / 1200 ms; PSS 94,793 KB; screenshot login page OK; logcat no FATAL/MissingPlugin/UnsatisfiedLinkError/Failed to extract
+- prior v1.5-era x86_64 smoke was 1148/1073/1119ms and PSS 100,107KB; not same version, only smoke reference, no performance claim
+
+host verification:
+- dart format --output=none --set-exit-if-changed packages app/lib app/test: exit 0 (after adding new files: formatted 0 changed; app analyze No issues)
+- flutter test --no-pub test/android_packaging_test.dart x3: +1 each
+- flutter test --no-pub: +148 All tests passed! (before docs/version bump; rerun recorded in final commit evidence)
+- tooling/check_apk_size.py on compressed arm64/x86_64 x3 each PASS; baseline plain arm64 FAIL (catches original issue)
+
+final v1.14.0+19 rebuild & validation:
+- pubspec/config version 1.14.0+19; arm64 split 13,736,552 bytes (13.10 MiB); x86_64 split 14,037,964 bytes (13.39 MiB); script x3 PASS on each
+- arm64 clean install: versionCode=2019 versionName=1.14.0 primaryCpuAbi=arm64-v8a; cold am start -W 3467 / 3857 / 3391 ms (x86_64 AVD ARM translation); PSS 190,310 KB; screenshot login page OK; logcat clean
+- x86_64 clean install: versionCode=4019 versionName=1.14.0 primaryCpuAbi=x86_64; cold am start -W 2148 / 1250 / 1195 ms; PSS 94,078 KB; logcat clean
+- note: switching ABI split with adb install -r on the same AVD did not replace the package reliably; final smoke used adb uninstall then adb install.

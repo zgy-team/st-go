@@ -27,6 +27,14 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        // Flutter release APKs otherwise store libapp.so/libflutter.so uncompressed.
+        // Store legacy extraction keeps split APK download size within the 25 MB gate.
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

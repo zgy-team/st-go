@@ -562,4 +562,103 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-new-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    var version = 'v1';
+    var texts = const ['第一楼正文', '第二楼正文'];
+    client.onObserve = (_) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => _msgs(texts);
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('第一楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏快照',
+      );
+      expect(
+        find.byKey(const ValueKey('reader-new-content')),
+        findsNothing,
+        reason: '初始加载不显示新内容提示',
+      );
+
+      // 电脑端追加一楼：不强制跳底，显示可点击的新内容提示。
+      version = 'v2';
+      texts = const ['第一楼正文', '第二楼正文', '第三楼：电脑刚写的'];
+      await _pumpUntil(
+        tester,
+        () => find.text('有新内容 (1)').evaluate().isNotEmpty,
+        reason: '首条追加提示',
+      );
+      expect(find.text('第一楼正文', findRichText: true), findsOneWidget);
+
+      // 用户还在历史位置时再次追加：累计提示数量，不丢失未读。
+      version = 'v3';
+      texts = const ['第一楼正文', '第二楼正文', '第三楼：电脑刚写的', '第四楼：继续追加'];
+      await _pumpUntil(
+        tester,
+        () => find.text('有新内容 (2)').evaluate().isNotEmpty,
+        reason: '累计追加提示',
+      );
+
+      await tester.tap(find.byKey(const ValueKey('reader-new-content')));
+      await tester.pump();
+      await _pumpUntil(
+        tester,
+        () =>
+            find.byKey(const ValueKey('reader-new-content')).evaluate().isEmpty,
+        reason: '点击后清除提示',
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('第四楼：继续追加', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '点击定位最新楼层',
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

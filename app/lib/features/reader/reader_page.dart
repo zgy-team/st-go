@@ -64,6 +64,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   bool _sending = false;
   RemoteObserve? _observe;
 
+  /// 电脑主动追加新楼层但未强制跳底时，累计尚未查看的新内容数量。
+  int _newContentCount = 0;
+
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
 
@@ -316,6 +319,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _pending = null;
     _sendStatus = '';
     _sending = false;
+    _newContentCount = 0;
     _draftTimer?.cancel();
     _draftTimer = null;
     _draftLoaded = false;
@@ -368,6 +372,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     }
     if (event is SyncSnapshotEvent) {
       final msgs = event.messages;
+      final old = _messages;
+      final appended = old == null ? 0 : _appendedFloorCount(old, msgs);
       setState(() {
         _messages = msgs;
         _depthByIndex = _computeDepths(msgs);
@@ -375,6 +381,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         _fromCache = false;
         _error = null;
         _loadingFresh = false;
+        if (appended > 0) _newContentCount += appended;
         if (event.removedIndexes.isNotEmpty) _focusIndex = null;
         _swipeView.removeWhere((idx, view) {
           if (idx < 0 || idx >= msgs.length) return true;
@@ -408,6 +415,37 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     if (event is SyncPendingEvent) {
       _applyPending(event.pending);
     }
+  }
+
+  /// 仅在聊天尾部确有追加时返回新增楼层数；编辑、删除、swipe 变化不提示。
+  static int _appendedFloorCount(
+    List<ChatMessage> old,
+    List<ChatMessage> next,
+  ) {
+    if (old.isEmpty || next.length <= old.length) return 0;
+    final boundary = old.last;
+    final candidate = next[old.length - 1];
+    if (candidate.index != boundary.index ||
+        candidate.sendDate != boundary.sendDate ||
+        candidate.isUser != boundary.isUser ||
+        candidate.name != boundary.name) {
+      return 0;
+    }
+    return next.length - old.length;
+  }
+
+  /// 跳到底部查看累计的新内容；只响应用户点击，不在同步更新时打断历史阅读。
+  void _jumpToLatest() {
+    final msgs = _messages;
+    if (msgs == null || msgs.isEmpty) return;
+    setState(() => _newContentCount = 0);
+    if (!_itemScroll.isAttached) return;
+    _itemScroll.scrollTo(
+      index: msgs.length - 1,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOut,
+      alignment: 1,
+    );
   }
 
   void _applyPending(PendingRequest? resolved) {
@@ -1052,53 +1090,83 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                     ),
                   ),
                 Expanded(
-                  child: _searchOpen && _search.text.trim().isNotEmpty
-                      ? _buildSearchResults(messages)
-                      : messages.isEmpty
-                      ? const EmptyHint('这个聊天还没有消息')
-                      : ScrollablePositionedList.builder(
-                          itemScrollController: _itemScroll,
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          itemCount: messages.length,
-                          itemBuilder: (context, i) {
-                            final m = messages[i];
-                            final count = swipeTexts(m).length;
-                            final shown =
-                                _swipeView[m.index] ?? initialSwipeIndex(m);
-                            final result = _renderCache.render(
-                              _requestFor(m, shown, tags, regex),
-                            );
-                            final imagePaths = result.missingBody
-                                ? const <String>[]
-                                : chatImagePaths(
-                                    m,
-                                    swipeId: shown,
-                                    messageText: swipeText(m, shown),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: _searchOpen && _search.text.trim().isNotEmpty
+                            ? _buildSearchResults(messages)
+                            : messages.isEmpty
+                            ? const EmptyHint('这个聊天还没有消息')
+                            : ScrollablePositionedList.builder(
+                                itemScrollController: _itemScroll,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                itemCount: messages.length,
+                                itemBuilder: (context, i) {
+                                  final m = messages[i];
+                                  final count = swipeTexts(m).length;
+                                  final shown =
+                                      _swipeView[m.index] ??
+                                      initialSwipeIndex(m);
+                                  final result = _renderCache.render(
+                                    _requestFor(m, shown, tags, regex),
                                   );
-                            final imageSlotCount = result.missingBody
-                                ? 0
-                                : chatImageSlotCount(
-                                    m,
-                                    messageText: swipeText(m, shown),
+                                  final imagePaths = result.missingBody
+                                      ? const <String>[]
+                                      : chatImagePaths(
+                                          m,
+                                          swipeId: shown,
+                                          messageText: swipeText(m, shown),
+                                        );
+                                  final imageSlotCount = result.missingBody
+                                      ? 0
+                                      : chatImageSlotCount(
+                                          m,
+                                          messageText: swipeText(m, shown),
+                                        );
+                                  return _MessageTile(
+                                    message: m,
+                                    highlight: _focusIndex == i,
+                                    onLongPress: () => _openFloorActions(i),
+                                    result: result,
+                                    swipeIndex: count > 1 ? shown : -1,
+                                    swipeCount: count,
+                                    onShiftSwipe: (d) => _shiftSwipeView(m, d),
+                                    imagePaths: imagePaths,
+                                    imageSlotCount: imageSlotCount,
+                                    imageCache: imageCache,
+                                    textStyle: TextStyle(
+                                      fontSize: style.fontSize,
+                                      height: style.lineHeight,
+                                    ),
                                   );
-                            return _MessageTile(
-                              message: m,
-                              highlight: _focusIndex == i,
-                              onLongPress: () => _openFloorActions(i),
-                              result: result,
-                              swipeIndex: count > 1 ? shown : -1,
-                              swipeCount: count,
-                              onShiftSwipe: (d) => _shiftSwipeView(m, d),
-                              imagePaths: imagePaths,
-                              imageSlotCount: imageSlotCount,
-                              imageCache: imageCache,
-                              textStyle: TextStyle(
-                                fontSize: style.fontSize,
-                                height: style.lineHeight,
+                                },
                               ),
-                            );
-                          },
+                      ),
+                      if (_newContentCount > 0 &&
+                          !(_searchOpen && _search.text.trim().isNotEmpty))
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 8,
+                          child: Center(
+                            child: FilledButton.tonal(
+                              key: const ValueKey('reader-new-content'),
+                              onPressed: _jumpToLatest,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.arrow_downward, size: 18),
+                                  const SizedBox(width: 6),
+                                  Text('有新内容 ($_newContentCount)'),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
+                    ],
+                  ),
                 ),
                 _buildComposer(),
               ],

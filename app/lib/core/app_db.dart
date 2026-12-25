@@ -5,7 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:st_protocol/st_protocol.dart';
 
-/// 本地库（设计稿 §7 的 M1 子集：快照 / 消息 / 角色缓存 / 键值设置 + 待定请求）。
+/// 本地库（设计稿 §7 的 M1 子集：快照 / 消息 / 角色缓存 / 键值设置 / 草稿 + 待定请求）。
 class AppDb {
   AppDb._(this._db);
 
@@ -13,10 +13,11 @@ class AppDb {
 
   static Future<AppDb> open({String? path}) async {
     final dbPath =
-        path ?? p.join((await getApplicationSupportDirectory()).path, 'stgo.db');
+        path ??
+        p.join((await getApplicationSupportDirectory()).path, 'stgo.db');
     final db = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE snapshots(
@@ -41,9 +42,11 @@ class AppDb {
             fetched_at INTEGER NOT NULL
           )''');
         await _createPendingTable(db);
+        await _createDraftTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createPendingTable(db);
+        if (oldVersion < 3) await _createDraftTable(db);
       },
     );
     return AppDb._(db);
@@ -69,6 +72,18 @@ class AppDb {
       'CREATE INDEX IF NOT EXISTS idx_pending_chat '
       'ON pending_request(base_url, avatar, chat)',
     );
+  }
+
+  static Future<void> _createDraftTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS draft(
+        base_url TEXT NOT NULL,
+        avatar TEXT NOT NULL,
+        chat TEXT NOT NULL,
+        text TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY(base_url, avatar, chat)
+      )''');
   }
 
   Future<void> close() => _db.close();
@@ -99,11 +114,7 @@ class AppDb {
         });
       } else {
         id = rows.first['id']! as int;
-        await txn.delete(
-          'messages',
-          where: 'snapshot_id = ?',
-          whereArgs: [id],
-        );
+        await txn.delete('messages', where: 'snapshot_id = ?', whereArgs: [id]);
         await txn.update(
           'snapshots',
           {'fetched_at': now},
@@ -175,7 +186,9 @@ class AppDb {
       'text': pending.text,
       'epoch': pending.epoch,
       'state': pending.state,
-      'job_json': pending.job == null ? null : jsonEncode(pending.job!.toJson()),
+      'job_json': pending.job == null
+          ? null
+          : jsonEncode(pending.job!.toJson()),
       'error': pending.error,
       'created_at': pending.createdAt,
       'updated_at': pending.updatedAt,
@@ -234,6 +247,50 @@ class AppDb {
       error: row['error'] is String ? row['error']! as String : '',
       createdAt: row['created_at']! as int,
       updatedAt: row['updated_at']! as int,
+    );
+  }
+
+  // ---- 草稿（按 服务器/角色/聊天 隔离，退出不清；设计稿 §7） ----
+
+  Future<void> saveDraft(
+    String baseUrl,
+    String avatar,
+    String chat,
+    String text, {
+    int? updatedAt,
+  }) async {
+    await _db.insert('draft', {
+      'base_url': baseUrl,
+      'avatar': avatar,
+      'chat': chat,
+      'text': text,
+      'updated_at': updatedAt ?? DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<({String text, int updatedAt})?> loadDraft(
+    String baseUrl,
+    String avatar,
+    String chat,
+  ) async {
+    final rows = await _db.query(
+      'draft',
+      columns: ['text', 'updated_at'],
+      where: 'base_url = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, avatar, chat],
+    );
+    if (rows.isEmpty) return null;
+    return (
+      text: rows.first['text']! as String,
+      updatedAt: rows.first['updated_at']! as int,
+    );
+  }
+
+  Future<void> deleteDraft(String baseUrl, String avatar, String chat) async {
+    await _db.delete(
+      'draft',
+      where: 'base_url = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, avatar, chat],
     );
   }
 

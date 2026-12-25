@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
+import '../../core/repository.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../remote/remote_status.dart';
@@ -38,20 +39,78 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _polling = false;
   String? _baselineChatVersion;
 
+  Timer? _draftTimer;
+  bool _draftLoaded = false;
+  StRepository? _repoRef;
+  String _draftSeenText = '';
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _input.addListener(_onInputChanged);
     _load();
     _recoverPending();
+    _loadDraft();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopPolling();
+    _draftTimer?.cancel();
+    _input.removeListener(_onInputChanged);
+    if (_draftLoaded) unawaited(_persistDraft(_input.text));
     _input.dispose();
     super.dispose();
+  }
+
+  // ---- 草稿：按聊天隔离，退出不清；发送成功即清（设计稿 §7） ----
+
+  Future<void> _loadDraft() async {
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    _repoRef = repo;
+    try {
+      final d = await repo.db.loadDraft(repo.baseUrl, widget.avatar, _chatId);
+      if (!mounted) return;
+      if (d != null && d.text.isNotEmpty && _input.text.isEmpty) {
+        _input.text = d.text;
+        _input.selection = TextSelection.collapsed(offset: _input.text.length);
+      }
+    } on Object {
+      // 草稿读失败不阻塞阅读。
+    }
+    _draftSeenText = _input.text;
+    _draftLoaded = true;
+  }
+
+  void _onInputChanged() {
+    if (!_draftLoaded) return;
+    final repo = _repoRef;
+    if (repo == null) return;
+    // 光标/选区变动也会通知，内容没变不重复落盘。
+    final text = _input.text;
+    if (text == _draftSeenText) return;
+    _draftSeenText = text;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 400), () {
+      unawaited(_persistDraft(text));
+    });
+  }
+
+  Future<void> _persistDraft(String text) async {
+    final repo = _repoRef;
+    if (repo == null) return;
+    try {
+      if (text.trim().isEmpty) {
+        await repo.db.deleteDraft(repo.baseUrl, widget.avatar, _chatId);
+      } else {
+        await repo.db.saveDraft(repo.baseUrl, widget.avatar, _chatId, text);
+      }
+    } on Object {
+      // 草稿写失败不打扰阅读。
+    }
   }
 
   bool _pendingActive(PendingRequest p) {
@@ -207,6 +266,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
+    _repoRef ??= repo;
     setState(() {
       _sending = true;
       _sendStatus = '正在确认电脑状态…';
@@ -229,6 +289,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       );
       if (!mounted) return;
       _input.clear();
+      _draftTimer?.cancel();
+      unawaited(_persistDraft(''));
       setState(() {
         _pending = pending;
         _sendStatus = describePendingRequest(pending);

@@ -99,6 +99,24 @@ void main() {
     test('handles unclosed selected tag at end of input', () {
       expect(projectReaderText('<content>未闭合正文'), isNull);
     });
+
+    test('unwrap 复用标签模式并跨 LRU 容量保持结果一致', () {
+      for (var i = 0; i < 40; i++) {
+        final tag = 't$i';
+        final raw = '<$tag>a</$tag><$tag>b</$tag><think>hidden</think>x';
+        expect(unwrapReaderTags(raw, [tag]), 'a\n\nbhiddenx');
+        expect(
+          unwrapReaderTags(raw, [tag.toUpperCase()]),
+          'a\n\nbhiddenx',
+          reason: '标签大小写归一后应命中同一缓存结果',
+        );
+      }
+      // 超出 32 个缓存项后，最早的模式被淘汰并可重新计算。
+      expect(
+        unwrapReaderTags('<t0>a</t0><t0>b</t0><think>h</think>', ['t0']),
+        'a\n\nbh',
+      );
+    });
   });
 
   group('DisplayRegexConfig', () {
@@ -416,6 +434,36 @@ void main() {
       );
       expect(result.mode, DisplayRenderMode.html);
       expect(result.text, '<div>你好</div>');
+    });
+
+    test('CRLF 交互文档围栏经真实渲染入口被隔离而非执行', () {
+      const regex = DisplayRegexConfig(
+        scripts: [
+          DisplayRegexScript(
+            id: 'inject',
+            name: 'inject',
+            findRegex: '/EVIL/g',
+            replaceString: '<script>evil()</script>',
+            placement: [regexPlacementAiOutput],
+            markdownOnly: true,
+          ),
+        ],
+      );
+      for (var i = 0; i < 3; i++) {
+        final result = renderDisplay(
+          const DisplayRequest(
+            rawText: '<content>前\n```html\r\n<div>hi</div>EVIL\r\n```\r\n后</content>',
+            name: 'Alice',
+            characterName: 'Alice',
+            depth: 0,
+            regex: regex,
+          ),
+        );
+        expect(result.missingBody, isFalse);
+        expect(result.text, contains(omittedDocument));
+        expect(result.text, isNot(contains('evil()')));
+        expect(result.text, isNot(contains('<div>')));
+      }
     });
 
     test('markdown without HTML keeps formatting', () {

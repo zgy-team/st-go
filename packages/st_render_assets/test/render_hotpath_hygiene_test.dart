@@ -17,10 +17,12 @@ void main() {
   group('渲染清洗热路径正则预编译', () {
     late String sanitizer;
     late String pipeline;
+    late String readerTags;
 
     setUpAll(() {
       sanitizer = File('lib/src/html_sanitizer.dart').readAsStringSync();
       pipeline = File('lib/src/display_pipeline.dart').readAsStringSync();
+      readerTags = File('lib/src/reader_tags.dart').readAsStringSync();
     });
 
     test('逐标签清洗与属性处理函数体内不构造 RegExp', () {
@@ -98,6 +100,124 @@ void main() {
         sanitizeHtml('<div>safe<script>alert(1)</script>'),
         '<div>safe</div>',
       );
+    });
+
+    test('正文标签投影与 unwrap 热路径不在函数体内构造 RegExp', () {
+      final sections = <String, String>{
+        'parseReaderTags': _section(
+          readerTags,
+          'List<String>? parseReaderTags(',
+          'String _cleanTagName(',
+        ),
+        '_cleanTagName': _section(
+          readerTags,
+          'String _cleanTagName(',
+          'String unwrapReaderTags(',
+        ),
+        'unwrapReaderTags': _section(
+          readerTags,
+          'String unwrapReaderTags(',
+          'String? projectReaderText(',
+        ),
+        'projectReaderText': _section(
+          readerTags,
+          'String? projectReaderText(',
+          'int _findTagEnd(',
+        ),
+      };
+      for (final entry in sections.entries) {
+        expect(
+          entry.value.contains('RegExp('),
+          isFalse,
+          reason: '${entry.key} 热路径不应在函数体内逐次构造 RegExp',
+        );
+      }
+    });
+
+    test('危险容器跳过、被动正文剥离与围栏关闭不逐次构造 RegExp', () {
+      final sections = <String, String>{
+        '_skipElement': _section(
+          sanitizer,
+          'int _skipElement(',
+          'String _sanitizeAttrs(',
+        ),
+        'passiveDocumentBody': _section(
+          sanitizer,
+          'String passiveDocumentBody(',
+          'String projectDocuments(',
+        ),
+        'projectDocuments': _section(
+          sanitizer,
+          'String projectDocuments(',
+          'bool _isClosingFence(',
+        ),
+        '_isClosingFence': _section(
+          sanitizer,
+          'bool _isClosingFence(',
+          'String _projectPlainBlocks(',
+        ),
+      };
+      for (final entry in sections.entries) {
+        expect(
+          entry.value.contains('RegExp('),
+          isFalse,
+          reason: '${entry.key} 不应逐次构造 RegExp',
+        );
+      }
+    });
+
+    bool projectsInteractive(String close, {String newline = '\n'}) {
+      const body = '<div>hi</div><script>evil()</script>';
+      final out = projectDocuments(
+        '```html$newline$body$newline$close$newline',
+        (source) => '[OMITTED]',
+      );
+      return out.contains('[OMITTED]') && !out.contains('evil()');
+    }
+
+    test('围栏关闭识别保持 0-3 空格缩进、长度、空白与 CRLF 语义', () {
+      for (final close in ['```', '   ```', '````', '``` \t', '```\r']) {
+        expect(
+          projectsInteractive(close),
+          isTrue,
+          reason: '应识别为关闭围栏: ${close.replaceAll('\r', r'\r')}',
+        );
+      }
+      expect(projectsInteractive('```', newline: '\r\n'), isTrue);
+      expect(
+        projectDocuments(
+          '~~~html\n<div>hi</div><script>evil()</script>\n~~~~\n',
+          (source) => '[OMITTED]',
+        ),
+        contains('[OMITTED]'),
+      );
+      for (final close in ['    ```', '``', '``~', '```\r ', '~~~~']) {
+        expect(
+          projectsInteractive(close),
+          isFalse,
+          reason: '不应识别为关闭围栏: ${close.replaceAll('\r', r'\r')}',
+        );
+      }
+    });
+
+    test('被动正文剥离与嵌套危险容器跳过多轮保持一致', () {
+      const html =
+          '<!doctype html><html><body>A<!-- c --><script>x</script>B'
+          '<style>y</style>C<IFRAME src=x>z</IFRAME>D<object>o</object>E'
+          '<noscript>n</noscript>F<template>t</template>G</body></html>';
+      for (var i = 0; i < 3; i++) {
+        expect(passiveDocumentBody(html), 'ABCDEFG');
+      }
+      for (var i = 0; i < 3; i++) {
+        expect(
+          sanitizeHtml(
+            '<div>A<SCRIPT>x<Svg>nested</SVG></SCRIPT>B</div>'
+            '<svg><svg>inner</svg><text>bad</text></svg>'
+            '<p>b</p>',
+          ),
+          '<div>AB</div><p>b</p>',
+        );
+      }
     });
   });
 }

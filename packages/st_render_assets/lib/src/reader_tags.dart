@@ -4,6 +4,8 @@
 /// 行内代码与 HTML 注释，避免把示例里的 `<content>` 当成真实正文边界。
 library;
 
+import 'dart:collection';
+
 const List<String> defaultReaderTags = ['content'];
 
 const Set<String> thoughtTags = {
@@ -33,7 +35,64 @@ const Set<String> droppedTags = {
 
 const Set<String> rawTextTags = {'script', 'style', 'textarea', 'xmp'};
 
+// 正文标签投影每个楼层都会走，正则与按标签展开的模式必须复用；不要在热路径
+// 函数体内构造 RegExp（回归见 render_hotpath_hygiene_test.dart）。
 final RegExp _tagName = RegExp(r'^[a-z][a-z0-9_:-]*$');
+final RegExp _tagSeparatorPattern = RegExp(r'[\s,，、;；]+');
+final RegExp _tagAngleWrapperPattern = RegExp(r'^<|>$');
+final RegExp _tagCleanPattern = RegExp(r'[^a-z0-9_:-]');
+final RegExp _flushVisibleMarkupPattern = RegExp(
+  r'<(?:img|hr)\b',
+  caseSensitive: false,
+);
+final RegExp _rawTextOpenPattern = RegExp(
+  r'<(script|style|textarea|xmp)(?=[\s/>])',
+  caseSensitive: false,
+);
+final Map<String, RegExp> _rawTextClosePatterns = {
+  for (final name in rawTextTags)
+    name: RegExp('</$name\\s*>', caseSensitive: false),
+};
+final RegExp _closingTagPattern = RegExp(r'</\s*([A-Za-z][A-Za-z0-9:_-]*)\s*>');
+final RegExp _openingTagPattern = RegExp(
+  r'''<([A-Za-z][A-Za-z0-9:_-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>''',
+);
+
+class _UnwrapPatterns {
+  const _UnwrapPatterns(this.adjacent, this.marker);
+
+  final List<RegExp> adjacent;
+  final RegExp marker;
+}
+
+final LinkedHashMap<String, _UnwrapPatterns> _unwrapPatternCache =
+    LinkedHashMap();
+const int _maxUnwrapPatternEntries = 32;
+
+/// 按清理后的标签列表复用 unwrap 所需的动态正则；命中时不创建 RegExp。
+_UnwrapPatterns _unwrapPatternsFor(List<String> selected) {
+  final key = selected.join('\u0001');
+  final hit = _unwrapPatternCache.remove(key);
+  if (hit != null) {
+    _unwrapPatternCache[key] = hit;
+    return hit;
+  }
+  final names = <String>{...selected, ...thoughtTags}.toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  final escaped = names.map(RegExp.escape).join('|');
+  final patterns = _UnwrapPatterns([
+    for (final tag in selected)
+      RegExp(
+        '</$tag(?:\\s[^>]*)?>\\s*(?=<$tag(?:\\s|>))',
+        caseSensitive: false,
+      ),
+  ], RegExp('</?(?:$escaped)(?=[\\s/>])[^>]*>', caseSensitive: false));
+  if (_unwrapPatternCache.length >= _maxUnwrapPatternEntries) {
+    _unwrapPatternCache.remove(_unwrapPatternCache.keys.first);
+  }
+  _unwrapPatternCache[key] = patterns;
+  return patterns;
+}
 
 /// 解析用户填写的正文标签列表；保留顺序与去重。
 ///
@@ -41,8 +100,10 @@ final RegExp _tagName = RegExp(r'^[a-z][a-z0-9_:-]*$');
 /// 空列表、危险标签（script/think 等）或非法名称返回 null，由调用方回退默认值。
 List<String>? parseReaderTags(String value) {
   final parts = value
-      .split(RegExp(r'[\s,，、;；]+'))
-      .map((e) => e.trim().replaceAll(RegExp(r'^<|>$'), '').toLowerCase())
+      .split(_tagSeparatorPattern)
+      .map(
+        (e) => e.trim().replaceAll(_tagAngleWrapperPattern, '').toLowerCase(),
+      )
       .where((e) => e.isNotEmpty)
       .toList();
   if (parts.isEmpty) return null;
@@ -57,35 +118,22 @@ List<String>? parseReaderTags(String value) {
 }
 
 String _cleanTagName(String name) =>
-    name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_:-]'), '');
+    name.toLowerCase().replaceAll(_tagCleanPattern, '');
 
 /// 把正文标签相关的标记从文本里移除，保留其它正则产出的 markup。
 String unwrapReaderTags(String text, List<String> tags) {
   if (tags.isEmpty || text.isEmpty) return text;
-  final names = <String>{
-    ...tags.map(_cleanTagName).where((e) => e.isNotEmpty),
-    ...thoughtTags,
-  }.toList()..sort((a, b) => b.length.compareTo(a.length));
-  if (names.isEmpty) return text;
-  final escaped = names.map(RegExp.escape).join('|');
   var out = text;
   // 同一正文标签相邻的闭/开标签之间补空行，避免楼层拼接。
   final selected = tags.map(_cleanTagName).where((e) => e.isNotEmpty).toList();
-  for (final tag in selected) {
-    final pattern = RegExp(
-      '</$tag(?:\\s[^>]*)?>\\s*(?=<$tag(?:\\s|>))',
-      caseSensitive: false,
-    );
+  final patterns = _unwrapPatternsFor(selected);
+  for (final pattern in patterns.adjacent) {
     out = out.replaceAllMapped(
       pattern,
       (m) => '${m.group(0)!.trimRight()}\n\n',
     );
   }
-  final marker = RegExp(
-    '</?(?:$escaped)(?=[\\s/>])[^>]*>',
-    caseSensitive: false,
-  );
-  return out.replaceAll(marker, '');
+  return out.replaceAll(patterns.marker, '');
 }
 
 /// 从原始消息投影显示正文；找不到任何选中标签内内容时返回 null。
@@ -116,7 +164,7 @@ String? projectReaderText(String raw, {List<String> tags = defaultReaderTags}) {
     if (selected.isNotEmpty) return;
     final body = part.toString();
     if (visibleBuffer.trim().isNotEmpty ||
-        RegExp(r'<(?:img|hr)\b', caseSensitive: false).hasMatch(body)) {
+        _flushVisibleMarkupPattern.hasMatch(body)) {
       out.write(body);
       hasContent = true;
     }
@@ -191,10 +239,7 @@ String? projectReaderText(String raw, {List<String> tags = defaultReaderTags}) {
     }
 
     // 原始文本容器：整个元素作为一个不可见的块（若在选区内也不保留脚本内容）。
-    final rawMatch = RegExp(
-      r'<(script|style|textarea|xmp)(?=[\s/>])',
-      caseSensitive: false,
-    ).matchAsPrefix(raw, i);
+    final rawMatch = _rawTextOpenPattern.matchAsPrefix(raw, i);
     if (rawMatch != null) {
       final name = rawMatch.group(1)!.toLowerCase();
       final openEnd = _findTagEnd(raw, i);
@@ -202,10 +247,9 @@ String? projectReaderText(String raw, {List<String> tags = defaultReaderTags}) {
         i = n;
         continue;
       }
-      final closePattern = RegExp(
-        '</$name\\s*>',
-        caseSensitive: false,
-      ).firstMatch(raw.substring(openEnd + 1));
+      final closePattern = _rawTextClosePatterns[name]!.firstMatch(
+        raw.substring(openEnd + 1),
+      );
       i = closePattern == null ? n : openEnd + 1 + closePattern.end;
       if (selected.isNotEmpty && !droppedTags.contains(name)) {
         part.write(raw.substring(rawMatch.start, i));
@@ -214,8 +258,7 @@ String? projectReaderText(String raw, {List<String> tags = defaultReaderTags}) {
     }
 
     if (raw.startsWith('</', i)) {
-      final m = RegExp(r'</\s*([A-Za-z][A-Za-z0-9:_-]*)\s*>')
-          .matchAsPrefix(raw, i);
+      final m = _closingTagPattern.matchAsPrefix(raw, i);
       if (m == null) {
         i++;
         if (hidden.isEmpty && selected.isNotEmpty) {
@@ -255,9 +298,7 @@ String? projectReaderText(String raw, {List<String> tags = defaultReaderTags}) {
       continue;
     }
 
-    final open = RegExp(
-      r'''<([A-Za-z][A-Za-z0-9:_-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>''',
-    ).matchAsPrefix(raw, i);
+    final open = _openingTagPattern.matchAsPrefix(raw, i);
     if (open == null) {
       i++;
       if (hidden.isEmpty && selected.isNotEmpty) {

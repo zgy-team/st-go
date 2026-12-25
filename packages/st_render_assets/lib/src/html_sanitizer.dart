@@ -119,11 +119,29 @@ final RegExp _htmlBodyPattern = RegExp(
   r'<body\b[^>]*>([\s\S]*?)</body\s*>',
   caseSensitive: false,
 );
-final RegExp _fenceOpenPattern = RegExp(r'^( {0,3})(`{3,}|~{3,})(.*)$');
+// 与关闭围栏一致，允许行尾的 `\r`，避免 CRLF 文本漏判整页/交互文档。
+final RegExp _fenceOpenPattern = RegExp(
+  r'^( {0,3})(`{3,}|~{3,})([^\r\n]*)\r?$',
+);
 final RegExp _plainDocumentPattern = RegExp(
   r'(^|\n)[ \t]*((?:<!doctype\s+html\b[^>]*>\s*)?<html(?:\s|>)[\s\S]*?</html\s*>|<!doctype\s+html\b[^>]*>[\s\S]*?</body\s*>)',
   caseSensitive: false,
 );
+final Map<String, RegExp> _skipElementPatterns = {
+  for (final name in _removeWithContent)
+    name: RegExp('<(/?)$name(?=[\\s/>])[^>]*>', caseSensitive: false),
+};
+final List<RegExp> _passiveBlockPatterns = [
+  for (final tag in const [
+    'script',
+    'style',
+    'iframe',
+    'object',
+    'noscript',
+    'template',
+  ])
+    RegExp('<$tag\\b[^>]*>[\\s\\S]*?(?:</$tag\\s*>|\$)', caseSensitive: false),
+];
 
 /// 将原始 HTML 片段清洗为可安全交给原生 HTML 渲染器的静态标记。
 ///
@@ -257,10 +275,8 @@ int _findTagEnd(String input, int start) {
 }
 
 int _skipElement(String input, int from, String name) {
-  final pattern = RegExp(
-    '<(/?)${RegExp.escape(name)}(?=[\\s/>])[^>]*>',
-    caseSensitive: false,
-  );
+  final pattern = _skipElementPatterns[name];
+  if (pattern == null) return input.length;
   var depth = 1;
   for (final m in pattern.allMatches(input, from)) {
     final closing = m.group(1) == '/';
@@ -339,21 +355,8 @@ bool isInteractiveHtmlFragment(String source, String info) {
 String passiveDocumentBody(String source) {
   var s = source;
   s = s.replaceAll(_htmlCommentPattern, '');
-  for (final tag in [
-    'script',
-    'style',
-    'iframe',
-    'object',
-    'noscript',
-    'template',
-  ]) {
-    s = s.replaceAll(
-      RegExp(
-        '<$tag\\b[^>]*>[\\s\\S]*?(?:</$tag\\s*>|\$)',
-        caseSensitive: false,
-      ),
-      '',
-    );
+  for (final pattern in _passiveBlockPatterns) {
+    s = s.replaceAll(pattern, '');
   }
   if (isFullHtmlDocument(source)) {
     final body = _htmlBodyPattern.firstMatch(s);
@@ -392,11 +395,8 @@ String projectDocuments(String text, String Function(String source) emit) {
     final indent = fence.group(1)!;
     final marker = fence.group(2)!;
     final info = fence.group(3)!.trim();
-    final close = RegExp(
-      '^ {0,3}${RegExp.escape(marker[0])}{${marker.length},}[ \\t]*\\r?\$',
-    );
     var end = i + 1;
-    while (end < lines.length && !close.hasMatch(lines[end])) {
+    while (end < lines.length && !_isClosingFence(lines[end], marker)) {
       end++;
     }
     if (end >= lines.length) {
@@ -419,6 +419,28 @@ String projectDocuments(String text, String Function(String source) emit) {
   }
   flushPlain(lines.length);
   return out.toString();
+}
+
+/// 与 `^ {0,3}<fence>{min,}[ \t]*\r?$` 等价，但不为每个围栏新建 RegExp。
+bool _isClosingFence(String line, String marker) {
+  var i = 0;
+  while (i < line.length && i < 3 && line.codeUnitAt(i) == 0x20) {
+    i++;
+  }
+  final fence = marker.codeUnitAt(0);
+  var count = 0;
+  while (i < line.length && line.codeUnitAt(i) == fence) {
+    i++;
+    count++;
+  }
+  if (count < marker.length) return false;
+  while (i < line.length) {
+    final c = line.codeUnitAt(i);
+    if (c != 0x20 && c != 0x09) break;
+    i++;
+  }
+  if (i < line.length && line.codeUnitAt(i) == 0x0D) i++;
+  return i == line.length;
 }
 
 String _projectPlainBlocks(String plain, String Function(String source) emit) {

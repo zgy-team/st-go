@@ -1,0 +1,104 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:st_go/features/remote/remote_status.dart';
+import 'package:st_protocol/st_protocol.dart';
+
+RemoteObserve _observe({
+  bool online = true,
+  String presence = 'fresh',
+  bool ready = true,
+  String blocker = '',
+}) => RemoteObserve(
+  epoch: 'e-1',
+  serverVersion: '0.1.22',
+  online: online,
+  workerPresence: presence,
+  ready: ready,
+  workerBlocker: blocker,
+);
+
+void main() {
+  group('describeRemoteStatus 对应设计稿 §6.1', () {
+    test('页面没接单（offline + absent / expired）', () {
+      for (final presence in ['absent', 'expired']) {
+        final v = describeRemoteStatus(
+          _observe(online: false, presence: presence, ready: false),
+        );
+        expect(v.title, '电脑页面没接单');
+        expect(v.tone, RemoteTone.offline);
+        expect(v.canSend, isFalse);
+        expect(v.hint, isNotEmpty);
+      }
+    });
+
+    test('电脑在另一条聊天 / 页面后台', () {
+      final other = describeRemoteStatus(
+        _observe(online: false, presence: 'other-chat', ready: false),
+      );
+      expect(other.title, '电脑在另一条聊天');
+      expect(other.canSend, isFalse);
+
+      // delayed 即使 ready=true 也不让发。
+      final delayed = describeRemoteStatus(
+        _observe(presence: 'delayed', ready: true),
+      );
+      expect(delayed.title, '电脑页面后台响应较慢');
+      expect(delayed.tone, RemoteTone.waiting);
+      expect(delayed.canSend, isFalse);
+    });
+
+    test('workerBlocker 各原因有中文标题与建议', () {
+      final expected = <String, String>{
+        'BUSY': '电脑正在处理请求',
+        'GENERATING': '电脑正在生成回复',
+        'ATTACHMENT': '电脑输入框有待发送的附件',
+        'MODEL_OFFLINE': '电脑的模型未连接',
+        'EDITING': '电脑正在编辑楼层',
+        'DRAFT': '电脑输入框有草稿',
+        'INPUT_MISSING': '电脑输入框还没就绪',
+      };
+      for (final e in expected.entries) {
+        final v = describeRemoteStatus(
+          _observe(ready: false, blocker: e.key),
+        );
+        expect(v.title, e.value, reason: e.key);
+        expect(v.canSend, isFalse, reason: e.key);
+        expect(v.hint, isNotEmpty, reason: e.key);
+      }
+      final unknown = describeRemoteStatus(
+        _observe(ready: false, blocker: 'SOMETHING_NEW'),
+      );
+      expect(unknown.title, '电脑未就绪');
+      expect(unknown.hint, contains('SOMETHING_NEW'));
+      expect(unknown.canSend, isFalse);
+    });
+
+    test('ready=true 且无阻塞才可发送', () {
+      final v = describeRemoteStatus(_observe());
+      expect(v.title, '电脑已就绪');
+      expect(v.tone, RemoteTone.ready);
+      expect(v.canSend, isTrue);
+      expect(v.hint, isEmpty);
+    });
+
+    test('online 但未就绪且无阻塞：等待', () {
+      final v = describeRemoteStatus(_observe(ready: false));
+      expect(v.title, '电脑还没就绪');
+      expect(v.tone, RemoteTone.waiting);
+      expect(v.canSend, isFalse);
+    });
+  });
+
+  test('任务状态与动作中文名，未知值原样显示', () {
+    expect(remoteJobStateLabel(RemoteJobStates.queued), '排队中');
+    expect(remoteJobStateLabel(RemoteJobStates.claimed), '电脑已接单');
+    expect(remoteJobStateLabel(RemoteJobStates.replied), '电脑已回复');
+    expect(remoteJobStateLabel(RemoteJobStates.done), '已完成');
+    expect(remoteJobStateLabel(RemoteJobStates.blocked), '被阻塞');
+    expect(remoteJobStateLabel('future_state'), 'future_state');
+
+    expect(remoteActionLabel(RemoteActions.send), '发送');
+    expect(remoteActionLabel(RemoteActions.roll), '重 roll');
+    expect(remoteActionLabel(RemoteActions.switchChat), '切换聊天');
+    expect(remoteActionLabel('new_action'), 'new_action');
+  });
+}

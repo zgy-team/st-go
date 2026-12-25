@@ -162,3 +162,18 @@ final characterChatsProvider =
       if (repo == null) return const [];
       return repo.loadCharacterChats(avatar);
     });
+
+/// 电脑页当前观察的聊天目标（会话内有效，不落盘）。
+class RemoteTargetNotifier extends Notifier<RemoteTarget?> {
+  @override
+  RemoteTarget? build() => null;
+
+  void select(RemoteTarget target) => state = target;
+
+  void clear() => state = null;
+}
+
+final remoteTargetProvider =
+    NotifierProvider<RemoteTargetNotifier, RemoteTarget?>(
+      RemoteTargetNotifier.new,
+    );

@@ -1,0 +1,49 @@
+st-go M1.5 渲染清洗热路径正则预编译 主机微基准（host L1，非真机/非门禁）
+日期：2026-12-25
+环境：Windows host（Git Bash），Dart VM（Flutter 3.50.4 / Dart 3.14.4），JIT，无 isolate
+工作树：v1.17.0+22（d30fa32）+ 本轮本地优化
+方法：临时脚本（验证后删除，不入库）直接调用 st_render_assets 公共 API；
+      每组先 warmup 再计平均值，同脚本通过 git stash 在旧源码与新源码之间切换测量。
+
+样例 A（10k 混合正文，与 v1.16 FNV 基准同 fixture）：
+      body = '## Scene\n\n**Bold** and *italic* 长正文 mixed markdown <div>safe</div> 配图提示 ' * 150
+      body=10800 字符，DisplayRequest raw='<content>$body</content>'（10819 字符），Mira/Mira/You，depth=3，
+      chatKey=server|acct|avatar|chat.jsonl；30 warmup + 500 次 renderDisplay miss 平均。
+      输出三轮 len=10800，mode=html，key=06fd738e628757c6（新旧一致）。
+
+优化前（每个开/闭标签 new RegExp，无属性 div 也编译属性正则）：
+run1: 3.2125 ms
+run2: 3.2438 ms
+run3: 3.1648 ms
+
+优化后（静态 RegExp 预编译 + _sanitizeAttrs 空属性快路径）：
+run1: 2.7535 ms
+run2: 2.7781 ms
+run3: 2.7730 ms
+=> 约 13–14% 降低（3.1648–3.2438 -> 2.7535–2.7781 ms）。
+
+样例 B（3000 个标签压力样例；10 warmup + 100 次 renderDisplay 平均）：
+body = '<div>safe</div> ' * 3000（48000 字符） / '<div class="safe">safe</div> ' * 3000（87000 字符）
+优化前 bare-tags：46.048 / 42.748 / 42.016 ms
+优化后 bare-tags：41.076 / 37.407 / 36.741 ms
+优化前 attr-tags：69.746 / 69.136 / 66.798 ms
+优化后 attr-tags：66.619 / 66.969 / 65.136 ms
+=> 无属性标签约 10–12% 降低；带属性标签降幅较小（噪声范围内），本轮未优化属性解析主体。
+
+样例 C（分段剖析，优化后，500–2000 次平均）：
+sanitizeHtml('<div>safe</div>' * 150)       avg=0.1563 ms
+sanitizeHtml('<div class="safe">safe</div>' * 150) avg=0.3527 ms
+sanitizeHtml(10k markdown+150 div)          avg=0.2787 ms
+renderDisplay(10k) miss                     avg=2.7449 ms
+=> 清洗只占冷 miss 约 10%；剩余主要是 Markdown/HTML 投影与渲染键，需 isolate/解析层优化才能进一步降。
+
+防回退测试（L1 单元）：
+packages/st_render_assets/test/render_hotpath_hygiene_test.dart（3 项）
+- 源码约束：sanitizeHtml/_sanitizeAttrs 函数体内不得再出现 `RegExp(`；文档识别/围栏投影/配图提示替换复用静态 RegExp。
+- 旧源码临时还原（git stash）运行：rc!=0，输出 `sanitizeHtml 热路径不应在函数体内逐次构造 RegExp`（2 项失败，保留记录）。
+- 恢复优化后三轮：均 +3: All tests passed!；全包 +40: All tests passed!。
+- 无属性标签快路径输出校验：未闭合 div 自动补齐、无属性 div 输出一致、危险属性剔除、script 连内容移除。
+
+结论（仅主机 L1）：
+- 本轮消除逐标签 RegExp 构造与无属性标签空属性处理，10k 冷 miss 约 3.2ms -> 2.77ms，输出/渲染 key 未变；
+- 不降低任何测试门禁，不改变 M0.5/M1.5 真机门禁；未测真机首屏/滚动/PSS/耗电。

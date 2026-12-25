@@ -78,31 +78,36 @@ class DisplayResult {
 
 /// 将成对的 `<bbi_image ...>...</bbi_image>` 替换为配图槽位；未配对的标签
 /// 只移除标签本身，保留其间文本（防止残缺标签把正文吞掉）。
+final RegExp _bbiPairedPattern = RegExp(
+  r'<bbi_image\b[^>]*>[\s\S]*?</bbi_image\s*>',
+  caseSensitive: false,
+);
+final RegExp _bbiTagPattern = RegExp(
+  r'</?bbi_image\b[^>]*>',
+  caseSensitive: false,
+);
+final RegExp _htmlDocumentStartPattern = RegExp(
+  r'^<(?:!doctype|html|body|div|table|section|article|main)\b',
+  caseSensitive: false,
+);
+final RegExp _htmlBlockPattern = RegExp(
+  r'<(?:div|p|table|ul|ol|blockquote|details|section|article|main|h[1-6])\b',
+  caseSensitive: false,
+);
+
 String hideImageTagPrompt(String text) {
   if (!text.contains('bbi_image')) return text;
-  var out = text.replaceAll(
-    RegExp(r'<bbi_image\b[^>]*>[\s\S]*?</bbi_image\s*>', caseSensitive: false),
-    '<div data-bbi-slot=""></div>',
-  );
-  out = out.replaceAll(
-    RegExp(r'</?bbi_image\b[^>]*>', caseSensitive: false),
-    '',
-  );
+  var out = text.replaceAll(_bbiPairedPattern, '<div data-bbi-slot=""></div>');
+  out = out.replaceAll(_bbiTagPattern, '');
   return out;
 }
 
 bool _looksLikeHtml(String text) {
   final trimmed = text.trimLeft();
-  if (RegExp(
-    r'^<(?:!doctype|html|body|div|table|section|article|main)\b',
-    caseSensitive: false,
-  ).hasMatch(trimmed)) {
+  if (_htmlDocumentStartPattern.hasMatch(trimmed)) {
     return true;
   }
-  return RegExp(
-    r'<(?:div|p|table|ul|ol|blockquote|details|section|article|main|h[1-6])\b',
-    caseSensitive: false,
-  ).hasMatch(text);
+  return _htmlBlockPattern.hasMatch(text);
 }
 
 /// 核心纯函数：把一层消息渲染为安全的显示文档。

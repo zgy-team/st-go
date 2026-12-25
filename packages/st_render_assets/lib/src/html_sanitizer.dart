@@ -89,6 +89,42 @@ const Set<String> _allowedAttrs = {
   'data-bbi-slot',
 };
 
+// 清洗热路径会逐标签调用，正则只编译一次；不要移回函数体内。
+final RegExp _closeTagPattern = RegExp(r'^</\s*([A-Za-z][A-Za-z0-9:-]*)\s*>$');
+final RegExp _openTagPattern = RegExp(
+  r'^<\s*([A-Za-z][A-Za-z0-9:-]*)([\s\S]*?)>$',
+);
+final RegExp _attrPattern = RegExp(
+  r'''([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?''',
+);
+final RegExp _spanValuePattern = RegExp(r'^\d{1,3}$');
+final RegExp _fullHtmlDoctypePattern = RegExp(
+  r'^<!doctype\s+html\b',
+  caseSensitive: false,
+);
+final RegExp _fullHtmlTagPattern = RegExp(
+  r'^<html(?:\s|>)',
+  caseSensitive: false,
+);
+final RegExp _interactiveFragmentPattern = RegExp(
+  r'<(?:div|section|article|main|svg|style|details|body)\b',
+  caseSensitive: false,
+);
+final RegExp _scriptTagPattern = RegExp(
+  r'<script(?:\s|>)',
+  caseSensitive: false,
+);
+final RegExp _htmlCommentPattern = RegExp(r'<!--[\s\S]*?(?:-->|$)');
+final RegExp _htmlBodyPattern = RegExp(
+  r'<body\b[^>]*>([\s\S]*?)</body\s*>',
+  caseSensitive: false,
+);
+final RegExp _fenceOpenPattern = RegExp(r'^( {0,3})(`{3,}|~{3,})(.*)$');
+final RegExp _plainDocumentPattern = RegExp(
+  r'(^|\n)[ \t]*((?:<!doctype\s+html\b[^>]*>\s*)?<html(?:\s|>)[\s\S]*?</html\s*>|<!doctype\s+html\b[^>]*>[\s\S]*?</body\s*>)',
+  caseSensitive: false,
+);
+
 /// 将原始 HTML 片段清洗为可安全交给原生 HTML 渲染器的静态标记。
 ///
 /// - 不在白名单的标签默认去掉标签保留文字；
@@ -153,7 +189,7 @@ String sanitizeHtml(String input) {
 
     String? name;
     if (raw.startsWith('</')) {
-      final m = RegExp(r'^</\s*([A-Za-z][A-Za-z0-9:-]*)\s*>$').firstMatch(raw);
+      final m = _closeTagPattern.firstMatch(raw);
       if (m == null) continue;
       name = m.group(1)!.toLowerCase();
       if (_removeWithContent.contains(name) || !_allowedTags.contains(name)) {
@@ -168,8 +204,7 @@ String sanitizeHtml(String input) {
       continue;
     }
 
-    final open = RegExp(r'^<\s*([A-Za-z][A-Za-z0-9:-]*)([\s\S]*?)>$')
-        .firstMatch(raw);
+    final open = _openTagPattern.firstMatch(raw);
     if (open == null) {
       out.write('&lt;');
       i = lt + 1;
@@ -241,11 +276,9 @@ int _skipElement(String input, int from, String name) {
 }
 
 String _sanitizeAttrs(String tag, String raw) {
+  if (raw.isEmpty) return '';
   final result = StringBuffer();
-  final attrPattern = RegExp(
-    r'''([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?''',
-  );
-  for (final m in attrPattern.allMatches(raw)) {
+  for (final m in _attrPattern.allMatches(raw)) {
     final key = m.group(1)!.toLowerCase();
     if (!_allowedAttrs.contains(key)) continue;
     if (tag == 'a' && key != 'title' && key != 'class') continue;
@@ -263,7 +296,7 @@ String _sanitizeAttrs(String tag, String raw) {
     }
     if (value == null) continue;
     if (key == 'colspan' || key == 'rowspan' || key == 'start') {
-      if (!RegExp(r'^\d{1,3}$').hasMatch(value)) continue;
+      if (!_spanValuePattern.hasMatch(value)) continue;
     }
     if (key == 'class' || key == 'title') {
       if (value.length > 120) continue;
@@ -286,8 +319,7 @@ String _escapeAttr(String s) => s
 /// 是否整页 HTML 文档（doctype 或 `<html>` 开头）。
 bool isFullHtmlDocument(String source) {
   final s = source.trimLeft();
-  return RegExp(r'^<!doctype\s+html\b', caseSensitive: false).hasMatch(s) ||
-      RegExp(r'^<html(?:\s|>)', caseSensitive: false).hasMatch(s);
+  return _fullHtmlDoctypePattern.hasMatch(s) || _fullHtmlTagPattern.hasMatch(s);
 }
 
 /// 是否带脚本的交互 HTML 片段。
@@ -299,17 +331,14 @@ bool isInteractiveHtmlFragment(String source, String info) {
       lang.startsWith('htm '))) {
     return false;
   }
-  return RegExp(
-        r'<(?:div|section|article|main|svg|style|details|body)\b',
-        caseSensitive: false,
-      ).hasMatch(source) &&
-      RegExp(r'<script(?:\s|>)', caseSensitive: false).hasMatch(source);
+  return _interactiveFragmentPattern.hasMatch(source) &&
+      _scriptTagPattern.hasMatch(source);
 }
 
 /// 静态 HTML 展示内容：移除脚本/样式/框架/注释，整页文档只取 body。
 String passiveDocumentBody(String source) {
   var s = source;
-  s = s.replaceAll(RegExp(r'<!--[\s\S]*?(?:-->|$)'), '');
+  s = s.replaceAll(_htmlCommentPattern, '');
   for (final tag in [
     'script',
     'style',
@@ -327,10 +356,7 @@ String passiveDocumentBody(String source) {
     );
   }
   if (isFullHtmlDocument(source)) {
-    final body = RegExp(
-      r'<body\b[^>]*>([\s\S]*?)</body\s*>',
-      caseSensitive: false,
-    ).firstMatch(s);
+    final body = _htmlBodyPattern.firstMatch(s);
     return body == null ? '' : body.group(1)!.trim();
   }
   return s.trim();
@@ -358,7 +384,7 @@ String projectDocuments(String text, String Function(String source) emit) {
 
   while (i < lines.length) {
     final line = lines[i];
-    final fence = RegExp(r'^( {0,3})(`{3,}|~{3,})(.*)$').firstMatch(line);
+    final fence = _fenceOpenPattern.firstMatch(line);
     if (fence == null) {
       i++;
       continue;
@@ -397,11 +423,7 @@ String projectDocuments(String text, String Function(String source) emit) {
 
 String _projectPlainBlocks(String plain, String Function(String source) emit) {
   // 裸整页文档：<!doctype html>... 或 <html>...</html>。
-  final pattern = RegExp(
-    r'(^|\n)[ \t]*((?:<!doctype\s+html\b[^>]*>\s*)?<html(?:\s|>)[\s\S]*?</html\s*>|<!doctype\s+html\b[^>]*>[\s\S]*?</body\s*>)',
-    caseSensitive: false,
-  );
-  return plain.replaceAllMapped(pattern, (m) {
+  return plain.replaceAllMapped(_plainDocumentPattern, (m) {
     final leading = m.group(1) ?? '';
     final source = m.group(2)!;
     return '$leading${emit(source)}\n\n';

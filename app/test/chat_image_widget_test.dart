@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:st_client/st_client.dart';
+import 'package:st_go/core/device_profile.dart';
 import 'package:st_go/features/reader/chat_image.dart';
 import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
@@ -259,5 +260,30 @@ void main() {
     notifier.switchTo(const SessionState());
     expect(container.read(chatImageCacheProvider), isNull);
     expect(cacheB.peek(path), isNull);
+  });
+
+  test('chatImageCacheProvider 使用设备档位预算（低档图像缓存减半且不超硬门）', () {
+    final client = _ScopedClient('low');
+    addTearDown(client.close);
+    final container = ProviderContainer(
+      overrides: [
+        sessionProvider.overrideWith(
+          () => _TestSessionNotifier(
+            SessionState(
+              client: client,
+              baseUrl: 'https://st.test',
+              handle: 'low',
+            ),
+          ),
+        ),
+        readerCacheBudgetProvider.overrideWithValue(ReaderCacheBudget.lowTier),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final cache = container.read(chatImageCacheProvider)!;
+    expect(cache.maxBytes, 32 * 1024 * 1024);
+    expect(cache.maxEntries, 128);
+    expect(cache.maxBytes, lessThanOrEqualTo(64 * 1024 * 1024));
   });
 }

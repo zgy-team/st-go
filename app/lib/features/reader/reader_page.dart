@@ -50,7 +50,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   final _search = TextEditingController();
   final _itemScroll = ItemScrollController();
   final _itemPositions = ItemPositionsListener.create();
-  final RenderCache _renderCache = RenderCache(capacity: 160);
+  late final RenderCache _renderCache;
   DisplayRegexConfig _regex = const DisplayRegexConfig();
   String? _regexScope;
   Map<int, int> _depthByIndex = const {};
@@ -74,6 +74,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   @override
   void initState() {
     super.initState();
+    _renderCache = RenderCache(
+      capacity: ref.read(readerCacheBudgetProvider).renderCacheCapacity,
+    );
     _input.addListener(_onInputChanged);
     _itemPositions.itemPositions.addListener(_onVisiblePositionsChanged);
   }
@@ -214,6 +217,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   /// 供回归测试确认低内存通知确实释放了阅读器进程内渲染缓存。
   int get debugRenderCacheLength => _renderCache.length;
+
+  /// 供回归测试确认设备档位预算已作用于渲染窗口。
+  int get debugRenderCacheCapacity => _renderCache.capacity;
 
   Future<void> _openReaderTagEditor(List<String> current) async {
     var draft = current.join(', ');

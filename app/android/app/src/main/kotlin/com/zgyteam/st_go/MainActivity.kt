@@ -1,6 +1,8 @@
 package com.zgyteam.st_go
 
 import android.Manifest
+import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -46,6 +48,25 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // 只读设备内存档位：Dart 启动时探测一次，用于选择低档缓存预算。
+        val deviceCh = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "stgo/device",
+        )
+        deviceCh.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "memoryInfo" -> {
+                    val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                    result.success(
+                        mapOf(
+                            "lowRam" to am.isLowRamDevice,
+                            "memoryClassMb" to am.memoryClass,
+                        ),
+                    )
+                }
+                else -> result.notImplemented()
+            }
+        }
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
         channel = ch
         ch.setMethodCallHandler { call, result ->

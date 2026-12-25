@@ -5,6 +5,7 @@ import 'package:st_protocol/st_protocol.dart';
 import 'package:st_render_assets/st_render_assets.dart';
 
 import '../core/app_db.dart';
+import '../core/device_profile.dart';
 import '../core/reader_style.dart';
 import '../core/remote_keepalive.dart';
 import '../core/repository.dart';
@@ -19,6 +20,11 @@ final appDbProvider = Provider<AppDb>(
 final sessionStoreProvider = Provider<SessionStore>(
   (ref) =>
       throw UnimplementedError('sessionStoreProvider 需要在 main() 里 override'),
+);
+
+/// 当前设备的阅读缓存预算：启动时由 [DeviceProfile] 探测一次，测试可覆盖。
+final readerCacheBudgetProvider = Provider<ReaderCacheBudget>(
+  (ref) => DeviceProfile.instance.budget,
 );
 final initialSessionProvider = Provider<StoredSession?>((ref) => null);
 final initialThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.system);
@@ -355,6 +361,7 @@ final readerTagsProvider = NotifierProvider<ReaderTagsNotifier, List<String>>(
 /// 迟到的下载结果不会再写入新作用域，也不会把上一账号的图片展示给下一账号。
 final chatImageCacheProvider = Provider<ChatImageCache?>((ref) {
   final session = ref.watch(sessionProvider);
+  final budget = ref.watch(readerCacheBudgetProvider);
   final client = session.client;
   final baseUrl = session.baseUrl;
   final handle = session.handle;
@@ -367,6 +374,8 @@ final chatImageCacheProvider = Provider<ChatImageCache?>((ref) {
   }
   final cache = ChatImageCache(
     scope: '$baseUrl|$handle',
+    maxBytes: budget.imageMaxBytes,
+    maxEntries: budget.imageMaxEntries,
     fetch: client.fetchChatImage,
     cancellableFetch: (path, request) =>
         client.fetchChatImage(path, request: request),

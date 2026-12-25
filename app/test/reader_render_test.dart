@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
+import 'package:st_go/core/device_profile.dart';
 import 'package:st_go/core/repository.dart';
 import 'package:st_go/core/session_store.dart';
 import 'package:st_go/core/sync_coordinator.dart';
@@ -82,6 +83,7 @@ Future<Widget> _scope({
   required StRepository repo,
   required AppDb db,
   required SyncCoordinator coordinator,
+  ReaderCacheBudget? budget,
   Key? key,
 }) async {
   return ProviderScope(
@@ -90,6 +92,7 @@ Future<Widget> _scope({
       appDbProvider.overrideWithValue(db),
       repositoryProvider.overrideWithValue(repo),
       syncCoordinatorProvider.overrideWithValue(coordinator),
+      if (budget != null) readerCacheBudgetProvider.overrideWithValue(budget),
       initialSessionProvider.overrideWithValue(
         StoredSession(
           baseUrl: 'https://st.test',
@@ -411,6 +414,61 @@ void main() {
         findsWidgets,
         reason: '清缓存不能丢失当前可见正文',
       );
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('低内存档设备打开阅读器时，渲染窗口容量按预算减半且正文正常', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-lowtier-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()
+      ..messages = [_msg(0, false, '<content>低档窗口正文</content>')];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+          budget: ReaderCacheBudget.lowTier,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('低档窗口正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '低档预算下正文仍正常投影渲染',
+      );
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      expect(state.debugRenderCacheCapacity, 80);
+      expect(
+        state.debugRenderCacheCapacity,
+        ReaderCacheBudget.lowTier.renderCacheCapacity,
+      );
+      expect(state.debugRenderCacheLength, greaterThan(0));
+      expect(state.debugRenderCacheLength, lessThanOrEqualTo(80));
     } finally {
       coordinator.dispose();
       await db.close();

@@ -80,6 +80,18 @@ void main() {
       expect(find.byTooltip('关闭'), findsOneWidget);
       expect(find.byTooltip('保存图片'), findsOneWidget);
       expect(find.byType(InteractiveViewer), findsOneWidget);
+      final viewerImage = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(InteractiveViewer),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(
+        viewerImage.image,
+        isA<ResizeImage>(),
+        reason: '全屏查看也必须按屏幕宽度降采样，避免大图解码撑爆内存',
+      );
+      expect((viewerImage.image as ResizeImage).width, lessThanOrEqualTo(2048));
 
       await tester.tap(find.byTooltip('关闭'));
       await tester.pumpAndSettle();

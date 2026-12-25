@@ -373,6 +373,24 @@ final chatImageCacheProvider = Provider<ChatImageCache?>((ref) {
   return cache;
 });
 
+/// 系统低内存通知：每次内存压力递增，触发缓存让位。
+///
+/// 清理图片字节缓存后由阅读器监听并清空渲染缓存；已显示的 Widget 仍可在
+/// 需要时重新按需加载/计算，不丢失聊天内容或未确认草稿。
+class MemoryPressureNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void onMemoryPressure() {
+    ref.read(chatImageCacheProvider)?.clear();
+    state = state + 1;
+  }
+}
+
+final memoryPressureProvider = NotifierProvider<MemoryPressureNotifier, int>(
+  MemoryPressureNotifier.new,
+);
+
 /// 当前账号的显示正则配置；加载中/失败时退回无脚本，不阻塞阅读。
 final displayRegexProvider = FutureProvider<DisplayRegexConfig>((ref) async {
   final repo = ref.watch(repositoryProvider);

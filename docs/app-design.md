@@ -275,7 +275,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 ### 8.6 M1.5 当前实现状态（2026-12-25，部分完成）
 
 - 已落码：`packages/st_render_assets` 的正文标签投影（默认 `content`，账号级自定义）、显示正则（`POST /api/settings/get`，Dart `RegExp`，placement/depth/capture/trim/substitute）、白名单 HTML 清洗与整页/交互文档隔离、`RenderCache` 有界 LRU、`rendererVersion='m1.5.0'`；`ReaderPage` 接入 `GptMarkdown`/`HtmlWidget(buildAsync:false)`，按可视 ±2 楼保留缓存，超长 Markdown 折叠；`st_client.settingsGet()` 与 `repository.loadDisplayRegexConfig()` 按账号缓存脱敏规则。
-- 与目标路线的差距：正则/投影/清洗仍在 UI isolate，尚未使用 QuickJS 或等价受限沙箱、无正则可取消/超时限制；正文标签只有账号级全局偏好，缺角色级；同源图片加载、`cacheWidth` 降采样、64MiB 图片 LRU、全屏查看/保存与失败重试已由 v1.5.0+6 补主机侧 L1/L2（见 M3 验收记录），但 `didHaveMemoryPressure`、低端机窗口缩减、离屏下载取消与真机图片内存未验；`AppDb` 快照仍全量读出/事务内删除重写，未实现窗口化分页与按楼层差量写入；`render_cache` 仍是进程内 LRU，未落 SQLite。
+- 与目标路线的差距：正则/投影/清洗仍在 UI isolate，尚未使用 QuickJS 或等价受限沙箱、无正则可取消/超时限制；正文标签只有账号级全局偏好，缺角色级；同源图片加载、`cacheWidth` 降采样、64MiB 图片 LRU、全屏查看/保存与失败重试已由 v1.5.0+6 补主机侧 L1/L2（见 M3 验收记录）；`didHaveMemoryPressure` 清图片/渲染缓存与全屏查看按屏幕物理宽度（上限 2048px）降采样已由 v1.5.1+7 补主机侧 L1/L2，但低端机分级窗口/图片缓存、离屏下载取消与真机图片内存未验；`AppDb` 快照仍全量读出/事务内删除重写，未实现窗口化分页与按楼层差量写入；`render_cache` 仍是进程内 LRU，未落 SQLite。
 - 验收口径：主机侧 L1/L2 与 2000 楼纯函数微基准见 [M1.5 验收记录](performance/M1.5.md)；这些数据不能替代 §8.1 的 Android 真机 A/B 档门禁。显示保真、真实 ST 规则金样、JS/Dart 正则差异、真机性能与省电仍待验。
 
 ## 9. 后台与通知
@@ -396,6 +396,8 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 > M1.5/M2.2/M3 进展（2026-12-25，v1.4.0+5）：I0 测试基线（v1.0.1+1）与 M2.1 账号隔离（v1.1.0+2）之后，M2.2 任务与快照同步分离（`SyncCoordinator`，v1.2.0+3，详见 `docs/performance/M2.2.md`）、M1.5 正文标签/显示正则/受控 HTML/窗口化缓存（`st_render_assets`，v1.3.0+4，详见 `docs/performance/M1.5.md`）、M3 柏宝绘手动 tag（能力门 + 确认 + 不自动重试，v1.4.0+5，详见 `docs/performance/M3.md`）已落码。主机侧 L1/L2：protocol 12、client 24、render 34、app 95 项通过，analyze 0，关键场景三轮复验；**QuickJS/后台 isolate、窗口化 DB 分页与差量写入、图片加载/查看/保存/重试、真实酒馆金样、Android 真机性能/省电/视觉 L3 均未验收，不改变 M0.5/M2/M3 阶段门禁结论**。
 >
 > M3 同源聊天配图进展（2026-12-25，v1.5.0+6）：基于 st-remote-poc 0.1.22 `extra.bbiImage` 契约完成只读配图路径选择（当前/显式 swipe、ready、prompt 原文匹配、slotSeq 最新）、客户端同源带会话加载（禁重定向、MIME/魔数校验、12MiB 上限、非白名单路径零请求）与 App 端 64MiB/256 条 LRU 降采样缓存、账号作用域 provider、加载/缺失/失败重试状态、全屏缩放查看与保存；迟到图继续由快照变化自动重绘，不用手动刷新。主机侧 L1/L2：protocol 18、client 32、render 34、app 112 项通过，analyze 0，关键场景三轮复验（详见 `docs/performance/M3.md`）；**仍缺真实酒馆/柏宝绘插件与 Android 真机 L3、低内存清理/离屏下载取消、楼层管理与移动端视觉验收，M0.5/M2/M3 阶段门禁不变**。
+>
+> M3 低内存保护进展（2026-12-25，v1.5.1+7）：`StGoApp` 接管系统 `didHaveMemoryPressure`，通过 `memoryPressureProvider` 清理当前账号配图字节缓存，并通知 `ReaderPage` 清空进程内渲染缓存；不清除会话、草稿、待定请求或当前可见正文。全屏查看按屏幕物理宽度（64–2048px）降采样，避免 12MiB 压缩图按原尺寸解码。主机侧 L1/L2：protocol 18、client 32、render 34、app 115 项通过，analyze 0，关键场景三轮复验（详见 `docs/performance/M3.md`）；**低端机分级窗口/更小图片缓存、离屏下载取消、真实图片解码内存与 Android 真机压力测试仍未验收，M0.5/M2/M3 阶段门禁不变**。
 >
 > **性能欠账（未清，不静默跳过）**：M0.5 闸门仍未判定——真机 A/B（2000 楼 × md/html/mixed）、QuickJS 管线、单 WebView 均未测，`docs/performance/M0.5.md` 只有 Linux host 初测。M1/M2 已按开发安排提前落码，但任何阶段发布前必须补真机基准、确认渲染路线，或按实测结果调整方案；在补齐前，M1 的渲染/DB/网络改动不能算「性能过关」。
 

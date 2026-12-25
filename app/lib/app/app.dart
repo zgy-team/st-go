@@ -54,6 +54,13 @@ class _StGoAppState extends ConsumerState<StGoApp> with WidgetsBindingObserver {
         ?.setAppActive(state == AppLifecycleState.resumed);
   }
 
+  @override
+  void didHaveMemoryPressure() {
+    // 先释放配图字节缓存；阅读器通过同一通知清空正文渲染缓存。
+    // 不注销会话、不清理草稿/待定请求，网络与任务状态保持不变。
+    ref.read(memoryPressureProvider.notifier).onMemoryPressure();
+  }
+
   void _openFromNotification(NotificationTarget target) {
     if (!mounted) return;
     if (!_ready) {

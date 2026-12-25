@@ -212,6 +212,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     if (keep.isNotEmpty) _renderCache.retainOnly(keep);
   }
 
+  /// 供回归测试确认低内存通知确实释放了阅读器进程内渲染缓存。
+  int get debugRenderCacheLength => _renderCache.length;
+
   Future<void> _openReaderTagEditor(List<String> current) async {
     var draft = current.join(', ');
     String? error;
@@ -900,6 +903,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 系统低内存时清空正文投影/渲染缓存；不重建数据、不打断当前阅读位置。
+    ref.listen<int>(memoryPressureProvider, (_, _) {
+      _renderCache.clear();
+    });
     final title = widget.chat.endsWith('.jsonl')
         ? widget.chat.substring(0, widget.chat.length - 6)
         : widget.chat;

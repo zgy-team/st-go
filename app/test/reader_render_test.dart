@@ -355,4 +355,66 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('低内存通知清空阅读器渲染缓存且保留当前正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-pressure-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()
+      ..messages = [_msg(0, false, '<content>保留正文</content>')];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('保留正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏正文',
+      );
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      expect(state.debugRenderCacheLength, greaterThan(0));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ReaderPage)),
+      );
+
+      container.read(memoryPressureProvider.notifier).onMemoryPressure();
+      await tester.pump();
+
+      expect(state.debugRenderCacheLength, 0, reason: '渲染缓存应立即释放');
+      expect(
+        find.textContaining('保留正文', findRichText: true),
+        findsWidgets,
+        reason: '清缓存不能丢失当前可见正文',
+      );
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

@@ -408,6 +408,10 @@ class _ChatImageViewerState extends State<_ChatImageViewer> {
 
   @override
   Widget build(BuildContext context) {
+    // 全屏查看也按屏幕物理宽度降采样，避免 12 MiB 压缩图解码成超大位图。
+    final viewWidth = MediaQuery.sizeOf(context).width;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final viewerCacheWidth = (viewWidth * dpr).clamp(64, 2048).round();
     return Dialog.fullscreen(
       backgroundColor: Colors.black,
       child: SafeArea(
@@ -418,7 +422,11 @@ class _ChatImageViewerState extends State<_ChatImageViewer> {
                 minScale: 0.8,
                 maxScale: 6,
                 child: Center(
-                  child: Image.memory(widget.bytes, fit: BoxFit.contain),
+                  child: Image.memory(
+                    widget.bytes,
+                    cacheWidth: viewerCacheWidth,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),

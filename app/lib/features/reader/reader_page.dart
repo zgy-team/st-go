@@ -686,6 +686,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           ? 0
           : _appendedFloorCount(old, msgs, oldStart);
       final anchor = oldStart > 0 ? _visibleTopAnchor() : null;
+      final nextSwipeView = remapSwipeViews(
+        oldMessages: old ?? const <ChatMessage>[],
+        newMessages: msgs,
+        views: _swipeView,
+      );
       setState(() {
         _windowGeneration++;
         _messages = msgs;
@@ -704,12 +709,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         _loadingFresh = false;
         if (appended > 0) _newContentCount += appended;
         if (event.removedIndexes.isNotEmpty) _focusIndex = null;
-        _swipeView.removeWhere((idx, view) {
-          if (idx < 0 || idx >= msgs.length) return true;
-          final m = msgs[idx];
-          if (m.index != idx) return true;
-          return view < 0 || view >= swipeTexts(m).length;
-        });
+        _swipeView
+          ..clear()
+          ..addAll(nextSwipeView);
       });
       if (anchor != null) _restoreAnchor(anchor);
       _jumpToFocusFloor(msgs.length);

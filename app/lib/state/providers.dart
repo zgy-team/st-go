@@ -38,13 +38,18 @@ class SessionNotifier extends Notifier<SessionState> {
   SessionState build() {
     final saved = ref.watch(initialSessionProvider);
     if (saved == null) return const SessionState();
-    final client = SillyTavernClient(baseUrl: saved.baseUrl)
-      ..restoreSession(saved.client);
-    return SessionState(
-      client: client,
-      baseUrl: saved.baseUrl,
-      handle: saved.handle,
-    );
+    try {
+      final client = SillyTavernClient(baseUrl: saved.baseUrl)
+        ..restoreSession(saved.client);
+      return SessionState(
+        client: client,
+        baseUrl: saved.baseUrl,
+        handle: saved.handle,
+      );
+    } on StException {
+      // 旧会话地址不合规（如明文 http）时直接视为未登录，不激活凭据。
+      return const SessionState();
+    }
   }
 
   Future<void> login({
@@ -53,26 +58,40 @@ class SessionNotifier extends Notifier<SessionState> {
     required String password,
   }) async {
     final normalized = SillyTavernClient.normalizeBaseUrl(baseUrl);
+    final normalizedHandle = handle.trim();
     if (normalized.isEmpty) {
       throw const StException(StChannel.network, 'NO_ROUTE');
     }
+    if (normalizedHandle.isEmpty || password.isEmpty) {
+      throw const StException(StChannel.protocol, 'INVALID_CREDENTIALS');
+    }
     final client = _clientFor(normalized);
+    await client.login(handle: normalizedHandle, password: password);
     try {
-      await client.login(handle: handle, password: password);
-    } on StException {
+      await ref
+          .read(sessionStoreProvider)
+          .save(
+            StoredSession(
+              baseUrl: normalized,
+              handle: normalizedHandle,
+              client: client.exportSession(),
+            ),
+          );
+    } on Object {
+      // 安全存储失败：绝不把未持久化的会话当成已登录，清掉内存凭据。
+      client.clearSession();
+      if (identical(_pending, client)) _pending = null;
+      client.close();
       rethrow;
     }
-    await ref
-        .read(sessionStoreProvider)
-        .save(
-          StoredSession(
-            baseUrl: normalized,
-            handle: handle,
-            client: client.exportSession(),
-          ),
-        );
     _pending = null;
-    state = SessionState(client: client, baseUrl: normalized, handle: handle);
+    final previous = state.client;
+    state = SessionState(
+      client: client,
+      baseUrl: normalized,
+      handle: normalizedHandle,
+    );
+    if (previous != null && !identical(previous, client)) previous.close();
   }
 
   /// 站点统一登录页（home-auth）；只在 login 报 GATEWAY_REQUIRED 后用。
@@ -110,6 +129,8 @@ class SessionNotifier extends Notifier<SessionState> {
     _pending?.close();
     _pending = null;
     final c = state.client;
+    // 先切到未登录态，让页面、仓库与缓存立即离开上一账号，再发注销请求。
+    state = const SessionState();
     try {
       await c?.logout();
     } on Object {
@@ -121,7 +142,6 @@ class SessionNotifier extends Notifier<SessionState> {
     } on Object {
       // 存储不可用也允许退出。
     }
-    state = const SessionState();
   }
 }
 
@@ -134,7 +154,11 @@ final repositoryProvider = Provider<StRepository?>((ref) {
   final session = ref.watch(sessionProvider);
   final client = session.client;
   if (client == null) return null;
-  return StRepository(client: client, db: ref.watch(appDbProvider));
+  return StRepository(
+    client: client,
+    db: ref.watch(appDbProvider),
+    account: session.handle!,
+  );
 });
 
 /// 主题模式（system / light / dark），持久化到本地库。
@@ -152,15 +176,48 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
-/// 启动时从 kv 读回的阅读样式。
-final initialReaderStyleProvider = Provider<ReaderStyle>(
-  (ref) => const ReaderStyle(),
-);
+/// 当前登录作用域：规范化服务器地址 + 账号；未登录为 null。
+String? _readerScope(SessionState s) {
+  if (!s.loggedIn || s.baseUrl == null || s.handle == null) return null;
+  if (s.handle!.isEmpty) return null;
+  return '${s.baseUrl}|${s.handle}';
+}
 
-/// 阅读器正文字号 / 行高，改完立刻生效并落 kv。
+/// 阅读器正文字号 / 行高：按服务器 + 已认证账号隔离，改完立刻生效并落 kv。
 class ReaderStyleNotifier extends Notifier<ReaderStyle> {
+  String? _scope;
+  String? _account;
+
   @override
-  ReaderStyle build() => ref.watch(initialReaderStyleProvider);
+  ReaderStyle build() {
+    final session = ref.watch(sessionProvider);
+    final scope = _readerScope(session);
+    _scope = scope;
+    _account = scope == null ? null : session.handle;
+    if (scope != null) {
+      Future.microtask(() => _load(scope));
+    }
+    // 切换账号或退出时先回到默认样式，绝不把上一账号的偏好展示给下一账号。
+    return const ReaderStyle();
+  }
+
+  Future<void> _load(String scope) async {
+    if (_scope != scope) return;
+    final account = _account;
+    if (account == null) return;
+    final Object? value;
+    try {
+      value =
+          (await ref
+                  .read(appDbProvider)
+                  .loadKv('setting|reader_style', account: account))
+              ?.value;
+    } on Object {
+      return;
+    }
+    if (_scope != scope) return;
+    state = ReaderStyle.fromKv(value);
+  }
 
   Future<void> setFontSize(double v) async {
     state = state.copyWith(fontSize: v);
@@ -177,8 +234,13 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
     await _save();
   }
 
-  Future<void> _save() =>
-      ref.read(appDbProvider).saveKv('setting|reader_style', state.toJson());
+  Future<void> _save() async {
+    final account = _account;
+    if (_scope == null || account == null) return;
+    await ref
+        .read(appDbProvider)
+        .saveKv('setting|reader_style', state.toJson(), account: account);
+  }
 }
 
 final readerStyleProvider = NotifierProvider<ReaderStyleNotifier, ReaderStyle>(
@@ -204,7 +266,11 @@ final characterChatsProvider = FutureProvider.family<List<ChatSummary>, String>(
 /// 电脑页当前观察的聊天目标（会话内有效，不落盘）。
 class RemoteTargetNotifier extends Notifier<RemoteTarget?> {
   @override
-  RemoteTarget? build() => null;
+  RemoteTarget? build() {
+    // 切换账号/退出后丢弃上一个会话观察的聊天目标。
+    ref.watch(sessionProvider);
+    return null;
+  }
 
   void select(RemoteTarget target) => state = target;
 

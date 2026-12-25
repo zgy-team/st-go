@@ -18,9 +18,12 @@ class SillyTavernClient {
   SillyTavernClient({required String baseUrl, Dio? dio})
     : baseUrl = normalizeBaseUrl(baseUrl),
       _dio = dio ?? Dio() {
+    _validateBaseUrl(this.baseUrl);
     _dio.options = _dio.options.copyWith(
       baseUrl: this.baseUrl,
       validateStatus: (_) => true,
+      // 凭据只发给用户配置的同源服务器；跨源重定向一律不跟随。
+      followRedirects: false,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 60),
       sendTimeout: const Duration(seconds: 20),
@@ -30,11 +33,13 @@ class SillyTavernClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          final cookie = cookies.header;
-          if (cookie != null) options.headers['Cookie'] = cookie;
-          final csrf = _csrf;
-          if (csrf != null && options.method.toUpperCase() == 'POST') {
-            options.headers['x-csrf-token'] = csrf;
+          if (_isSameOrigin(options.uri)) {
+            final cookie = cookies.header;
+            if (cookie != null) options.headers['Cookie'] = cookie;
+            final csrf = _csrf;
+            if (csrf != null && options.method.toUpperCase() == 'POST') {
+              options.headers['x-csrf-token'] = csrf;
+            }
           }
           handler.next(options);
         },
@@ -55,6 +60,37 @@ class SillyTavernClient {
   final Dio _dio;
   final CookieStore cookies = CookieStore();
   String? _csrf;
+  String? _handle;
+
+  static bool _isLoopbackHost(String host) {
+    final h = host.toLowerCase();
+    if (h == 'localhost' || h == '::1') return true;
+    final parts = h.split('.');
+    return parts.length == 4 &&
+        parts[0] == '127' &&
+        parts.skip(1).every((p) {
+          final n = int.tryParse(p);
+          return n != null && n >= 0 && n <= 255;
+        });
+  }
+
+  static void _validateBaseUrl(String normalized) {
+    final uri = Uri.tryParse(normalized);
+    if (uri == null ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        (uri.scheme != 'https' &&
+            !(uri.scheme == 'http' && _isLoopbackHost(uri.host)))) {
+      throw const StException(StChannel.network, 'INSECURE_HTTP');
+    }
+  }
+
+  bool _isSameOrigin(Uri uri) {
+    final base = Uri.parse(baseUrl);
+    return uri.scheme == base.scheme &&
+        uri.host.toLowerCase() == base.host.toLowerCase() &&
+        uri.port == base.port;
+  }
 
   static String normalizeBaseUrl(String raw) {
     var v = raw.trim();
@@ -69,6 +105,7 @@ class SillyTavernClient {
   }
 
   void _absorb(Response<dynamic> response) {
+    if (!_isSameOrigin(response.requestOptions.uri)) return;
     final map = response.headers.map['set-cookie'];
     if (map != null && map.isNotEmpty) cookies.absorb(map);
   }
@@ -78,10 +115,14 @@ class SillyTavernClient {
     'baseUrl': baseUrl,
     'cookies': cookies.toJson(),
     'csrf': _csrf,
+    if (_handle != null) 'handle': _handle,
   };
 
   /// 还原本地保存的会话；cookie 值原样恢复（过期时间保留）。
+  /// 保存的 baseUrl 与当前客户端不同源时拒绝恢复，避免把 A 站凭据发给 B 站。
   void restoreSession(Map<String, Object?> session) {
+    final saved = session['baseUrl'];
+    if (saved is! String || normalizeBaseUrl(saved) != baseUrl) return;
     final c = session['cookies'];
     if (c is Map) {
       final headers = <String>[];
@@ -103,11 +144,14 @@ class SillyTavernClient {
     }
     final csrf = session['csrf'];
     if (csrf is String && csrf.isNotEmpty) _csrf = csrf;
+    final handle = session['handle'];
+    _handle = handle is String ? handle : null;
   }
 
   void clearSession() {
     cookies.clear();
     _csrf = null;
+    _handle = null;
   }
 
   Future<String> _ensureCsrf() async {
@@ -206,6 +250,7 @@ class SillyTavernClient {
     final status = response.statusCode ?? 0;
     if (status >= 300 && status < 400) {
       _csrf = null;
+      _handle = user.trim();
       return;
     }
     if (status == 200) {
@@ -261,6 +306,7 @@ class SillyTavernClient {
     );
     _csrf = null;
     await _ensureCsrf();
+    _handle = handle;
   }
 
   Future<void> logout() async {
@@ -449,6 +495,14 @@ class SillyTavernClient {
         detail: _short(text),
       );
     }
+    if (status >= 300 && status < 400) {
+      throw StException(
+        StChannel.network,
+        'REDIRECT_BLOCKED',
+        statusCode: status,
+        detail: _short(response.headers.value('location')),
+      );
+    }
     if (decoded is Map && decoded['error'] is String) {
       final code = decoded['error'] as String;
       if (code.isNotEmpty) {
@@ -486,6 +540,14 @@ class SillyTavernClient {
     final status = response.statusCode ?? 0;
     final text = response.data ?? '';
     if (status == 200 || status == 204) return text;
+    if (status >= 300 && status < 400) {
+      throw StException(
+        StChannel.network,
+        'REDIRECT_BLOCKED',
+        statusCode: status,
+        detail: _short(response.headers.value('location')),
+      );
+    }
     if (login) {
       if (status == 401 || status == 403) {
         throw StException(

@@ -97,15 +97,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
     _repoRef = repo;
+    String? loaded;
     try {
-      final d = await repo.db.loadDraft(repo.baseUrl, widget.avatar, _chatId);
-      if (!mounted) return;
-      if (d != null && d.text.isNotEmpty && _input.text.isEmpty) {
-        _input.text = d.text;
-        _input.selection = TextSelection.collapsed(offset: _input.text.length);
-      }
+      final d = await repo.loadDraft(widget.avatar, _chatId);
+      loaded = d?.text;
     } on Object {
       // 草稿读失败不阻塞阅读。
+    }
+    // 迟到结果只能在仍是同一账号/同一仓库且页面未销毁时应用。
+    if (!mounted || !identical(ref.read(repositoryProvider), repo)) return;
+    if (loaded != null && loaded.isNotEmpty && _input.text.isEmpty) {
+      _input.text = loaded;
+      _input.selection = TextSelection.collapsed(offset: _input.text.length);
     }
     _draftSeenText = _input.text;
     _draftLoaded = true;
@@ -130,9 +133,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (repo == null) return;
     try {
       if (text.trim().isEmpty) {
-        await repo.db.deleteDraft(repo.baseUrl, widget.avatar, _chatId);
+        await repo.deleteDraft(widget.avatar, _chatId);
       } else {
-        await repo.db.saveDraft(repo.baseUrl, widget.avatar, _chatId, text);
+        await repo.saveDraft(widget.avatar, _chatId, text);
       }
     } on Object {
       // 草稿写失败不打扰阅读。
@@ -166,6 +169,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   RemoteTarget get _target =>
       RemoteTarget(avatar: widget.avatar, chat: _chatId);
 
+  bool _isCurrentRepo(StRepository repo) =>
+      mounted && identical(ref.read(repositoryProvider), repo);
+
   Future<void> _load({bool manual = false}) async {
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
@@ -178,7 +184,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
     try {
       final cached = await repo.cachedChat(widget.avatar, widget.chat);
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       if (cached != null) {
         setState(() {
           _messages = cached.messages;
@@ -190,12 +196,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       }
     } on Object {
       // 本地缓存读失败（如损坏行）当没有缓存，继续走网络刷新。
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
     }
 
     try {
       final fresh = await repo.fetchChat(widget.avatar, widget.chat);
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       _retryTimer?.cancel();
       _retryTimer = null;
       _retryAttempt = 0;
@@ -209,14 +215,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       });
       _jumpToFocusFloor(fresh.length);
     } on StException catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() {
         _error = e;
         _loadingFresh = false;
       });
       if (e.channel == StChannel.network) _scheduleRetry();
     } on Object catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() {
         _error = StException(StChannel.protocol, 'BAD_RESPONSE', detail: '$e');
         _loadingFresh = false;
@@ -325,15 +331,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _stopPolling();
       return;
     }
+    if (pending.account.isNotEmpty && pending.account != repo.account) {
+      _stopPolling();
+      return;
+    }
     _polling = true;
     var next = const Duration(seconds: 1);
     try {
       final observe = await repo.client.remoteObserve(pending.target);
       next = remotePollInterval(observe);
-      if (!mounted || _pending?.requestId != pending.requestId) return;
+      if (!_isCurrentRepo(repo) || _pending?.requestId != pending.requestId) {
+        return;
+      }
       ref.read(remoteKeepAliveProvider).touch();
       final resolved = await repo.resolvePending(pending, observe);
-      if (!mounted || _pending?.requestId != pending.requestId) return;
+      if (!_isCurrentRepo(repo) || _pending?.requestId != pending.requestId) {
+        return;
+      }
       final job = resolved.job;
       final changed =
           resolved.state != pending.state ||
@@ -362,14 +376,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         await _load();
       }
     } on StException catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '轮询失败：${e.userMessage}（稍后重试）');
     } on Object catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '轮询失败：$e（稍后重试）');
     } finally {
       _polling = false;
-      if (mounted &&
+      if (_isCurrentRepo(repo) &&
           gen == _pollGeneration &&
           _pending?.requestId == pending.requestId) {
         _schedulePoll(pending, next);
@@ -377,8 +391,19 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     }
   }
 
+  bool _guardUnresolvedPending() {
+    final active = _pending;
+    if (active != null && pendingNeedsReconcile(active)) {
+      _showSnack('上一条请求还没有确认结果，请先等待或到电脑页核对，不要重复发送');
+      setState(() => _sendStatus = describePendingRequest(active));
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _send() async {
     if (_sending) return;
+    if (!_guardUnresolvedPending()) return;
     final text = _input.text;
     final invalid = validateSendText(text);
     if (invalid != null) {
@@ -394,7 +419,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     });
     try {
       final observe = await repo.client.remoteObserve(_target);
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       final view = describeRemoteStatus(observe);
       if (!view.canSend) {
         setState(
@@ -407,25 +432,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         target: _target,
         text: text,
         epoch: observe.epoch,
+        serverVersion: observe.serverVersion,
       );
-      if (!mounted) return;
-      _input.clear();
-      _draftTimer?.cancel();
-      unawaited(_persistDraft(''));
+      if (!_isCurrentRepo(repo)) return;
       setState(() {
         _pending = pending;
         _sendStatus = describePendingRequest(pending);
       });
-      _startPolling(pending, initial: observe);
+      if (pending.state == PendingRequestState.sent ||
+          pending.state == PendingRequestState.unconfirmed) {
+        _input.clear();
+        _draftTimer?.cancel();
+        unawaited(_persistDraft(''));
+        _startPolling(pending, initial: observe);
+      }
     } on StException catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '发送失败：${e.userMessage}');
       _showSnack(e.userMessage);
     } on Object catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '发送失败：$e');
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (_isCurrentRepo(repo)) setState(() => _sending = false);
     }
   }
 
@@ -434,25 +463,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (repo == null) return;
     List<PendingRequest> rows;
     try {
-      rows = await repo.db.listPending(repo.baseUrl, widget.avatar, _chatId);
+      rows = await repo.listPendingForTarget(widget.avatar, _chatId);
     } on Object {
       return;
     }
     PendingRequest? active;
     for (final p in rows) {
-      if (p.state == PendingRequestState.queued) {
+      if (pendingNeedsReconcile(p)) {
         active = p;
         break;
       }
-      if (p.state == PendingRequestState.sent) {
-        final job = p.job;
-        if (job == null || !RemoteJobStates.isTerminal(job.state)) {
-          active = p;
-          break;
-        }
-      }
     }
-    if (active == null || !mounted) return;
+    if (active == null || !_isCurrentRepo(repo)) return;
     setState(() {
       _pending = active;
       _sendStatus = '有一条待确认的请求，正在核对…';
@@ -461,9 +483,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final target = active;
     try {
       final observe = await repo.client.remoteObserve(target.target);
-      if (!mounted || _pending?.requestId != target.requestId) return;
+      if (!_isCurrentRepo(repo) || _pending?.requestId != target.requestId) {
+        return;
+      }
       final resolved = await repo.resolvePending(target, observe);
-      if (!mounted || _pending?.requestId != target.requestId) return;
+      if (!_isCurrentRepo(repo) || _pending?.requestId != target.requestId) {
+        return;
+      }
       setState(() {
         _pending = resolved;
         _sendStatus = describePendingRequest(resolved);
@@ -476,10 +502,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _startPolling(resolved, initial: observe);
       }
     } on StException catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '核对请求失败：${e.userMessage}');
+      final cur = _pending;
+      if (cur != null &&
+          cur.requestId == target.requestId &&
+          pendingNeedsReconcile(cur)) {
+        _startPolling(cur);
+      }
     } on Object catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '核对请求失败：$e');
     }
   }
@@ -612,6 +644,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     String? text,
   }) async {
     if (_sending) return;
+    if (!_guardUnresolvedPending()) return;
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
     final messages = _messages;
@@ -639,7 +672,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     });
     try {
       final observe = await repo.client.remoteObserve(_target);
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       final view = describeRemoteStatus(observe);
       if (!view.canSend) {
         final why = view.hint.isEmpty
@@ -655,22 +688,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         epoch: observe.epoch,
         text: kind == FloorActionKind.edit ? text : null,
         ref: selectedRef,
+        serverVersion: observe.serverVersion,
       );
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() {
         _pending = pending;
         _sendStatus = describePendingRequest(pending);
       });
       _startPolling(pending, initial: observe);
     } on StException catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '${_labelOf(kind)}失败：${e.userMessage}');
       _showSnack(e.userMessage);
     } on Object catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() => _sendStatus = '${_labelOf(kind)}失败：$e');
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (_isCurrentRepo(repo)) setState(() => _sending = false);
     }
   }
 

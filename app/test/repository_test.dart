@@ -106,7 +106,7 @@ void main() {
     await server.start();
     final db = await AppDb.open(path: inMemoryDatabasePath);
     final client = SillyTavernClient(baseUrl: server.baseUrl);
-    final repo = StRepository(client: client, db: db);
+    final repo = StRepository(client: client, db: db, account: 'u');
 
     await client.login(handle: 'u', password: 'p');
 

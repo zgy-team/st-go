@@ -110,19 +110,19 @@ void main() {
       createdAt: now,
       updatedAt: now,
     );
-    await db.savePending('https://a.example', p);
-    final loaded = await db.loadPending('https://a.example', p.requestId);
+    await db.savePending('https://a.example', 'u', p);
+    final loaded = await db.loadPending('https://a.example', 'u', p.requestId);
     expect(loaded, isNotNull);
     expect(loaded!.text, 'hello');
     expect(loaded.target, _target);
     expect(loaded.job, isNull);
-    expect(await db.loadPending('https://b.example', p.requestId), isNull);
+    expect(await db.loadPending('https://b.example', 'u', p.requestId), isNull);
     expect(
-      await db.listPending('https://a.example', 'alice.png', 'chat1'),
+      await db.listPending('https://a.example', 'u', 'alice.png', 'chat1'),
       hasLength(1),
     );
     expect(
-      await db.listPending('https://a.example', 'bob.png', 'chat1'),
+      await db.listPending('https://a.example', 'u', 'bob.png', 'chat1'),
       isEmpty,
     );
 
@@ -137,14 +137,17 @@ void main() {
       createdAt: now + 10,
       updatedAt: now + 10,
     );
-    await db.savePending('https://a.example', pLate);
-    await db.savePending('https://b.example', p);
-    final serverRows = await db.listPendingServer('https://a.example');
+    await db.savePending('https://a.example', 'u', pLate);
+    await db.savePending('https://b.example', 'u', p);
+    final serverRows = await db.listPendingServer('https://a.example', 'u');
     // request_id 是主键：同 id 换个服务器保存会整体搬家，不是两条。
     expect(serverRows.map((r) => r.requestId), [pLate.requestId]);
     expect(serverRows.single.job, isNull);
     expect(
-      (await db.listPendingServer('https://b.example')).map((r) => r.requestId),
+      (await db.listPendingServer(
+        'https://b.example',
+        'u',
+      )).map((r) => r.requestId),
       [p.requestId],
     );
     // 再插一条老的，确认新的在前。
@@ -158,19 +161,23 @@ void main() {
       createdAt: now - 10,
       updatedAt: now - 10,
     );
-    await db.savePending('https://a.example', pOld);
+    await db.savePending('https://a.example', 'u', pOld);
     expect(
-      (await db.listPendingServer('https://a.example')).map((r) => r.requestId),
+      (await db.listPendingServer(
+        'https://a.example',
+        'u',
+      )).map((r) => r.requestId),
       [pLate.requestId, pOld.requestId],
     );
     expect(
       (await db.listPendingServer(
         'https://a.example',
+        'u',
         limit: 1,
       )).map((r) => r.requestId),
       [pLate.requestId],
     );
-    expect(await db.listPendingServer('https://c.example'), isEmpty);
+    expect(await db.listPendingServer('https://c.example', 'u'), isEmpty);
     await db.close();
 
     // v1 旧库（没有 pending_request 表）打开后自动升级到 v2。
@@ -199,9 +206,13 @@ void main() {
       createdAt: now,
       updatedAt: now,
     );
-    await upgraded.savePending('https://a.example', p2);
+    await upgraded.savePending('https://a.example', 'u', p2);
     expect(
-      (await upgraded.loadPending('https://a.example', p2.requestId))?.text,
+      (await upgraded.loadPending(
+        'https://a.example',
+        'u',
+        p2.requestId,
+      ))?.text,
       'v1 升级',
     );
     await upgraded.close();
@@ -214,7 +225,7 @@ void main() {
     final db = await AppDb.open(path: inMemoryDatabasePath);
     final client = SillyTavernClient(baseUrl: server.baseUrl);
     await client.login(handle: 'u', password: 'p');
-    final repo = StRepository(client: client, db: db);
+    final repo = StRepository(client: client, db: db, account: 'u');
 
     final p = await repo.sendPending(
       target: _target,
@@ -231,7 +242,7 @@ void main() {
     expect(p.job?.state, 'queued');
     expect(isValidRequestId(p.requestId), isTrue);
 
-    final stored = await db.loadPending(server.baseUrl, p.requestId);
+    final stored = await db.loadPending(server.baseUrl, 'u', p.requestId);
     expect(stored?.state, PendingRequestState.sent);
 
     await server.stop();
@@ -244,7 +255,7 @@ void main() {
     final db = await AppDb.open(path: inMemoryDatabasePath);
     final client = SillyTavernClient(baseUrl: server.baseUrl);
     await client.login(handle: 'u', password: 'p');
-    final repo = StRepository(client: client, db: db);
+    final repo = StRepository(client: client, db: db, account: 'u');
 
     await expectLater(
       repo.sendPending(target: _target, text: '你好', epoch: 'ep-1'),
@@ -253,7 +264,12 @@ void main() {
       ),
     );
     expect(server.enqueueCalls, 1);
-    final rows = await db.listPending(server.baseUrl, 'alice.png', 'chat1');
+    final rows = await db.listPending(
+      server.baseUrl,
+      'u',
+      'alice.png',
+      'chat1',
+    );
     expect(rows, hasLength(1));
     expect(rows.single.state, PendingRequestState.failed);
     expect(rows.single.error, 'WORKER_OFFLINE');
@@ -276,7 +292,7 @@ void main() {
     await server.start();
     final db = await AppDb.open(path: inMemoryDatabasePath);
     final client = SillyTavernClient(baseUrl: server.baseUrl);
-    final repo = StRepository(client: client, db: db);
+    final repo = StRepository(client: client, db: db, account: 'u');
     final now = DateTime.now().millisecondsSinceEpoch;
     final pending = PendingRequest(
       requestId: generateRequestId(),
@@ -288,7 +304,7 @@ void main() {
       createdAt: now,
       updatedAt: now,
     );
-    await db.savePending(server.baseUrl, pending);
+    await db.savePending(server.baseUrl, 'u', pending);
 
     final resolved = await repo.resolvePending(
       pending,
@@ -298,7 +314,7 @@ void main() {
     expect(resolved.error, 'QUEUE_RESET');
     expect(server.enqueueCalls, 0);
     expect(server.recoveryCalls, 0);
-    final stored = await db.loadPending(server.baseUrl, pending.requestId);
+    final stored = await db.loadPending(server.baseUrl, 'u', pending.requestId);
     expect(stored?.state, PendingRequestState.unknown);
 
     await server.stop();
@@ -312,7 +328,7 @@ void main() {
       await server.start();
       final db = await AppDb.open(path: inMemoryDatabasePath);
       final client = SillyTavernClient(baseUrl: server.baseUrl);
-      final repo = StRepository(client: client, db: db);
+      final repo = StRepository(client: client, db: db, account: 'u');
       final now = DateTime.now().millisecondsSinceEpoch;
       final requestId = generateRequestId();
       final pending = PendingRequest(
@@ -338,7 +354,7 @@ void main() {
       expect(resolved.job?.state, 'done');
       expect(server.recoveryCalls, 0);
 
-      final stored = await db.loadPending(server.baseUrl, requestId);
+      final stored = await db.loadPending(server.baseUrl, 'u', requestId);
       expect(stored?.job?.state, 'done');
 
       await server.stop();
@@ -351,7 +367,7 @@ void main() {
     final db = await AppDb.open(path: inMemoryDatabasePath);
     final client = SillyTavernClient(baseUrl: server.baseUrl);
     await client.login(handle: 'u', password: 'p');
-    final repo = StRepository(client: client, db: db);
+    final repo = StRepository(client: client, db: db, account: 'u');
     const ref = FloorRef(
       index: 1,
       sendDate: '2025-12-24T12:00:01',
@@ -360,8 +376,11 @@ void main() {
       contentVersion: 'abc12345',
     );
 
+    const deleteTarget = RemoteTarget(avatar: 'alice.png', chat: 'chat-del');
+    const editTarget = RemoteTarget(avatar: 'alice.png', chat: 'chat-edit');
+    const rollTarget = RemoteTarget(avatar: 'alice.png', chat: 'chat-roll');
     final deleted = await repo.enqueuePending(
-      target: _target,
+      target: deleteTarget,
       action: RemoteActions.delete,
       epoch: 'ep-1',
       ref: ref,
@@ -373,7 +392,7 @@ void main() {
     expect(deleted.state, PendingRequestState.sent);
 
     final edited = await repo.enqueuePending(
-      target: _target,
+      target: editTarget,
       action: RemoteActions.edit,
       epoch: 'ep-1',
       text: '新内容',
@@ -384,7 +403,7 @@ void main() {
     expect(edited.state, PendingRequestState.sent);
 
     final rolled = await repo.enqueuePending(
-      target: _target,
+      target: rollTarget,
       action: RemoteActions.roll,
       epoch: 'ep-1',
       ref: ref,

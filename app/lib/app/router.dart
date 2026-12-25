@@ -16,11 +16,24 @@ import 'shell.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
+  late final GoRouter router;
   ref.listen<SessionState>(sessionProvider, (prev, next) {
-    if ((prev?.loggedIn ?? false) != next.loggedIn) refresh.value++;
+    final was = prev?.loggedIn ?? false;
+    final now = next.loggedIn;
+    final switchedAccount =
+        was &&
+        now &&
+        (prev?.client != next.client ||
+            prev?.baseUrl != next.baseUrl ||
+            prev?.handle != next.handle);
+    if (was != now || switchedAccount) refresh.value++;
+    if (switchedAccount) {
+      // 同一进程内换号：立刻离开旧账号的阅读/电脑页，避免继续展示旧数据。
+      router.go('/chats');
+    }
   });
 
-  return GoRouter(
+  router = GoRouter(
     initialLocation: '/chats',
     observers: [remoteRouteObserver],
     refreshListenable: refresh,
@@ -64,4 +77,5 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  return router;
 });

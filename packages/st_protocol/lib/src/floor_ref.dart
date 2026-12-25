@@ -24,6 +24,16 @@ class FloorRef {
     'contentVersion': contentVersion,
   };
 
+  factory FloorRef.fromJson(Map<String, Object?> json) => FloorRef(
+    index: json['index'] is int ? json['index']! as int : 0,
+    sendDate: json['sendDate'] is String ? json['sendDate']! as String : '',
+    swipeId: json['swipeId'] is int ? json['swipeId']! as int : 0,
+    isUser: json['isUser'] == true,
+    contentVersion: json['contentVersion'] is String
+        ? json['contentVersion']! as String
+        : '',
+  );
+
   @override
   bool operator ==(Object other) =>
       other is FloorRef &&

@@ -142,8 +142,8 @@ flowchart TD
 
 | 阶段 | 状态（2026-12-25） | 证据 |
 |---|---|---|
-| I0 | 已修复本机等价检查并三轮通过；待新提交 CI 复核 | [I0 基线报告](performance/I0-baseline.md)；[原 CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
-| M2.1 | 待复现、实现与复验 | R01–R03 源码审查，非实机结论 |
+| I0 | 本机等价检查三轮通过；提交后 CI 复核 | [I0 基线报告](performance/I0-baseline.md)；[原 CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
+| M2.1 | 主机侧 L1/L2 通过（R01–R03）；L3/真机阻塞，阶段未通过 | [M2.1 验收记录](performance/M2.1.md)：app 75 项、client 21 项、protocol 12 项 |
 | M2.2 | 待复现、实现与复验 | R04 源码审查；当前已有部分遥控路径 |
 | M1.5 | 待实现、验证原生渲染管线 | R05；[主机初测](performance/M0.5.md) |
 | M0.5 / L3 | 未验收 | Android 真机、完整隔离 ST、后台性能待做 |

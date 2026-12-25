@@ -129,7 +129,7 @@ docs/
 | UI | Flutter（stable）、Material 3、go_router | 共享界面和平台适配；以本项目真机验收为准 |
 | 状态 | flutter_riverpod，手写 Notifier | 减少代码生成依赖 |
 | 网络 | dio + 自管 Cookie 存储 + CSRF 拦截器 | Cookie 加密落盘、可控重试 |
-| 本地 | sqlite3（WAL）、shared_preferences、flutter_secure_storage | 快照/草稿/待定请求/偏好/凭据分离 |
+| 本地 | sqlite3（WAL）、flutter_secure_storage | 快照/草稿/待定请求/偏好/凭据分离；缓存与偏好按服务器身份 + 已认证账号隔离（schema v4） |
 | 渲染 | 后台 isolate（QuickJS 正则 + 原生 Markdown/HTML 组件）；webview_flutter 仅内嵌 Web 兜底 | 性能优先，同时对齐显示语义 |
 | 图片 | 复用网络栈的自定义缓存加载 | 必须带会话 cookie |
 | 后台 | Android 原生前台服务 + 本地通知；MethodChannel/EventChannel | 秒级轮询不交给 WorkManager |
@@ -171,10 +171,10 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 ### 6.2 发送流程
 
-1. 生成 `requestId`（32 位小写 hex），连同目标、文本、`epoch`、`createdAt` 先写 `pending_request`。
-2. 调 `enqueue`；409/429 记录原因，不创建第二条请求。
+1. 生成 `requestId`（32 位小写 hex），连同账号作用域、目标、动作参数/ref/destination、文本、`epoch`、`createdAt` 先写 `pending_request`，状态为待提交；同账号同目标存在未解决请求时阻塞新提交。
+2. 调 `enqueue`；409/429 等明确拒绝记录原因并释放阻塞，不创建第二条请求；超时、断连、非预期响应记为结果未确认，不自动新建 ID。
 3. 按 §8.5 自适应轮询 `observe`（有任务 1s / 等回复 2s / 空闲前台 5s；后台仅待回复期间 2s）；任务进入 `claimed/replied/done` 或 `chatVersion` 变化 → 拉快照并渲染。
-4. 网络中断或进程被杀：重启后对 `pending_request` 查 `recovery-status`；`epoch` 变了（酒馆/插件重启）→ 标 `unknown`，提示去电脑核对，**不自动重发**。
+4. 网络中断或进程被杀：重启后只按原 `requestId` 对账：`send` 用 `observe.jobs`，非 send 用 `recovery-status`；`epoch` 变了（酒馆/插件重启）、列表截断或查不到 → 标 `unknown`，提示去电脑核对，**不自动重发**。
 5. 用户点「重新发送」才生成新 `requestId`；`tag` 永不自动重试。
 
 ### 6.3 楼层引用校验
@@ -198,13 +198,13 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 | `snapshot` | serverId, avatar, chat, chatVersion, rowCount, fetchedAt | 快照元信息（消息行在 `message` 表） |
 | `message` | serverId, avatar, chat, idx, sendDate, swipeId, json, contentVersion | 按 idx 建索引分页读，不把整包塞一列 |
 | `render_cache` | renderKey, kind(md/html), output, createdAt, hitAt | 渲染结果缓存，LRU 清理 |
-| `draft` | serverId, avatar, chat, text, updatedAt | 按聊天隔离，退出不清 |
-| `pending_request` | requestId, serverId, target, action, refJson, text, epoch, state, jobJson, createdAt, updatedAt | 幂等与恢复 |
-| `reader_pref` | serverId, scope(default/角色), tags | 正文标签 |
+| `draft` | base_url, account, avatar, chat, text, updated_at | 按服务器 + 账号 + 聊天隔离，退出不清 |
+| `pending_request` | request_id, base_url, account, avatar, chat, action, text, epoch, state, job_json, error, ref_json, destination_json, server_version, created_at, updated_at | 幂等与恢复；状态含待提交、已发送、结果未确认、明确拒绝、等待核对/unknown 与终态 |
+| `kv` / `reader_pref` | key/account/json/fetched_at；正文标签 | 角色/聊天列表缓存与主题/字号/阅读偏好按账号隔离（v4 起） |
 | `local_pref` | key, value | 主题/字号/行高/置顶/最近/语言 |
 | `diagnostic_ring` | ts, kind, status, serverId, brief | 环形日志，无正文无 cookie |
 
-草稿与待定请求不进服务端；快照仅本地。缓存策略：每个服务器保留最近 20 条聊天完整快照，图片 LRU 上限可配，清档案一起清。
+草稿与待定请求不进服务端；快照仅本地。v4 迁移把旧库无归属行保留在空账号隔离区，不自动认领给新账号，也不删除历史草稿或待定请求。缓存策略：每个服务器保留最近 20 条聊天完整快照，图片 LRU 上限可配，清档案一起清。
 
 性能向的数据规则：快照解析后按消息行写入 `message`，界面每页取约 100 行、内存窗口 200 行；`snapshot` 与 `message` 同一事务写；`chatVersion` 未变不重写消息；渲染结果由 `render_cache` 复用。
 
@@ -270,7 +270,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 ## 10. 安全与隐私
 
 - 仅 HTTPS；`networkSecurityConfig` 禁明文。自签证书不默认放行，只按指纹信任。
-- cookie/CSRF 进加密存储；密码不落盘（可选记住密码默认关闭，用 Keystore）。
+- cookie/CSRF 进加密存储；安全存储读写失败时登录/恢复明确失败，不静默回退明文文件；密码不落盘（可选记住密码默认关闭，用 Keystore）。公共客户端层拒绝非 HTTPS 地址，Cookie/CSRF 与跨源请求不转发。
 - 可选 App 锁（生物识别/系统 PIN）；敏感页可开 FLAG_SECURE。
 - 日志/诊断导出脱敏：不写正文、cookie、token、openid；发布前跑 `~/.dsh/scripts/publish-leak-check.sh --strict`。
 - 清除服务器档案同时清快照/草稿/待定请求；图片缓存可单独清理。
@@ -372,6 +372,8 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 > M1 进展（2026-12-24）：按主人指示先开 M1（M0.5 闸门欠账保留）。已接真实路由：`/login`、`/chats`、`/characters`、`/character`、`/chat`、`/remote`、`/settings`；登录页走 csrf + cookie 会话（密码不落盘，会话存 flutter_secure_storage，桌面缺 keyring 回退私有文件）；角色/聊天列表与角色详情网络优先、失败回退 sqlite kv 缓存；阅读器先读本地快照再拉最新（`/api/chats/get`），消息与快照落 sqlite，正文用 GptMarkdown（M0.5 的 md 路线）；主题 system/light/dark 可切换。`flutter analyze` 0 问题；`flutter test` 2 项通过（mock ST 服务器 + sqlite ffi）。未做/未验：角色/聊天头像图片（现用首字圆头像）、已读与未读标记、搜索、真机实测；M1 退出条件（§14 性能与验收项）尚未实测。构建：`flutter build apk --release --split-per-abi --target-platform android-arm64` 出包 26.9MB（`app-arm64-v8a-release.apk`，debug 签名，versionCode 2001）。2026-12-24 修复：release 包主 manifest 缺 INTERNET 权限导致「连不上服务器」，已补权限 + networkSecurityConfig 禁明文；登录加 home-auth 站点统一登录支持（GATEWAY_REQUIRED → 站点账号/密码 → ST 登录，含 TOTP 验证码）。
 >
 > M2 进展（2026-12-25）：遥控闭环代码完成，见 `docs/performance/M2.md` 验收表。observe 轮询（5s 定时 + 按 job 状态自适应）、ready 映射、enqueue 发送/编辑/删除/重 roll/切换电脑聊天、草稿、待定请求恢复（超时只查 recovery-status 不重发）、Android 前台服务与通知、通知点击深链、后台轮询均已落码；柏宝绘手动 tag（P1）未接。主机侧：st_protocol 12 项、st_client 17 项、app 58 项测试全过，analyze 0，debug 出包成功；**真机集成、性能、省电、Widget 金样未测，验收不通过**。
+>
+> M2.1 进展（2026-12-25，v1.1.0+2）：R01–R03 主机侧修复并验证，详见 `docs/performance/M2.1.md`。本地缓存/草稿/偏好/待定请求按规范化服务器身份 + 已认证账号隔离（schema v4，旧行空账号隔离）；安全存储失败不回退明文；待定请求先落盘、区分结果未确认与明确拒绝、按原 ID 对账且未知状态阻塞重复提交。主机侧：protocol 12、client 21、app 75 项测试通过，analyze 0，关键场景三轮复验；**真实酒馆/Android 真机 L3、后台省电与整体 M2.1 门禁仍未通过**。
 >
 > **性能欠账（未清，不静默跳过）**：M0.5 闸门仍未判定——真机 A/B（2000 楼 × md/html/mixed）、QuickJS 管线、单 WebView 均未测，`docs/performance/M0.5.md` 只有 Linux host 初测。M1/M2 已按开发安排提前落码，但任何阶段发布前必须补真机基准、确认渲染路线，或按实测结果调整方案；在补齐前，M1 的渲染/DB/网络改动不能算「性能过关」。
 

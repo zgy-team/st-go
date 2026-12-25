@@ -5,11 +5,16 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:st_protocol/st_protocol.dart';
 
-/// 本地库（设计稿 §7 的 M1 子集：快照 / 消息 / 角色缓存 / 键值设置 / 草稿 + 待定请求）。
+/// 本地库（快照 / 消息 / 键值缓存 / 草稿 / 待定请求）。
+///
+/// v4 起所有缓存行都带已认证账号 `account`；v3 及更早升级上来的旧行
+/// 标记为空串，永不自动归属给后来登录的账号。
 class AppDb {
   AppDb._(this._db);
 
   final Database _db;
+
+  static const int schemaVersion = 4;
 
   static Future<AppDb> open({String? path}) async {
     final dbPath =
@@ -17,17 +22,10 @@ class AppDb {
         p.join((await getApplicationSupportDirectory()).path, 'stgo.db');
     final db = await openDatabase(
       dbPath,
-      version: 3,
+      version: schemaVersion,
       onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE snapshots(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            base_url TEXT NOT NULL,
-            avatar TEXT NOT NULL,
-            chat_file TEXT NOT NULL,
-            fetched_at INTEGER NOT NULL,
-            UNIQUE(base_url, avatar, chat_file)
-          )''');
+        await _createSnapshotsV4(db);
+        await db.execute('ALTER TABLE snapshots_v4 RENAME TO snapshots');
         await db.execute('''
           CREATE TABLE messages(
             snapshot_id INTEGER NOT NULL,
@@ -35,28 +33,103 @@ class AppDb {
             payload TEXT NOT NULL,
             PRIMARY KEY(snapshot_id, idx)
           )''');
-        await db.execute('''
-          CREATE TABLE kv(
-            key TEXT PRIMARY KEY,
-            json TEXT NOT NULL,
-            fetched_at INTEGER NOT NULL
-          )''');
-        await _createPendingTable(db);
-        await _createDraftTable(db);
+        await _createKvV4(db);
+        await db.execute('ALTER TABLE kv_v4 RENAME TO kv');
+        await _createPendingTableV4(db);
+        await _createDraftTableV4(db);
+        await db.execute('ALTER TABLE draft_v4 RENAME TO draft');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2) await _createPendingTable(db);
-        if (oldVersion < 3) await _createDraftTable(db);
+        if (oldVersion < 2 || !await _tableExists(db, 'pending_request')) {
+          await _createPendingTableV4(db);
+        } else {
+          await _addColumnIfMissing(
+            db,
+            'pending_request',
+            'account',
+            "TEXT NOT NULL DEFAULT ''",
+          );
+          await _addColumnIfMissing(db, 'pending_request', 'ref_json', 'TEXT');
+          await _addColumnIfMissing(
+            db,
+            'pending_request',
+            'destination_json',
+            'TEXT',
+          );
+          await _addColumnIfMissing(
+            db,
+            'pending_request',
+            'server_version',
+            "TEXT NOT NULL DEFAULT ''",
+          );
+          await db.execute(
+            'CREATE INDEX IF NOT EXISTS idx_pending_scope '
+            'ON pending_request(base_url, account, avatar, chat)',
+          );
+        }
+        if (oldVersion < 3) {
+          // v2 还没有草稿表，直接建空的新表，不能从旧表搬运。
+          await _createDraftTableV4(db);
+        } else {
+          await _rebuildDraftV4(db);
+        }
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS messages(
+            snapshot_id INTEGER NOT NULL,
+            idx INTEGER NOT NULL,
+            payload TEXT NOT NULL,
+            PRIMARY KEY(snapshot_id, idx)
+          )''');
+        await _rebuildSnapshotsV4(db);
+        await _rebuildKvV4(db);
       },
     );
     return AppDb._(db);
   }
 
-  static Future<void> _createPendingTable(DatabaseExecutor db) async {
+  static Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final cols = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = cols.any((c) => c['name'] == column);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    }
+  }
+
+  static Future<void> _createSnapshotsV4(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE snapshots_v4(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        base_url TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
+        avatar TEXT NOT NULL,
+        chat_file TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL,
+        UNIQUE(base_url, account, avatar, chat_file)
+      )''');
+  }
+
+  static Future<void> _createKvV4(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE kv_v4(
+        key TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
+        json TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL,
+        PRIMARY KEY(key, account)
+      )''');
+  }
+
+  static Future<void> _createPendingTableV4(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS pending_request(
         request_id TEXT PRIMARY KEY,
         base_url TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
         avatar TEXT NOT NULL,
         chat TEXT NOT NULL,
         action TEXT NOT NULL,
@@ -65,25 +138,72 @@ class AppDb {
         state TEXT NOT NULL,
         job_json TEXT,
         error TEXT NOT NULL DEFAULT '',
+        ref_json TEXT,
+        destination_json TEXT,
+        server_version TEXT NOT NULL DEFAULT '',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )''');
     await db.execute(
-      'CREATE INDEX IF NOT EXISTS idx_pending_chat '
-      'ON pending_request(base_url, avatar, chat)',
+      'CREATE INDEX IF NOT EXISTS idx_pending_scope '
+      'ON pending_request(base_url, account, avatar, chat)',
     );
   }
 
-  static Future<void> _createDraftTable(DatabaseExecutor db) async {
+  static Future<void> _createDraftTableV4(DatabaseExecutor db) async {
     await db.execute('''
-      CREATE TABLE IF NOT EXISTS draft(
+      CREATE TABLE IF NOT EXISTS draft_v4(
         base_url TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
         avatar TEXT NOT NULL,
         chat TEXT NOT NULL,
         text TEXT NOT NULL,
         updated_at INTEGER NOT NULL,
-        PRIMARY KEY(base_url, avatar, chat)
+        PRIMARY KEY(base_url, account, avatar, chat)
       )''');
+  }
+
+  static Future<bool> _tableExists(Database db, String table) async {
+    final rows = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+      [table],
+    );
+    return rows.isNotEmpty;
+  }
+
+  static Future<void> _rebuildSnapshotsV4(Database db) async {
+    await _createSnapshotsV4(db);
+    if (await _tableExists(db, 'snapshots')) {
+      // 旧库的账号归属不明，统一落到空账号；真实账号查询看不到它们。
+      await db.execute('''
+        INSERT INTO snapshots_v4(id, base_url, account, avatar, chat_file, fetched_at)
+        SELECT id, base_url, '', avatar, chat_file, fetched_at FROM snapshots
+      ''');
+      await db.execute('DROP TABLE snapshots');
+    }
+    await db.execute('ALTER TABLE snapshots_v4 RENAME TO snapshots');
+  }
+
+  static Future<void> _rebuildKvV4(Database db) async {
+    await _createKvV4(db);
+    if (await _tableExists(db, 'kv')) {
+      await db.execute('''
+        INSERT INTO kv_v4(key, account, json, fetched_at)
+        SELECT key, '', json, fetched_at FROM kv
+      ''');
+      await db.execute('DROP TABLE kv');
+    }
+    await db.execute('ALTER TABLE kv_v4 RENAME TO kv');
+  }
+
+  static Future<void> _rebuildDraftV4(Database db) async {
+    await _createDraftTableV4(db);
+    await db.execute('''
+      INSERT INTO draft_v4(base_url, account, avatar, chat, text, updated_at)
+      SELECT base_url, '', avatar, chat, text, updated_at FROM draft
+    ''');
+    await db.execute('DROP TABLE draft');
+    await db.execute('ALTER TABLE draft_v4 RENAME TO draft');
   }
 
   Future<void> close() => _db.close();
@@ -112,10 +232,11 @@ class AppDb {
     );
   }
 
-  // ---- 快照 / 消息 ----
+  // ---- 快照 / 消息（baseUrl + account + avatar + chatFile） ----
 
   Future<void> saveSnapshot(
     String baseUrl,
+    String account,
     String avatar,
     String chatFile,
     List<ChatMessage> messages,
@@ -125,13 +246,14 @@ class AppDb {
       final rows = await txn.query(
         'snapshots',
         columns: ['id'],
-        where: 'base_url = ? AND avatar = ? AND chat_file = ?',
-        whereArgs: [baseUrl, avatar, chatFile],
+        where: 'base_url = ? AND account = ? AND avatar = ? AND chat_file = ?',
+        whereArgs: [baseUrl, account, avatar, chatFile],
       );
       int id;
       if (rows.isEmpty) {
         id = await txn.insert('snapshots', {
           'base_url': baseUrl,
+          'account': account,
           'avatar': avatar,
           'chat_file': chatFile,
           'fetched_at': now,
@@ -160,14 +282,15 @@ class AppDb {
 
   Future<({List<ChatMessage> messages, int fetchedAt})?> loadSnapshot(
     String baseUrl,
+    String account,
     String avatar,
     String chatFile,
   ) async {
     final rows = await _db.query(
       'snapshots',
       columns: ['id', 'fetched_at'],
-      where: 'base_url = ? AND avatar = ? AND chat_file = ?',
-      whereArgs: [baseUrl, avatar, chatFile],
+      where: 'base_url = ? AND account = ? AND avatar = ? AND chat_file = ?',
+      whereArgs: [baseUrl, account, avatar, chatFile],
     );
     if (rows.isEmpty) return null;
     final id = rows.first['id']! as int;
@@ -200,10 +323,15 @@ class AppDb {
 
   // ---- 待定请求（设计稿 §6.2 / §7，幂等与恢复） ----
 
-  Future<void> savePending(String baseUrl, PendingRequest pending) async {
+  Future<void> savePending(
+    String baseUrl,
+    String account,
+    PendingRequest pending,
+  ) async {
     await _db.insert('pending_request', {
       'request_id': pending.requestId,
       'base_url': baseUrl,
+      'account': account,
       'avatar': pending.target.avatar,
       'chat': pending.target.chat,
       'action': pending.action,
@@ -214,52 +342,65 @@ class AppDb {
           ? null
           : jsonEncode(pending.job!.toJson()),
       'error': pending.error,
+      'ref_json': pending.ref == null
+          ? null
+          : jsonEncode(pending.ref!.toJson()),
+      'destination_json': pending.destination == null
+          ? null
+          : jsonEncode(pending.destination!.toJson()),
+      'server_version': pending.serverVersion,
       'created_at': pending.createdAt,
       'updated_at': pending.updatedAt,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<PendingRequest?> loadPending(String baseUrl, String requestId) async {
+  Future<PendingRequest?> loadPending(
+    String baseUrl,
+    String account,
+    String requestId,
+  ) async {
     final rows = await _db.query(
       'pending_request',
-      where: 'base_url = ? AND request_id = ?',
-      whereArgs: [baseUrl, requestId],
+      where: 'base_url = ? AND account = ? AND request_id = ?',
+      whereArgs: [baseUrl, account, requestId],
     );
     if (rows.isEmpty) return null;
-    return _pendingFromRow(rows.first);
+    return _pendingFromRow(rows.first, account);
   }
 
   /// 某聊天最近的待定请求（新的在前）。
   Future<List<PendingRequest>> listPending(
     String baseUrl,
+    String account,
     String avatar,
     String chat,
   ) async {
     final rows = await _db.query(
       'pending_request',
-      where: 'base_url = ? AND avatar = ? AND chat = ?',
-      whereArgs: [baseUrl, avatar, chat],
+      where: 'base_url = ? AND account = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, account, avatar, chat],
       orderBy: 'created_at DESC',
     );
-    return [for (final r in rows) _pendingFromRow(r)];
+    return [for (final r in rows) _pendingFromRow(r, account)];
   }
 
-  /// 某个服务器全部待定请求（新的在前），电脑页「待确认请求」用。
+  /// 某服务器（当前账号）全部待定请求（新的在前），电脑页「待确认请求」用。
   Future<List<PendingRequest>> listPendingServer(
-    String baseUrl, {
+    String baseUrl,
+    String account, {
     int limit = 50,
   }) async {
     final rows = await _db.query(
       'pending_request',
-      where: 'base_url = ?',
-      whereArgs: [baseUrl],
+      where: 'base_url = ? AND account = ?',
+      whereArgs: [baseUrl, account],
       orderBy: 'created_at DESC',
       limit: limit,
     );
-    return [for (final r in rows) _pendingFromRow(r)];
+    return [for (final r in rows) _pendingFromRow(r, account)];
   }
 
-  PendingRequest _pendingFromRow(Map<String, Object?> row) {
+  PendingRequest _pendingFromRow(Map<String, Object?> row, String account) {
     RemoteJob? job;
     final jobJson = row['job_json'];
     if (jobJson is String) {
@@ -270,6 +411,30 @@ class AppDb {
         }
       } on Object {
         // job_json 损坏时当没有任务，保留请求本身。
+      }
+    }
+    FloorRef? ref;
+    final refJson = row['ref_json'];
+    if (refJson is String) {
+      try {
+        final decoded = jsonDecode(refJson);
+        if (decoded is Map) {
+          ref = FloorRef.fromJson(decoded.cast<String, Object?>());
+        }
+      } on Object {
+        // ref_json 损坏时保留请求，执行前会因缺少版本依据被拒绝。
+      }
+    }
+    RemoteTarget? destination;
+    final destJson = row['destination_json'];
+    if (destJson is String) {
+      try {
+        final decoded = jsonDecode(destJson);
+        if (decoded is Map) {
+          destination = RemoteTarget.fromJson(decoded.cast<String, Object?>());
+        }
+      } on Object {
+        // 目标损坏时保留请求，由人工核对。
       }
     }
     return PendingRequest(
@@ -284,15 +449,22 @@ class AppDb {
       text: row['text']! as String,
       job: job,
       error: row['error'] is String ? row['error']! as String : '',
+      ref: ref,
+      destination: destination,
+      account: row['account'] is String ? row['account']! as String : account,
+      serverVersion: row['server_version'] is String
+          ? row['server_version']! as String
+          : '',
       createdAt: row['created_at']! as int,
       updatedAt: row['updated_at']! as int,
     );
   }
 
-  // ---- 草稿（按 服务器/角色/聊天 隔离，退出不清；设计稿 §7） ----
+  // ---- 草稿（按 服务器+账号+角色+聊天 隔离，退出不清；设计稿 §7） ----
 
   Future<void> saveDraft(
     String baseUrl,
+    String account,
     String avatar,
     String chat,
     String text, {
@@ -300,6 +472,7 @@ class AppDb {
   }) async {
     await _db.insert('draft', {
       'base_url': baseUrl,
+      'account': account,
       'avatar': avatar,
       'chat': chat,
       'text': text,
@@ -309,14 +482,15 @@ class AppDb {
 
   Future<({String text, int updatedAt})?> loadDraft(
     String baseUrl,
+    String account,
     String avatar,
     String chat,
   ) async {
     final rows = await _db.query(
       'draft',
       columns: ['text', 'updated_at'],
-      where: 'base_url = ? AND avatar = ? AND chat = ?',
-      whereArgs: [baseUrl, avatar, chat],
+      where: 'base_url = ? AND account = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, account, avatar, chat],
     );
     if (rows.isEmpty) return null;
     return (
@@ -325,30 +499,39 @@ class AppDb {
     );
   }
 
-  Future<void> deleteDraft(String baseUrl, String avatar, String chat) async {
+  Future<void> deleteDraft(
+    String baseUrl,
+    String account,
+    String avatar,
+    String chat,
+  ) async {
     await _db.delete(
       'draft',
-      where: 'base_url = ? AND avatar = ? AND chat = ?',
-      whereArgs: [baseUrl, avatar, chat],
+      where: 'base_url = ? AND account = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, account, avatar, chat],
     );
   }
 
   // ---- 键值缓存（角色列表 / 设置） ----
 
-  Future<void> saveKv(String key, Object? value) async {
+  Future<void> saveKv(String key, Object? value, {String account = ''}) async {
     await _db.insert('kv', {
       'key': key,
+      'account': account,
       'json': jsonEncode(value),
       'fetched_at': DateTime.now().millisecondsSinceEpoch,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<({Object? value, int fetchedAt})?> loadKv(String key) async {
+  Future<({Object? value, int fetchedAt})?> loadKv(
+    String key, {
+    String account = '',
+  }) async {
     final rows = await _db.query(
       'kv',
       columns: ['json', 'fetched_at'],
-      where: 'key = ?',
-      whereArgs: [key],
+      where: 'key = ? AND account = ?',
+      whereArgs: [key, account],
     );
     if (rows.isEmpty) return null;
     return (

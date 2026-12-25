@@ -6,7 +6,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app/app.dart';
 import 'core/app_db.dart';
-import 'core/reader_style.dart';
 import 'core/session_store.dart';
 import 'state/providers.dart';
 
@@ -18,7 +17,7 @@ Future<void> main() async {
   }
 
   final db = await AppDb.open();
-  const store = SessionStore();
+  final store = SessionStore();
   final saved = await store.load();
 
   var themeMode = ThemeMode.system;
@@ -30,10 +29,6 @@ Future<void> main() async {
     );
   }
 
-  final readerStyle = ReaderStyle.fromKv(
-    (await db.loadKv('setting|reader_style'))?.value,
-  );
-
   runApp(
     ProviderScope(
       overrides: [
@@ -41,7 +36,6 @@ Future<void> main() async {
         sessionStoreProvider.overrideWithValue(store),
         initialSessionProvider.overrideWithValue(saved),
         initialThemeModeProvider.overrideWithValue(themeMode),
-        initialReaderStyleProvider.overrideWithValue(readerStyle),
       ],
       child: const StGoApp(),
     ),

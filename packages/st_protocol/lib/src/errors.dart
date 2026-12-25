@@ -25,6 +25,10 @@ class StException implements Exception {
             return '连不上服务器，检查地址和网络';
           case 'CANCELED':
             return '请求已取消';
+          case 'INSECURE_HTTP':
+            return '只允许 HTTPS（localhost 明文仅用于本机调试）';
+          case 'REDIRECT_BLOCKED':
+            return '服务器要求跳转到其他地址，已阻止以保护登录凭据';
           case 'HTTP':
             switch (statusCode) {
               case 401:
@@ -85,10 +89,15 @@ class StException implements Exception {
             return '排队超时，请到电脑上核对后再发';
           case 'RECEIPT_TIMEOUT':
             return '电脑端回执超时，请到电脑上核对结果';
+          case 'PENDING_UNRESOLVED':
+            return '上一条请求还没有确认结果，请先等待或核对，不要重复发送';
           default:
             return '协议错误：$code';
         }
       case StChannel.storage:
+        if (code == 'SECURE_STORAGE_UNAVAILABLE') {
+          return '系统安全存储不可用，无法保存登录状态';
+        }
         return '本地缓存读写失败：$code';
     }
   }

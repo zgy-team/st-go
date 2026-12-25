@@ -6,6 +6,7 @@ import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
 import '../../core/remote_keepalive.dart';
+import '../../core/repository.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import 'remote_status.dart';
@@ -217,12 +218,15 @@ class _RemotePageState extends ConsumerState<RemotePage>
 
   // ---- 待确认请求（电脑页列表；不自动重发，只做 observe 核对） ----
 
+  bool _isCurrentRepo(StRepository repo) =>
+      mounted && identical(ref.read(repositoryProvider), repo);
+
   Future<void> _loadPending() async {
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
     try {
-      final rows = await repo.db.listPendingServer(repo.baseUrl);
-      if (!mounted) return;
+      final rows = await repo.listPendingServer();
+      if (!_isCurrentRepo(repo)) return;
       final filtered = rows.where(pendingNeedsAttention).toList();
       setState(() => _pendingRows = filtered);
     } on Object {
@@ -237,9 +241,9 @@ class _RemotePageState extends ConsumerState<RemotePage>
     setState(() => _pendingBusy = true);
     try {
       final observe = await repo.client.remoteObserve(p.target);
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       final resolved = await repo.resolvePending(p, observe);
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       setState(() {
         _pendingRows = [
           for (final r in _pendingRows)
@@ -247,15 +251,15 @@ class _RemotePageState extends ConsumerState<RemotePage>
         ].where(pendingNeedsAttention).toList();
       });
     } on StException catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo) || !mounted) return;
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text('核对失败：${e.userMessage}')));
     } on Object catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo) || !mounted) return;
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text('核对失败：$e')));
     } finally {
-      if (mounted) setState(() => _pendingBusy = false);
+      if (_isCurrentRepo(repo)) setState(() => _pendingBusy = false);
     }
   }
 
@@ -314,7 +318,9 @@ class _RemotePageState extends ConsumerState<RemotePage>
         action: RemoteActions.switchChat,
         epoch: observe.epoch,
         destination: dest,
+        serverVersion: observe.serverVersion,
       );
+      if (!_isCurrentRepo(repo) || _watching != target) return;
       // 切聊天 claim 回执超时是 90 秒（设计稿 §12.3）；最多等 30 秒，超了交给轮询与队列卡。
       final deadline = DateTime.now().add(const Duration(seconds: 30));
       while (mounted &&
@@ -324,15 +330,16 @@ class _RemotePageState extends ConsumerState<RemotePage>
         await Future<void>.delayed(const Duration(seconds: 1));
         if (!mounted || _watching != target) break;
         final fresh = await repo.client.remoteObserve(target);
-        if (!mounted || _watching != target) break;
+        if (!_isCurrentRepo(repo) || _watching != target) break;
         setState(() {
           _observe = fresh;
           _error = null;
           _updatedAt = DateTime.now().millisecondsSinceEpoch;
         });
         p = await repo.resolvePending(p, fresh);
+        if (!_isCurrentRepo(repo) || _watching != target) return;
       }
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       final job = p.job;
       if (job != null && job.state == RemoteJobStates.done) {
         // 电脑已经在新聊天里：手机端目标跟着切过去。
@@ -349,13 +356,13 @@ class _RemotePageState extends ConsumerState<RemotePage>
         _snack('电脑还没回执，稍后看队列或刷新');
       }
     } on StException catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       _snack('切聊天失败：${e.userMessage}');
     } on Object catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentRepo(repo)) return;
       _snack('切聊天出错：$e');
     } finally {
-      if (mounted) setState(() => _switchBusy = false);
+      if (_isCurrentRepo(repo)) setState(() => _switchBusy = false);
       unawaited(_loadPending());
     }
   }

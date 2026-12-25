@@ -166,6 +166,9 @@ String describePendingRequest(PendingRequest p) {
         : '（${StException(StChannel.protocol, p.error).userMessage}）';
     return '发送失败$why；需要时请手动重发';
   }
+  if (p.state == PendingRequestState.unconfirmed) {
+    return '已发出，但没拿到回执，正在用原请求编号向电脑核对；不会重复发送';
+  }
   final job = p.job;
   if (job == null) return '已发送，等待电脑接单…';
   return '${remoteActionLabel(job.action)}：${remoteJobStateLabel(job.state)}';
@@ -173,7 +176,10 @@ String describePendingRequest(PendingRequest p) {
 
 /// 这条待定请求还要再 observe 核对：queued，或 sent 且任务还没有终态。
 bool pendingNeedsReconcile(PendingRequest p) {
-  if (p.state == PendingRequestState.queued) return true;
+  if (p.state == PendingRequestState.queued ||
+      p.state == PendingRequestState.unconfirmed) {
+    return true;
+  }
   if (p.state != PendingRequestState.sent) return false;
   final job = p.job;
   return job == null || !RemoteJobStates.isTerminal(job.state);

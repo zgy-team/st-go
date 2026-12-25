@@ -8,6 +8,7 @@ import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
 import '../../core/repository.dart';
+import '../../core/retry.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../remote/remote_status.dart';
@@ -30,6 +31,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   List<ChatMessage>? _messages;
   int _fetchedAt = 0;
   bool _fromCache = false;
+  Timer? _retryTimer;
+  int _retryAttempt = 0;
   bool _loadingFresh = true;
   StException? _error;
 
@@ -65,6 +68,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopPolling();
+    _retryTimer?.cancel();
     _draftTimer?.cancel();
     _input.removeListener(_onInputChanged);
     if (_draftLoaded) unawaited(_persistDraft(_input.text));
@@ -143,9 +147,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   RemoteTarget get _target =>
       RemoteTarget(avatar: widget.avatar, chat: _chatId);
 
-  Future<void> _load() async {
+  Future<void> _load({bool manual = false}) async {
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
+    if (manual) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      _retryAttempt = 0;
+    }
     setState(() => _loadingFresh = true);
 
     try {
@@ -167,6 +176,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     try {
       final fresh = await repo.fetchChat(widget.avatar, widget.chat);
       if (!mounted) return;
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      _retryAttempt = 0;
       setState(() {
         _messages = fresh;
         _fetchedAt = DateTime.now().millisecondsSinceEpoch;
@@ -180,6 +192,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _error = e;
         _loadingFresh = false;
       });
+      if (e.channel == StChannel.network) _scheduleRetry();
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
@@ -187,6 +200,22 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _loadingFresh = false;
       });
     }
+  }
+
+  /// 网络失败自动重试：2s→4s→8s→16s→20s（页面被盖住就延后，不堆定时器）。
+  void _scheduleRetry() {
+    if (_retryTimer != null) return;
+    final attempt = _retryAttempt;
+    _retryAttempt = attempt + 1;
+    _retryTimer = Timer(retryBackoff(attempt), () {
+      _retryTimer = null;
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == false) {
+        _scheduleRetry();
+        return;
+      }
+      _load();
+    });
   }
 
   // ---- 发送与待定请求（设计稿 §6.2） ----
@@ -719,7 +748,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           IconButton(
             tooltip: '刷新',
             icon: const Icon(Icons.refresh),
-            onPressed: _loadingFresh ? null : _load,
+            onPressed: _loadingFresh ? null : () => _load(manual: true),
           ),
         ],
         bottom: _loadingFresh
@@ -737,8 +766,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               children: [
                 if (_error != null)
                   _Banner(
-                    text: '刷新失败：${_error!.userMessage}（显示的是本地缓存）',
-                    onRetry: _load,
+                    text: _error!.channel == StChannel.network
+                        ? '刷新失败：${_error!.userMessage}（显示的是本地缓存，会自动重试）'
+                        : '刷新失败：${_error!.userMessage}（显示的是本地缓存）',
+                    onRetry: () => _load(manual: true),
                   ),
                 if (_error == null && _fromCache)
                   _Banner(text: '离线缓存 · 更新于 ${formatDateTime(_fetchedAt)}'),

@@ -262,14 +262,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     });
   }
 
-  Future<void> _persistDraft(String text) async {
-    final repo = _repoRef;
-    if (repo == null) return;
+  Future<void> _persistDraft(String text, {StRepository? repo}) async {
+    final target = repo ?? _repoRef;
+    if (target == null) return;
     try {
       if (text.trim().isEmpty) {
-        await repo.deleteDraft(widget.avatar, _chatId);
+        await target.deleteDraft(widget.avatar, _chatId);
       } else {
-        await repo.saveDraft(widget.avatar, _chatId, text);
+        await target.saveDraft(widget.avatar, _chatId, text);
       }
     } on Object {
       // 草稿写失败不打扰阅读。
@@ -643,6 +643,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _sendStatus = '';
     _sending = false;
     _newContentCount = 0;
+    // 切换账号/协调器会重置输入与草稿状态；先把仍在防抖期或尚未落库的
+    // 旧草稿写回原仓库，避免刚输入的内容丢失或已清空的草稿下次复活。
+    final oldRepo = _repoRef;
+    if (oldRepo != null && (_draftLoaded || _input.text.isNotEmpty)) {
+      unawaited(_persistDraft(_input.text, repo: oldRepo));
+    }
     _draftTimer?.cancel();
     _draftTimer = null;
     _draftLoaded = false;

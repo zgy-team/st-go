@@ -1,0 +1,70 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 应用路由挂载阅读器路由观察者
+00:00 +1: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:01 +2: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+00:02 +3: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:02 +4: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:02 +5: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:02 +6: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:02 +7: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:03 +8: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:03 +9: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: '切换前草稿'
+  Actual: <null>
+   Which: not an <Instance of 'String'>
+切换账号/协调器前应保存旧仓库待落库草稿
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart:1379:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart line 1379
+The test description was:
+  协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +9 -1: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号 [E]
+  Test failed. See exception logs above.
+  The test description was: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+  
+00:03 +9 -1: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual: ({String text, int updatedAt}):<(text: 旧草稿, updatedAt: 1798236183288)>
+清空后立即切换也必须在旧仓库落盘删除
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart:1490:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart line 1490
+The test description was:
+  清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +9 -2: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除 [E]
+  Test failed. See exception logs above.
+  The test description was: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+  
+00:03 +9 -2: (tearDownAll)
+00:04 +9 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除

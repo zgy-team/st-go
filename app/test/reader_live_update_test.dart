@@ -215,6 +215,30 @@ class _DelayedDraftRepository extends StRepository {
   }
 }
 
+final _activeRepoProvider =
+    NotifierProvider<_ActiveRepoNotifier, StRepository?>(
+      _ActiveRepoNotifier.new,
+    );
+
+class _ActiveRepoNotifier extends Notifier<StRepository?> {
+  @override
+  StRepository? build() => null;
+
+  void select(StRepository? repo) => state = repo;
+}
+
+final _activeCoordinatorProvider =
+    NotifierProvider<_ActiveCoordinatorNotifier, SyncCoordinator?>(
+      _ActiveCoordinatorNotifier.new,
+    );
+
+class _ActiveCoordinatorNotifier extends Notifier<SyncCoordinator?> {
+  @override
+  SyncCoordinator? build() => null;
+
+  void select(SyncCoordinator? coordinator) => state = coordinator;
+}
+
 Future<void> _pumpUntil(
   WidgetTester tester,
   bool Function() condition, {
@@ -1262,6 +1286,218 @@ void main() {
       coordinator.dispose();
       imageCache.dispose();
       client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-draft-switch-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final clientA = _FakeClient();
+    final clientB = _FakeClient();
+    final repoA = StRepository(client: clientA, db: db, account: 'alice');
+    final repoB = StRepository(client: clientB, db: db, account: 'bob');
+    final coordinatorA = SyncCoordinator(
+      repo: repoA,
+      idleInterval: const Duration(milliseconds: 40),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final coordinatorB = SyncCoordinator(
+      repo: repoB,
+      idleInterval: const Duration(milliseconds: 40),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: clientA.fetchChatImage,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        repositoryProvider.overrideWith(
+          (ref) => ref.watch(_activeRepoProvider),
+        ),
+        syncCoordinatorProvider.overrideWith(
+          (ref) => ref.watch(_activeCoordinatorProvider),
+        ),
+        chatImageCacheProvider.overrideWithValue(imageCache),
+      ],
+    );
+    container.read(_activeRepoProvider.notifier).select(repoA);
+    container.read(_activeCoordinatorProvider.notifier).select(coordinatorA);
+
+    try {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () => composer.evaluate().isNotEmpty,
+        reason: '阅读器输入框',
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.enterText(composer, '切换前草稿');
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        await tester.runAsync(() => repoA.loadDraft('alice.png', 'chat1')),
+        isNull,
+        reason: '防抖尚未到期，旧仓库还没有落库',
+      );
+
+      container.read(_activeRepoProvider.notifier).select(repoB);
+      container.read(_activeCoordinatorProvider.notifier).select(coordinatorB);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final saved = await tester.runAsync(
+        () => repoA.loadDraft('alice.png', 'chat1'),
+      );
+      expect(saved?.text, '切换前草稿', reason: '切换账号/协调器前应保存旧仓库待落库草稿');
+      final leaked = await tester.runAsync(
+        () => repoB.loadDraft('alice.png', 'chat1'),
+      );
+      expect(leaked, isNull, reason: '旧账号草稿不得写入新账号仓库');
+      expect(
+        tester.widget<TextField>(composer).controller?.text,
+        isEmpty,
+        reason: '新账号输入框保持隔离',
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinatorA.dispose();
+      coordinatorB.dispose();
+      imageCache.dispose();
+      clientA.close();
+      clientB.close();
+      container.dispose();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('清空已加载草稿后立即切换，旧仓库草稿在切换前删除', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-draft-clear-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final clientA = _FakeClient();
+    final clientB = _FakeClient();
+    final repoA = StRepository(client: clientA, db: db, account: 'alice');
+    final repoB = StRepository(client: clientB, db: db, account: 'bob');
+    final coordinatorA = SyncCoordinator(
+      repo: repoA,
+      idleInterval: const Duration(milliseconds: 40),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final coordinatorB = SyncCoordinator(
+      repo: repoB,
+      idleInterval: const Duration(milliseconds: 40),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: clientA.fetchChatImage,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        repositoryProvider.overrideWith(
+          (ref) => ref.watch(_activeRepoProvider),
+        ),
+        syncCoordinatorProvider.overrideWith(
+          (ref) => ref.watch(_activeCoordinatorProvider),
+        ),
+        chatImageCacheProvider.overrideWithValue(imageCache),
+      ],
+    );
+    container.read(_activeRepoProvider.notifier).select(repoA);
+    container.read(_activeCoordinatorProvider.notifier).select(coordinatorA);
+
+    try {
+      await tester.runAsync(() => repoA.saveDraft('alice.png', 'chat1', '旧草稿'));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            composer.evaluate().isNotEmpty &&
+            tester.widget<TextField>(composer).controller?.text == '旧草稿',
+        reason: '旧草稿已载入',
+      );
+
+      await tester.enterText(composer, '');
+      await tester.pump(const Duration(milliseconds: 50));
+      final before = await tester.runAsync(
+        () => repoA.loadDraft('alice.png', 'chat1'),
+      );
+      expect(before?.text, '旧草稿', reason: '删除防抖尚未到期');
+
+      container.read(_activeRepoProvider.notifier).select(repoB);
+      container.read(_activeCoordinatorProvider.notifier).select(coordinatorB);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final after = await tester.runAsync(
+        () => repoA.loadDraft('alice.png', 'chat1'),
+      );
+      expect(after, isNull, reason: '清空后立即切换也必须在旧仓库落盘删除');
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinatorA.dispose();
+      coordinatorB.dispose();
+      imageCache.dispose();
+      clientA.close();
+      clientB.close();
+      container.dispose();
       await tester.runAsync(() => db.close());
       tempDir.deleteSync(recursive: true);
     }

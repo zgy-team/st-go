@@ -586,13 +586,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _search.clear();
       _focusIndex = index;
     });
-    if (_itemScroll.isAttached) {
+    // 搜索结果视图里没有消息列表：等这一帧重建出列表后再跳。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_itemScroll.isAttached) return;
       _itemScroll.scrollTo(
         index: index,
         duration: const Duration(milliseconds: 300),
         alignment: 0.1,
       );
-    }
+    });
   }
 
   Widget _buildSearchResults(List<ChatMessage> messages) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,16 +14,21 @@ class StoredSession {
     required this.baseUrl,
     required this.handle,
     required this.client,
+    this.sessionId,
   });
 
   final String baseUrl;
   final String handle;
   final Map<String, Object?> client;
 
+  /// 每次成功写入会话时生成的随机标识；注销标记据此只作废它对应的旧会话。
+  final String? sessionId;
+
   Map<String, Object?> toJson() => {
     'base_url': baseUrl,
     'handle': handle,
     'client': client,
+    if (sessionId != null) 'session_id': sessionId,
   };
 
   static StoredSession? fromJson(Object? raw) {
@@ -33,10 +39,12 @@ class StoredSession {
     if (baseUrl is! String || baseUrl.isEmpty) return null;
     if (handle is! String || handle.isEmpty) return null;
     if (client is! Map) return null;
+    final sessionId = raw['session_id'];
     return StoredSession(
       baseUrl: baseUrl,
       handle: handle,
       client: client.cast<String, Object?>(),
+      sessionId: sessionId is String && sessionId.isNotEmpty ? sessionId : null,
     );
   }
 }
@@ -79,6 +87,8 @@ class SessionStore {
 
   static const _key = 'stgo.session.v1';
   static const _recentServersKey = 'stgo.recent_servers.v1';
+  static const _logoutMarkerName = 'logout.marker';
+  static int _sessionIdSeq = 0;
 
   /// 登录页只保留最近用过的服务器地址（不带账号或凭据），最多 5 条。
   static const int maxRecentServers = 5;
@@ -86,40 +96,135 @@ class SessionStore {
   final SecureKeyValueStore _secure;
   final Future<Directory> Function() _supportDirectory;
 
-  Future<void> save(StoredSession session) async {
-    final raw = jsonEncode(session.toJson());
-    try {
-      await _secure.write(_key, raw);
-    } on Object catch (e) {
-      throw StException(
-        StChannel.storage,
-        'SECURE_STORAGE_UNAVAILABLE',
-        detail: e.runtimeType.toString(),
-      );
-    }
-    // 安全存储已写入成功，删除旧版明文副本，避免凭据残留。
-    try {
-      final file = await _legacyFile();
-      if (await file.exists()) await file.delete();
-    } on Object {
-      // 清理旧文件失败不影响已成功写入的安全存储。
-    }
+  Future<void> _tail = Future<void>.value();
+
+  /// 会话持久化变更串行执行：注销的删除与紧随其后的新登录写入不会乱序。
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final previous = _tail;
+    final done = Completer<void>();
+    _tail = done.future;
+    return () async {
+      await previous;
+      try {
+        return await action();
+      } finally {
+        done.complete();
+      }
+    }();
   }
 
-  Future<StoredSession?> load() async {
-    String? raw;
+  String _newSessionId() =>
+      '${DateTime.now().microsecondsSinceEpoch}-${_sessionIdSeq++}-'
+      '${identityHashCode(Object())}';
+
+  Future<void> save(StoredSession session) {
+    return _serialized(() async {
+      final saved = StoredSession(
+        baseUrl: session.baseUrl,
+        handle: session.handle,
+        client: session.client,
+        sessionId: session.sessionId ?? _newSessionId(),
+      );
+      final raw = jsonEncode(saved.toJson());
+      try {
+        await _secure.write(_key, raw);
+      } on Object catch (e) {
+        throw StException(
+          StChannel.storage,
+          'SECURE_STORAGE_UNAVAILABLE',
+          detail: e.runtimeType.toString(),
+        );
+      }
+      // 新会话已经写入：旧版明文副本与上次注销留下的标记都不再生效。
+      try {
+        final file = await _legacyFile();
+        if (await file.exists()) await file.delete();
+      } on Object {
+        // 清理旧文件失败不影响已成功写入的安全存储。
+      }
+      try {
+        final marker = await _logoutMarker();
+        if (await marker.exists()) await marker.delete();
+      } on Object {
+        // 注销标记带旧 sessionId，新会话不会因残留标记被误作废。
+      }
+    });
+  }
+
+  Future<StoredSession?> load() {
+    return _serialized(() async {
+      String? raw;
+      try {
+        raw = await _secure.read(_key);
+      } on Object {
+        // 安全存储不可用：不读取、不激活任何明文回退会话。
+        return null;
+      }
+      File marker;
+      try {
+        marker = await _logoutMarker();
+      } on Object {
+        // 无法核实注销标记时宁可保持未登录，也不冒险激活旧凭据。
+        return null;
+      }
+      var markerExists = false;
+      Map<String, Object?>? tombstone;
+      try {
+        markerExists = await marker.exists();
+        if (markerExists) {
+          final decoded = jsonDecode(await marker.readAsString());
+          if (decoded is Map) tombstone = decoded.cast<String, Object?>();
+        }
+      } on Object {
+        // 标记存在但无法读取时按“已注销”处理，绝不碰运气恢复旧会话。
+        markerExists = true;
+        tombstone = null;
+      }
+      if (markerExists) {
+        final retired = tombstone?['retired'];
+        final token = _sessionToken(raw);
+        if (raw == null ||
+            tombstone == null ||
+            retired == 'any' ||
+            retired == token) {
+          final removed = await _deletePersistedSession();
+          if (removed) {
+            try {
+              await marker.delete();
+            } on Object {
+              // 标记残留但凭据已删，下次加载仍不会激活任何会话。
+            }
+          }
+          return null;
+        }
+        // 标记属于更早的会话（新登录已写入新 sessionId）：清掉过期标记。
+        try {
+          await marker.delete();
+        } on Object {
+          // 忽略：下面的正常读取只认与标记匹配的旧 token。
+        }
+      }
+      if (raw == null) return _migrateLegacy();
+      try {
+        return StoredSession.fromJson(jsonDecode(raw));
+      } on Object {
+        return null;
+      }
+    });
+  }
+
+  String _sessionToken(String? raw) {
+    if (raw == null) return 'legacy';
     try {
-      raw = await _secure.read(_key);
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final id = decoded['session_id'];
+        if (id is String && id.isNotEmpty) return id;
+      }
     } on Object {
-      // 安全存储不可用：不读取、不激活任何明文回退会话。
-      return null;
+      // 损坏的旧记录没有可用 sessionId，按旧版会话处理。
     }
-    if (raw == null) return _migrateLegacy();
-    try {
-      return StoredSession.fromJson(jsonDecode(raw));
-    } on Object {
-      return null;
-    }
+    return 'legacy';
   }
 
   /// 读取最近成功登录过的服务器地址；损坏或安全存储不可用时回退空列表。
@@ -181,18 +286,62 @@ class SessionStore {
     }
   }
 
-  Future<void> clear() async {
+  Future<void> clear() {
+    return _serialized(() async {
+      String? raw;
+      var readFailed = false;
+      try {
+        raw = await _secure.read(_key);
+      } on Object {
+        readFailed = true;
+      }
+      final retired = readFailed ? 'any' : _sessionToken(raw);
+      try {
+        final marker = await _logoutMarker();
+        // 先落无凭据的注销标记再删除：删除失败或进程被杀也不会让旧会话复活。
+        await marker.writeAsString(
+          jsonEncode({'retired': retired}),
+          flush: true,
+        );
+      } on Object {
+        // 标记写失败时仍尝试真正删除；若两者都失败会在下面明确报错。
+      }
+      final removed = await _deletePersistedSession();
+      if (!removed) {
+        throw const StException(
+          StChannel.storage,
+          'SECURE_STORAGE_UNAVAILABLE',
+          detail: 'logout',
+        );
+      }
+      try {
+        final marker = await _logoutMarker();
+        if (await marker.exists()) await marker.delete();
+      } on Object {
+        // 凭据已删除；残留标记只会让下次启动保持未登录且再次清理。
+      }
+    });
+  }
+
+  Future<bool> _deletePersistedSession() async {
+    var ok = true;
     try {
       await _secure.delete(_key);
     } on Object {
-      // 继续尝试清理旧版明文文件。
+      ok = false;
     }
     try {
       final file = await _legacyFile();
       if (await file.exists()) await file.delete();
     } on Object {
-      // 忽略：没有可清理的旧文件。
+      ok = false;
     }
+    return ok;
+  }
+
+  Future<File> _logoutMarker() async {
+    final dir = await _supportDirectory();
+    return File(p.join(dir.path, _logoutMarkerName));
   }
 
   Future<File> _legacyFile() async {

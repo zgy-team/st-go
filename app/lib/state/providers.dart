@@ -47,6 +47,9 @@ class SessionNotifier extends Notifier<SessionState> {
   /// 登录过程中的客户端（保留 cookie 罐，站点统一登录后接着用同一个）。
   SillyTavernClient? _pending;
 
+  /// 每次登录/注销都会递增；晚到的异步结果据此放弃，不能覆盖/清理更新的会话。
+  int _authEpoch = 0;
+
   @override
   SessionState build() {
     final saved = ref.watch(initialSessionProvider);
@@ -78,8 +81,15 @@ class SessionNotifier extends Notifier<SessionState> {
     if (normalizedHandle.isEmpty || password.isEmpty) {
       throw const StException(StChannel.protocol, 'INVALID_CREDENTIALS');
     }
+    final epoch = ++_authEpoch;
     final client = _clientFor(normalized);
     await client.login(handle: normalizedHandle, password: password);
+    if (epoch != _authEpoch) {
+      client.clearSession();
+      if (identical(_pending, client)) _pending = null;
+      client.close();
+      return;
+    }
     try {
       await ref
           .read(sessionStoreProvider)
@@ -102,6 +112,12 @@ class SessionNotifier extends Notifier<SessionState> {
       await ref.read(sessionStoreProvider).rememberServer(normalized);
     } on Object {
       // 忽略：最近使用列表写失败不阻断登录。
+    }
+    if (epoch != _authEpoch) {
+      client.clearSession();
+      if (identical(_pending, client)) _pending = null;
+      client.close();
+      return;
     }
     _pending = null;
     final previous = state.client;
@@ -145,6 +161,7 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   Future<void> logout() async {
+    final epoch = ++_authEpoch;
     _pending?.close();
     _pending = null;
     final c = state.client;
@@ -156,11 +173,10 @@ class SessionNotifier extends Notifier<SessionState> {
       // 网络/接口错误不影响本地登出。
     }
     c?.close();
-    try {
-      await ref.read(sessionStoreProvider).clear();
-    } on Object {
-      // 存储不可用也允许退出。
-    }
+    // 等待期间用户可能已经重新登录；旧注销不能清理新账号的持久化会话。
+    if (epoch != _authEpoch) return;
+    // 清除失败必须向上抛出：内存未登录不等于本机凭据已删除。
+    await ref.read(sessionStoreProvider).clear();
   }
 }
 

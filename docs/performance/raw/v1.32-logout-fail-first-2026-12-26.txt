@@ -1,0 +1,87 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话
+00:00 +0 -1: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话 [E]
+  Expected: throws <Instance of 'StException'> with `channel`: StChannel:<StChannel.storage> and `code`: 'SECURE_STORAGE_UNAVAILABLE'
+    Actual: <Instance of 'Future<void>'>
+     Which: emitted <null>
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\session_logout_test.dart 104:11               main.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         Zone.registerUnaryCallback
+  test\session_logout_test.dart 97:15                main.<fn>
+  
+00:00 +0 -1: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号
+00:00 +0 -2: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号 [E]
+  Expected: throws <Instance of 'StException'> with `channel`: StChannel:<StChannel.storage> and `code`: 'SECURE_STORAGE_UNAVAILABLE'
+    Actual: <Instance of 'Future<void>'>
+     Which: emitted <null>
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\session_logout_test.dart 145:11               main.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         Zone.registerUnaryCallback
+  test\session_logout_test.dart 125:15               main.<fn>
+  
+00:00 +0 -2: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+00:00 +0 -3: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话 [E]
+  Expected: 'bob'
+    Actual: <null>
+     Which: not an <Instance of 'String'>
+  旧账号注销的尾部清理不能删除新账号凭据
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\session_logout_test.dart 201:5                 main.<fn>
+  
+00:01 +0 -3: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (setUpAll)
+00:01 +0 -3: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following StException was thrown running a test:
+StException(storage, SECURE_STORAGE_UNAVAILABLE)
+
+When the exception was thrown, this was the stack:
+#0      _FailingLogoutSession.logout (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart:15:5)
+#1      _SettingsPageState._confirmLogout (package:st_go/features/settings/settings_page.dart:42:48)
+<asynchronous suspension>
+
+The test description was:
+  退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +0 -4: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功 [E]
+  Test failed. See exception logs above.
+  The test description was: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+  
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test (but after the test had completed):
+Expected: exactly one matching candidate
+  Actual: _TextContainingWidgetFinder:<Found 0 widgets with text containing 登录凭据未能清除: []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _expect (package:matcher/src/expect/expect.dart:182:3)
+#2      expect (package:matcher/src/expect/expect.dart:65:3)
+#3      expect (package:flutter_test/src/widget_tester.dart:473:18)
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart:55:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  Test failed. See exception logs above.
+  The test description was: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+  
+00:02 +0 -4: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (tearDownAll)
+00:02 +0 -4: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话
+  T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号
+  T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+  T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功

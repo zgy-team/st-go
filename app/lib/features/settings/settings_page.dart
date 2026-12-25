@@ -21,6 +21,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _diagnosticsBusy = false;
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -39,7 +40,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ),
     );
     if (ok == true) {
-      await ref.read(sessionProvider.notifier).logout();
+      try {
+        await ref.read(sessionProvider.notifier).logout();
+      } on Object {
+        messenger?.showSnackBar(
+          const SnackBar(content: Text('已退出当前会话，但本机登录凭据未能清除；请检查系统安全存储后重试。')),
+        );
+      }
     }
   }
 

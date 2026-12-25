@@ -24,7 +24,16 @@ class RenderCache {
   Iterable<String> get keys => _entries.keys;
 
   DisplayResult render(DisplayRequest request) {
-    final key = computeRequestKey(request);
+    return renderWithKey(request, computeRequestKey(request));
+  }
+
+  /// 用调用方已计算并复用的请求 key 命中或写入缓存。
+  ///
+  /// [requestKey] 必须与 [request] 对应（即
+  /// `computeRequestKey(request)`）；输入变化时由调用方负责生成新 key，
+  /// 避免同一未变化楼层在输入、滚动和列表重建时重复对整段正文做 FNV。
+  DisplayResult renderWithKey(DisplayRequest request, String requestKey) {
+    final key = requestKey;
     final existing = _entries.remove(key);
     if (existing != null) {
       // 重新插入到尾部，最近使用。

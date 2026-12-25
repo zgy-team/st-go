@@ -32,6 +32,31 @@ void main() {
       expect(cache.length, 1);
     });
 
+    test(
+      'renderWithKey reuses caller-provided request key without rehashing',
+      () {
+        final cache = RenderCache(capacity: 8);
+        final a = request('<content>甲乙丙</content>');
+        final b = request('<content>甲乙丙</content>');
+        final key = computeRequestKey(a);
+        final first = cache.renderWithKey(a, key);
+        expect(cache.misses, 1);
+        final second = cache.renderWithKey(b, key);
+        expect(identical(first, second), isTrue);
+        expect(cache.hits, 1);
+        final third = cache.render(a);
+        expect(identical(first, third), isTrue);
+        expect(cache.hits, 2);
+        expect(cache.length, 1);
+        // 新的 key 仍按新输入正常写入并渲染。
+        final changed = request('<content>甲乙丁</content>');
+        final changedKey = computeRequestKey(changed);
+        expect(changedKey, isNot(key));
+        expect(cache.renderWithKey(changed, changedKey).text, '甲乙丁');
+        expect(cache.misses, 2);
+      },
+    );
+
     test('evicts least recently used entries above capacity', () {
       final cache = RenderCache(capacity: 2);
       cache.render(request('<content>A</content>', name: 'a'));

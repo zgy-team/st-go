@@ -893,4 +893,109 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算', (tester) async {
+    tester.view.physicalSize = const Size(390, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-keys-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final longA = '甲楼长正文${'甲' * 300}';
+    final longB = '乙楼长正文${'乙' * 300}';
+    final longC = '丙楼长正文${'丙' * 300}';
+    var version = 'v1';
+    var texts = [longA, longB, longC];
+    client.onObserve = (_) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => _msgs(texts);
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(tester, () {
+        final state = tester.state(find.byType(ReaderPage)) as dynamic;
+        return (state.debugLoadedFloorCount as int) >= 3 &&
+            (state.debugRequestKeyComputations as int) >= 3;
+      }, reason: '首屏三楼下发并初始化请求 key');
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await tester.pump(const Duration(milliseconds: 40));
+      final keysBefore = state.debugRequestKeyComputations as int;
+      final missesBefore = state.debugRenderCacheMisses as int;
+
+      // 真实阅读器重建（打开再关闭搜索栏会 setState 并重新构建楼层列表）：
+      // 未变化楼层的请求/key 应直接复用。
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byTooltip('搜索消息'));
+        await tester.pump();
+        await tester.tap(find.byTooltip('搜索消息'));
+        await tester.pump();
+      }
+      expect(
+        state.debugRequestKeyComputations,
+        keysBefore,
+        reason: '输入重建时不应重新对未变化长正文做 FNV',
+      );
+      expect(state.debugRenderCacheMisses, missesBefore);
+      expect(find.textContaining('丙楼长正文', findRichText: true), findsWidgets);
+
+      // 电脑编辑第二楼后，消息对象已变化：请求 key 必须重算并出现一次新的渲染。
+      version = 'v2';
+      final editedB = '乙楼已编辑${'乙' * 300}';
+      texts = [longA, editedB, longC];
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('乙楼已编辑', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '快照更新第二楼长正文',
+      );
+      expect(
+        state.debugRenderCacheMisses - missesBefore,
+        1,
+        reason: '只有正文变化的第二楼需要重新投影/清洗',
+      );
+      final keysAfterEdit = state.debugRequestKeyComputations as int;
+      expect(keysAfterEdit, greaterThan(keysBefore));
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pump();
+      expect(
+        state.debugRequestKeyComputations,
+        keysAfterEdit,
+        reason: '编辑后的下一轮输入重建仍应复用已算出的请求 key',
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

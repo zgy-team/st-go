@@ -1,0 +1,1 @@
+mode=after run=2 rebuilds=300 floors=5 ms=4.561 keyComputations=5 hits=1495 misses=5 totalChars=1128272

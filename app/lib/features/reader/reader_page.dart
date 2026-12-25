@@ -45,6 +45,28 @@ typedef _TileSignature = ({
   ChatImageCache? imageCache,
 });
 
+/// 单楼请求 memo：原始消息对象、swipe、深度、标签或正则可变对象未变时
+/// 直接复用请求与 FNV key，避免滚动通知和每次 setState 重复哈希长正文。
+class _RequestCacheEntry {
+  const _RequestCacheEntry({
+    required this.message,
+    required this.shown,
+    required this.depth,
+    required this.tags,
+    required this.regex,
+    required this.request,
+    required this.key,
+  });
+
+  final ChatMessage message;
+  final int shown;
+  final int? depth;
+  final List<String> tags;
+  final DisplayRegexConfig regex;
+  final DisplayRequest request;
+  final String key;
+}
+
 /// 阅读器：先显示本地缓存，再拉最新快照（替换并落盘）。
 class ReaderPage extends ConsumerStatefulWidget {
   const ReaderPage({
@@ -81,6 +103,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   /// 配图都没变时直接返回同一个 Widget 实例，Flutter 会跳过该楼 Element
   /// 重建；只改一楼或尾部追加时不重建其余可见楼。
   final Map<int, ({_TileSignature signature, Widget widget})> _tileCache = {};
+  final Map<int, _RequestCacheEntry> _requestCache = {};
+  int _requestKeyComputations = 0;
   late final int _cachePageSize;
   DisplayRegexConfig _regex = const DisplayRegexConfig();
   String? _regexScope;
@@ -250,6 +274,47 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     );
   }
 
+  static bool _sameTags(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// 返回可跨列表重建/滚动通知复用的请求与 key；任何输入变化都会重算。
+  _RequestCacheEntry _requestEntryFor(
+    ChatMessage m,
+    int shown,
+    List<String> tags,
+    DisplayRegexConfig regex,
+  ) {
+    final depth = m.isSystem ? null : _depthByIndex[m.index];
+    final cached = _requestCache[m.index];
+    if (cached != null &&
+        identical(cached.message, m) &&
+        cached.shown == shown &&
+        cached.depth == depth &&
+        identical(cached.regex, regex) &&
+        _sameTags(cached.tags, tags)) {
+      return cached;
+    }
+    final request = _requestFor(m, shown, tags, regex);
+    final key = computeRequestKey(request);
+    _requestKeyComputations++;
+    final entry = _RequestCacheEntry(
+      message: m,
+      shown: shown,
+      depth: depth,
+      tags: List<String>.of(tags),
+      regex: regex,
+      request: request,
+      key: key,
+    );
+    _requestCache[m.index] = entry;
+    return entry;
+  }
+
   Widget _messageTileFor({
     required int i,
     required ChatMessage m,
@@ -313,7 +378,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         final m = _messageAt(i);
         if (m == null) continue;
         final shown = _swipeView[m.index] ?? initialSwipeIndex(m);
-        keep.add(computeRequestKey(_requestFor(m, shown, tags, _regex)));
+        keep.add(_requestEntryFor(m, shown, tags, _regex).key);
       }
     }
     if (keep.isNotEmpty) _renderCache.retainOnly(keep);
@@ -371,6 +436,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   /// 供回归测试确认 depth 顺移不会让未变化楼层重新投影/清洗。
   int get debugRenderCacheMisses => _renderCache.misses;
+
+  /// 供回归测试确认重复构建/滚动不会重新哈希未变化楼层的整段正文。
+  int get debugRequestKeyComputations => _requestKeyComputations;
 
   /// 供回归测试确认楼层 Widget 缓存会随可视窗口回收。
   int get debugTileCacheLength => _tileCache.length;
@@ -504,6 +572,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _depthByIndex = const {};
     _renderCache.clear();
     _tileCache.clear();
+    _requestCache.clear();
     _fetchedAt = 0;
     _fromCache = false;
     _error = null;
@@ -576,6 +645,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     setState(() {
       _messages = window.messages;
       _depthByIndex = _computeDepths(window.messages);
+      _requestCache.clear();
       _fetchedAt = window.fetchedAt;
       _fromCache = true;
       _error = null;
@@ -618,6 +688,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       setState(() {
         _windowGeneration++;
         _messages = msgs;
+        _requestCache.clear();
         _windowStart = 0;
         _totalCount = msgs.length;
         _hasOlder = false;
@@ -759,6 +830,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       _loadingOlder = false;
       _windowFailed = false;
       _depthByIndex = _computeDepths(merged);
+      _requestCache.clear();
     });
     _restoreAnchor(anchor, minIndex: _windowStart);
   }
@@ -792,6 +864,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     setState(() {
       _windowGeneration++;
       _messages = messages;
+      _requestCache.clear();
       _windowStart = 0;
       _totalCount = messages.length;
       _hasOlder = false;
@@ -1375,6 +1448,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     ref.listen<int>(memoryPressureProvider, (_, _) {
       _renderCache.clear();
       _tileCache.clear();
+      _requestCache.clear();
     });
     final title = widget.chat.endsWith('.jsonl')
         ? widget.chat.substring(0, widget.chat.length - 6)
@@ -1397,6 +1471,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       _regex = const DisplayRegexConfig();
       _renderCache.clear();
       _tileCache.clear();
+      _requestCache.clear();
     }
     if (regexAsync.hasValue) _regex = regexAsync.requireValue;
     final regex = _regex;
@@ -1535,8 +1610,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                                     final shown =
                                         _swipeView[m.index] ??
                                         initialSwipeIndex(m);
-                                    final result = _renderCache.render(
-                                      _requestFor(m, shown, tags, regex),
+                                    final requestEntry = _requestEntryFor(
+                                      m,
+                                      shown,
+                                      tags,
+                                      regex,
+                                    );
+                                    final result = _renderCache.renderWithKey(
+                                      requestEntry.request,
+                                      requestEntry.key,
                                     );
                                     final imagePaths = result.missingBody
                                         ? const <String>[]

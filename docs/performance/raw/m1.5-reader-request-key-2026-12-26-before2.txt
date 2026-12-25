@@ -1,0 +1,1 @@
+mode=before run=2 rebuilds=300 floors=5 ms=19.202 keyComputations=1500 hits=1495 misses=5 totalChars=1128272

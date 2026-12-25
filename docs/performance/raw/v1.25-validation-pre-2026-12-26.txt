@@ -1,0 +1,42 @@
+# v1.25.0+30 提交前主机验证（Windows Git Bash，Flutter 3.50.4 / Dart 3.14.4，Dart VM JIT）
+# 工作树基点：764a656；未在 Android 真机/模拟器运行，未重建 APK。
+
+st_render_assets:
+  dart format --output=none --set-exit-if-changed lib test tool -> Formatted 14 files (0 changed)
+  dart analyze -> No issues found!
+  dart test run1 -> +64: All tests passed!
+  dart test run2 -> +64: All tests passed!
+  dart test run3 -> +64: All tests passed!
+
+app:
+  dart format --output=none --set-exit-if-changed lib test -> Formatted 75 files (0 changed)
+  flutter analyze --no-pub -> No issues found!
+  flutter test run1 -> +160: All tests passed!
+  flutter test run2 -> +160: All tests passed!
+  flutter test run3 -> +160: All tests passed!
+  app/pubspec.lock：flutter test 运行后仅镜像 URL 改写，已 rc 恢复基线（git diff 无差异）
+
+其他包:
+  st_protocol: dart analyze -> No issues found!; dart test -> +19: All tests passed!
+  st_client:   dart analyze -> No issues found!; dart test -> +36: All tests passed!
+
+仓库 format:
+  dart format --output=none --set-exit-if-changed packages app/lib app/test -> Formatted 115 files (0 changed)
+
+回归抓住原问题（临时把 _requestEntryFor 命中条件置 false 模拟旧实现逐次重算，测试文件 reader_live_update_test.dart 未改）:
+  flutter test test/reader_live_update_test.dart --plain-name "重复构建不重复哈希未变化楼层的长正文" -> rc=1
+  Expected: <12>
+    Actual: <84>
+  输入重建时不应重新对未变化长正文做 FNV
+  完整失败日志：docs/performance/raw/m1.5-reader-request-key-fail-first-2026-12-26.txt
+  恢复命中条件后同测试及 reader_live_update_test.dart 全部 6 项通过。
+
+主机 L1 微基准（packages/st_render_assets/tool/bench_reader_request_key.dart，5 个长正文楼层 × 300 次列表重建）:
+  before1 ms=19.498 keyComputations=1500 hits=1495 misses=5 totalChars=1128272
+  before2 ms=19.202 keyComputations=1500 hits=1495 misses=5 totalChars=1128272
+  before3 ms=24.648 keyComputations=1500 hits=1495 misses=5 totalChars=1128272
+  after1  ms=5.058  keyComputations=5    hits=1495 misses=5 totalChars=1128272
+  after2  ms=4.561  keyComputations=5    hits=1495 misses=5 totalChars=1128272
+  after3  ms=4.545  keyComputations=5    hits=1495 misses=5 totalChars=1128272
+  中位：19.498ms -> 4.561ms（约 -76.6%）；keyComputations 1500 -> 5；两侧输出 totalChars 一致。
+  原始逐轮输出：m1.5-reader-request-key-2026-12-26-{before,after}{1,2,3}.txt

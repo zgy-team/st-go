@@ -36,6 +36,10 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
   bool _pendingBusy = false;
   bool _switchBusy = false;
 
+  /// 每次切换目标/切换尝试递增；异步入队、等待回执与 finally 只认本次尝试，
+  /// 防止用户已换目标或离开页面后旧任务再弹提示、改选择或清掉新任务的忙碌态。
+  int _switchAttempt = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -74,6 +78,7 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
     _pendingRows = const [];
     _pendingBusy = false;
     _switchBusy = false;
+    _switchAttempt++;
     if (next != null) {
       _syncSub = next.events.listen((event) {
         if (!identical(_coordinator, next)) return;
@@ -95,6 +100,8 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
   void _syncTarget(RemoteTarget? target) {
     if (_watching == target) return;
     _watching = target;
+    _switchAttempt++;
+    _switchBusy = false;
     _observe = null;
     _error = null;
     _updatedAt = 0;
@@ -162,6 +169,17 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
 
   bool _isCurrentRepo(StRepository repo) =>
       mounted && identical(ref.read(repositoryProvider), repo);
+
+  bool _isCurrentSwitch(
+    StRepository repo,
+    SyncCoordinator coordinator,
+    RemoteTarget target,
+    int attempt,
+  ) =>
+      _isCurrentRepo(repo) &&
+      identical(_coordinator, coordinator) &&
+      _watching == target &&
+      _switchAttempt == attempt;
 
   Future<void> _loadPending() async {
     final repo = ref.read(repositoryProvider);
@@ -259,6 +277,7 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
       ),
     );
     if (ok != true || !mounted) return;
+    final attempt = ++_switchAttempt;
     setState(() => _switchBusy = true);
     try {
       var p = await repo.enqueuePending(
@@ -268,19 +287,18 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
         destination: dest,
         serverVersion: observe.serverVersion,
       );
-      if (!_isCurrentRepo(repo) || _watching != target) return;
+      if (!_isCurrentSwitch(repo, coordinator, target, attempt)) return;
       coordinator.trackPending(p, initialObserve: observe);
       // 切聊天 claim 回执超时是 90 秒（设计稿 §12.3）；最多等 30 秒，超了交给轮询与队列卡。
       final deadline = DateTime.now().add(const Duration(seconds: 30));
-      while (mounted &&
-          _watching == target &&
+      while (_isCurrentSwitch(repo, coordinator, target, attempt) &&
           !pendingSettled(p) &&
           DateTime.now().isBefore(deadline)) {
         await Future<void>.delayed(const Duration(milliseconds: 400));
-        if (!mounted || _watching != target) break;
+        if (!_isCurrentSwitch(repo, coordinator, target, attempt)) return;
         p = coordinator.pendingFor(target) ?? p;
       }
-      if (!_isCurrentRepo(repo) || !mounted) return;
+      if (!_isCurrentSwitch(repo, coordinator, target, attempt)) return;
       final job = p.job;
       if (job != null && job.state == RemoteJobStates.done) {
         // 电脑已经在新聊天里：手机端目标跟着切过去。
@@ -297,14 +315,20 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
         _snack('电脑还没回执，稍后看队列或刷新');
       }
     } on StException catch (e) {
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentSwitch(repo, coordinator, target, attempt)) return;
       _snack('切聊天失败：${e.userMessage}');
     } on Object catch (e) {
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentSwitch(repo, coordinator, target, attempt)) return;
       _snack('切聊天出错：$e');
     } finally {
-      if (_isCurrentRepo(repo)) setState(() => _switchBusy = false);
-      unawaited(_loadPending());
+      if (mounted && identical(ref.read(repositoryProvider), repo)) {
+        if (_switchAttempt == attempt &&
+            identical(_coordinator, coordinator) &&
+            _watching == target) {
+          setState(() => _switchBusy = false);
+        }
+        unawaited(_loadPending());
+      }
     }
   }
 

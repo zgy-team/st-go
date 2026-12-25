@@ -1,0 +1,258 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:st_go/features/reader/chat_image.dart';
+import 'package:st_protocol/st_protocol.dart';
+
+Uint8List _bytes(int length, [int value = 1]) =>
+    Uint8List.fromList(List.filled(length, value));
+
+void main() {
+  group('ChatImageCache', () {
+    test('按字节上限淘汰最久未使用条目，命中会刷新 LRU', () async {
+      var fetches = 0;
+      final cache = ChatImageCache(
+        fetch: (path) async {
+          fetches++;
+          return _bytes(
+            path == 'a'
+                ? 3
+                : path == 'b'
+                ? 4
+                : 3,
+          );
+        },
+        maxBytes: 7,
+      );
+      addTearDown(cache.dispose);
+
+      await cache.load('a');
+      await cache.load('b');
+      expect(fetches, 2);
+      expect(cache.currentBytes, 7);
+
+      // 命中 a 后顺序变为 b、a；再放 c 时应淘汰 b。
+      expect(cache.peek('a'), isNotNull);
+      await cache.load('c');
+      expect(cache.currentBytes, 6);
+      expect(cache.peek('b'), isNull);
+      expect(cache.peek('a'), isNotNull);
+      expect(cache.peek('c'), isNotNull);
+
+      await cache.load('a');
+      expect(fetches, 3, reason: 'a 仍在缓存，不重复下载');
+      await cache.load('b');
+      expect(fetches, 4, reason: 'b 已被淘汰，需要重新下载');
+    });
+
+    test('按条目上限淘汰最久未使用条目', () async {
+      final cache = ChatImageCache(
+        fetch: (_) async => _bytes(2),
+        maxBytes: 100,
+        maxEntries: 2,
+      );
+      addTearDown(cache.dispose);
+
+      await cache.load('a');
+      await cache.load('b');
+      cache.peek('a');
+      await cache.load('c');
+      expect(cache.length, 2);
+      expect(cache.peek('b'), isNull);
+      expect(cache.peek('a'), isNotNull);
+      expect(cache.peek('c'), isNotNull);
+    });
+
+    test('单张超限图片不缓存，也不挤掉已有缓存', () async {
+      final cache = ChatImageCache(
+        fetch: (path) async => _bytes(path == 'big' ? 9 : 3),
+        maxBytes: 8,
+      );
+      addTearDown(cache.dispose);
+
+      await cache.load('a');
+      expect(cache.peek('a'), isNotNull);
+      final big = await cache.load('big');
+      expect(big, hasLength(9), reason: '调用方仍可拿到本次结果');
+      expect(cache.peek('big'), isNull);
+      expect(cache.peek('a'), isNotNull);
+    });
+
+    test('同路径并发加载合并为一次下载', () async {
+      final completer = Completer<Uint8List?>();
+      var fetches = 0;
+      final cache = ChatImageCache(
+        fetch: (_) {
+          fetches++;
+          return completer.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      final first = cache.load('a');
+      final second = cache.load('a');
+      expect(identical(first, second), isTrue);
+      expect(fetches, 1);
+
+      final payload = _bytes(4);
+      completer.complete(payload);
+      expect(await first, same(payload));
+      expect(await second, same(payload));
+      await cache.load('a');
+      expect(fetches, 1, reason: '完成后命中缓存');
+    });
+
+    test('refresh 跳过旧缓存与旧在途请求，迟到旧结果不写入缓存', () async {
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        fetch: (_) {
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      final oldFuture = cache.load('a');
+      final newFuture = cache.load('a', refresh: true);
+      expect(completers, hasLength(2));
+
+      final oldBytes = _bytes(2, 1);
+      final newBytes = _bytes(3, 2);
+      completers[0].complete(oldBytes);
+      expect(await oldFuture, same(oldBytes));
+      expect(cache.peek('a'), isNull, reason: '被 refresh 作废的旧结果不能落缓存');
+
+      completers[1].complete(newBytes);
+      expect(await newFuture, same(newBytes));
+      expect(cache.peek('a'), same(newBytes));
+    });
+
+    test('404/空结果不缓存，下次仍会尝试（等待迟到图）', () async {
+      var fetches = 0;
+      final cache = ChatImageCache(
+        fetch: (_) async {
+          fetches++;
+          return null;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      expect(await cache.load('a'), isNull);
+      expect(await cache.load('a'), isNull);
+      expect(fetches, 2);
+      expect(cache.peek('a'), isNull);
+      expect(cache.length, 0);
+    });
+
+    test('加载失败会清理在途请求，可重新加载成功', () async {
+      var fetches = 0;
+      final cache = ChatImageCache(
+        fetch: (_) async {
+          fetches++;
+          if (fetches == 1) {
+            throw const StException(StChannel.network, 'TIMEOUT');
+          }
+          return _bytes(2);
+        },
+      );
+      addTearDown(cache.dispose);
+
+      await expectLater(
+        cache.load('a'),
+        throwsA(
+          isA<StException>().having(
+            (e) => e.userMessage,
+            'userMessage',
+            '连接超时，检查网络后再试',
+          ),
+        ),
+      );
+      expect(cache.peek('a'), isNull);
+      final ok = await cache.load('a');
+      expect(ok, hasLength(2));
+      expect(cache.peek('a'), same(ok));
+      expect(fetches, 2);
+    });
+
+    test('dispose 清空内存并拒绝迟到写入与后续加载', () async {
+      final completer = Completer<Uint8List?>();
+      var fetches = 0;
+      final cache = ChatImageCache(
+        fetch: (_) {
+          fetches++;
+          return completer.future;
+        },
+      );
+
+      final pending = cache.load('a');
+      cache.dispose();
+      final late = _bytes(5);
+      completer.complete(late);
+      expect(await pending, same(late), reason: '已发起调用仍能拿到本次结果');
+      expect(cache.peek('a'), isNull);
+      expect(cache.length, 0);
+      expect(cache.currentBytes, 0);
+      expect(await cache.load('a'), isNull);
+      expect(fetches, 1, reason: 'dispose 后不再发起下载');
+    });
+
+    test('clear 让旧在途结果失效，但缓存实例可继续使用', () async {
+      final completers = <Completer<Uint8List?>>[];
+      final cache = ChatImageCache(
+        fetch: (_) {
+          final c = Completer<Uint8List?>();
+          completers.add(c);
+          return c.future;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      final oldFuture = cache.load('a');
+      cache.clear();
+      final newFuture = cache.load('a');
+      expect(completers, hasLength(2));
+
+      final oldBytes = _bytes(2);
+      final newBytes = _bytes(3);
+      completers[0].complete(oldBytes);
+      await oldFuture;
+      expect(cache.peek('a'), isNull);
+      completers[1].complete(newBytes);
+      await newFuture;
+      expect(cache.peek('a'), same(newBytes));
+    });
+  });
+
+  group('配图文件名与落盘', () {
+    test('文件名取受限路径基名并替换跨平台非法字符', () {
+      expect(chatImageFileName('/user/images/2026/cat.png'), 'cat.png');
+      expect(chatImageFileName('user/files/a b:c?.webp'), 'a b_c_.webp');
+      expect(chatImageFileName('/user/images/../secret.png'), 'secret.png');
+      expect(chatImageFileName('/user/images/'), 'chat_image.png');
+      expect(chatImageFileName(''), 'chat_image.png');
+      expect(chatImageFileName('..'), 'chat_image.png');
+      expect(chatImageFileName(r'/user/images/a\b\c.png'), 'a_b_c.png');
+    });
+
+    test('saveChatImageBytes 写入应用文档目录下的 chat_images', () async {
+      final temp = Directory.systemTemp.createTempSync('stgo-chat-image-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final payload = _bytes(6, 7);
+
+      final saved = await saveChatImageBytes(
+        payload,
+        '/user/images/2026/图片 01.png',
+        directory: temp,
+      );
+      final file = File(saved);
+      expect(file.existsSync(), isTrue);
+      expect(file.readAsBytesSync(), payload);
+      final sep = Platform.pathSeparator;
+      expect(saved, contains('${sep}chat_images$sep'));
+      expect(saved, endsWith('图片 01.png'));
+    });
+  });
+}

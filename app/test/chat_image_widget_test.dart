@@ -1,0 +1,215 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:st_client/st_client.dart';
+import 'package:st_go/features/reader/chat_image.dart';
+import 'package:st_go/state/providers.dart';
+import 'package:st_protocol/st_protocol.dart';
+
+final Uint8List _pngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+);
+
+class _ScopedClient extends SillyTavernClient {
+  _ScopedClient(this.label) : super(baseUrl: 'https://st.test');
+
+  final String label;
+  final List<String> requested = [];
+
+  @override
+  Future<Uint8List?> fetchChatImage(String path) async {
+    requested.add(path);
+    return Uint8List.fromList([..._pngBytes, ...label.codeUnits]);
+  }
+}
+
+class _TestSessionNotifier extends SessionNotifier {
+  _TestSessionNotifier(this._initial);
+
+  final SessionState _initial;
+
+  @override
+  SessionState build() => _initial;
+
+  void switchTo(SessionState next) {
+    state = next;
+  }
+}
+
+Widget _host(Widget child) => MaterialApp(
+  home: Scaffold(
+    body: SingleChildScrollView(child: SizedBox(width: 390, child: child)),
+  ),
+);
+
+void main() {
+  group('ChatImageTile', () {
+    testWidgets('加载成功渲染位图，点击全屏查看并可关闭', (tester) async {
+      var fetches = 0;
+      final cache = ChatImageCache(
+        fetch: (_) async {
+          fetches++;
+          return _pngBytes;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      await tester.pumpWidget(
+        _host(
+          ChatImageTile(
+            cache: cache,
+            path: '/user/images/2026/cat.png',
+            debugId: 'cat',
+          ),
+        ),
+      );
+      expect(find.text('配图加载中…'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('chat-image-bytes-cat')),
+        findsOneWidget,
+      );
+      expect(find.text('配图加载中…'), findsNothing);
+      expect(fetches, 1);
+
+      await tester.tap(find.byKey(const ValueKey('chat-image-cat')));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('关闭'), findsOneWidget);
+      expect(find.byTooltip('保存图片'), findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+
+      await tester.tap(find.byTooltip('关闭'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('关闭'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('chat-image-bytes-cat')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('404/空结果展示缺失提示，不提供无意义重试', (tester) async {
+      final cache = ChatImageCache(fetch: (_) async => null);
+      addTearDown(cache.dispose);
+
+      await tester.pumpWidget(
+        _host(ChatImageTile(cache: cache, path: '/user/images/gone.png')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('配图不存在（可能已被删除）'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-image-retry')), findsNothing);
+      expect(find.byKey(const ValueKey('chat-image-bytes-gone')), findsNothing);
+    });
+
+    testWidgets('加载失败显示错误与重试，重试成功展示位图', (tester) async {
+      var fetches = 0;
+      final cache = ChatImageCache(
+        fetch: (_) async {
+          fetches++;
+          if (fetches == 1) {
+            throw const StException(StChannel.network, 'TIMEOUT');
+          }
+          return _pngBytes;
+        },
+      );
+      addTearDown(cache.dispose);
+
+      await tester.pumpWidget(
+        _host(
+          ChatImageTile(cache: cache, path: '/user/images/a.png', debugId: 'a'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('连接超时，检查网络后再试'), findsOneWidget);
+      final retry = find.byKey(const ValueKey('chat-image-retry'));
+      expect(retry, findsOneWidget);
+      expect(fetches, 1);
+
+      await tester.tap(retry);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chat-image-bytes-a')), findsOneWidget);
+      expect(find.text('连接超时，检查网络后再试'), findsNothing);
+      expect(fetches, 2);
+    });
+
+    testWidgets('路径或缓存切换时重新加载，不沿用旧图', (tester) async {
+      final cacheA = ChatImageCache(fetch: (p) async => _pngBytes);
+      final cacheB = ChatImageCache(fetch: (p) async => _pngBytes);
+      addTearDown(cacheA.dispose);
+      addTearDown(cacheB.dispose);
+
+      await tester.pumpWidget(
+        _host(
+          ChatImageTile(
+            cache: cacheA,
+            path: '/user/images/a.png',
+            debugId: 'a',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(cacheA.length, 1);
+      expect(cacheB.length, 0);
+
+      await tester.pumpWidget(
+        _host(
+          ChatImageTile(
+            cache: cacheB,
+            path: '/user/images/a.png',
+            debugId: 'b',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(cacheB.length, 1, reason: '新缓存必须重新取图，不能展示旧缓存内容');
+      expect(find.byKey(const ValueKey('chat-image-bytes-b')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-image-bytes-a')), findsNothing);
+    });
+  });
+
+  test('chatImageCacheProvider 按服务器+账号重建并销毁旧缓存', () async {
+    final alice = _ScopedClient('alice');
+    final bob = _ScopedClient('bob');
+    addTearDown(alice.close);
+    addTearDown(bob.close);
+    final notifier = _TestSessionNotifier(
+      SessionState(client: alice, baseUrl: 'https://st.test', handle: 'alice'),
+    );
+    final container = ProviderContainer(
+      overrides: [sessionProvider.overrideWith(() => notifier)],
+    );
+    addTearDown(container.dispose);
+
+    const path = '/user/images/2026/shared.png';
+    final cacheA = container.read(chatImageCacheProvider);
+    expect(cacheA, isNotNull);
+    expect(cacheA!.scope, 'https://st.test|alice');
+    final bytesA = await cacheA.load(path);
+    expect(bytesA, isNotNull);
+    expect(alice.requested, [path]);
+
+    // 同一服务器切换账号：句柄不同，必须得到新的空缓存，旧缓存被销毁。
+    notifier.switchTo(
+      SessionState(client: bob, baseUrl: 'https://st.test', handle: 'bob'),
+    );
+    final cacheB = container.read(chatImageCacheProvider);
+    expect(cacheB, isNotNull);
+    expect(identical(cacheA, cacheB), isFalse);
+    expect(cacheB!.scope, 'https://st.test|bob');
+    expect(cacheA.peek(path), isNull, reason: '切账号后旧账号图片从内存清除');
+    expect(cacheB.peek(path), isNull);
+    final bytesB = await cacheB.load(path);
+    expect(bytesB, isNotNull);
+    expect(bytesB, isNot(equals(bytesA)));
+    expect(bob.requested, [path], reason: '新账号用自己的会话重新下载');
+
+    // 注销后不提供缓存，已加载图片也不可再读。
+    notifier.switchTo(const SessionState());
+    expect(container.read(chatImageCacheProvider), isNull);
+    expect(cacheB.peek(path), isNull);
+  });
+}

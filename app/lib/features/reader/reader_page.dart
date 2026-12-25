@@ -14,6 +14,7 @@ import '../../core/sync_coordinator.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 import '../remote/remote_status.dart';
+import 'chat_image.dart';
 import 'export_sheet.dart';
 import 'floor_actions.dart';
 import 'search.dart';
@@ -909,6 +910,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final tags = ref.watch(readerTagsProvider);
     final regexAsync = ref.watch(displayRegexProvider);
     final session = ref.watch(sessionProvider);
+    final imageCache = ref.watch(chatImageCacheProvider);
     final scope = session.loggedIn && session.baseUrl != null
         ? '${session.baseUrl}|${session.handle}'
         : null;
@@ -1020,6 +1022,19 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                             final result = _renderCache.render(
                               _requestFor(m, shown, tags, regex),
                             );
+                            final imagePaths = result.missingBody
+                                ? const <String>[]
+                                : chatImagePaths(
+                                    m,
+                                    swipeId: shown,
+                                    messageText: swipeText(m, shown),
+                                  );
+                            final imageSlotCount = result.missingBody
+                                ? 0
+                                : chatImageSlotCount(
+                                    m,
+                                    messageText: swipeText(m, shown),
+                                  );
                             return _MessageTile(
                               message: m,
                               highlight: _focusIndex == i,
@@ -1028,6 +1043,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                               swipeIndex: count > 1 ? shown : -1,
                               swipeCount: count,
                               onShiftSwipe: (d) => _shiftSwipeView(m, d),
+                              imagePaths: imagePaths,
+                              imageSlotCount: imageSlotCount,
+                              imageCache: imageCache,
                               textStyle: TextStyle(
                                 fontSize: style.fontSize,
                                 height: style.lineHeight,
@@ -1082,6 +1100,9 @@ class _MessageTile extends StatefulWidget {
     required this.swipeCount,
     required this.onShiftSwipe,
     required this.textStyle,
+    required this.imagePaths,
+    required this.imageSlotCount,
+    required this.imageCache,
     this.highlight = false,
   });
 
@@ -1096,6 +1117,9 @@ class _MessageTile extends StatefulWidget {
   final int swipeCount;
   final ValueChanged<int> onShiftSwipe;
   final TextStyle textStyle;
+  final List<String> imagePaths;
+  final int imageSlotCount;
+  final ChatImageCache? imageCache;
   final bool highlight;
 
   @override
@@ -1125,35 +1149,74 @@ class _MessageTileState extends State<_MessageTile> {
         ),
       );
     }
-    final full = result.text.replaceAll(
-      '<div data-bbi-slot=""></div>',
-      '<div data-bbi-slot="">[配图]</div>',
-    );
-    if (full.trim().isEmpty) return const SizedBox.shrink();
+    final full = result.text.replaceAll('<div data-bbi-slot=""></div>', '');
+    final hasText = full.trim().isNotEmpty;
     final foldable =
         result.mode == DisplayRenderMode.markdown &&
         full.length > _foldThreshold;
     final text = foldable && !_expanded
         ? '${full.substring(0, _foldPreviewLength)}…'
         : full;
-    final rendered = result.mode == DisplayRenderMode.html
-        ? HtmlWidget(
-            text,
-            buildAsync: false,
-            textStyle: widget.textStyle,
-            onTapUrl: (_) async => false,
-          )
-        : GptMarkdown(text, style: widget.textStyle);
-    if (!foldable) return rendered;
+    final children = <Widget>[];
+    if (hasText) {
+      final rendered = result.mode == DisplayRenderMode.html
+          ? HtmlWidget(
+              text,
+              buildAsync: false,
+              textStyle: widget.textStyle,
+              onTapUrl: (_) async => false,
+            )
+          : GptMarkdown(text, style: widget.textStyle);
+      children.add(
+        foldable
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  rendered,
+                  TextButton(
+                    onPressed: () => setState(() => _expanded = !_expanded),
+                    child: Text(_expanded ? '收起' : '展开全文'),
+                  ),
+                ],
+              )
+            : rendered,
+      );
+    }
+    final images = widget.imagePaths;
+    for (var i = 0; i < images.length; i++) {
+      final path = images[i];
+      children.add(
+        Padding(
+          padding: EdgeInsets.only(top: children.isEmpty ? 0 : 8),
+          child: ChatImageTile(
+            key: ValueKey('chat-image-tile-${widget.message.index}-$i-$path'),
+            cache: widget.imageCache,
+            path: path,
+            debugId: '${widget.message.index}-$i-$path',
+          ),
+        ),
+      );
+    }
+    final pending = widget.imageSlotCount - images.length;
+    if (pending > 0) {
+      children.add(
+        Padding(
+          padding: EdgeInsets.only(top: children.isEmpty ? 0 : 6),
+          child: Text(
+            images.isEmpty ? '配图尚未就绪，稍后会自动更新' : '还有 $pending 张配图尚未就绪，稍后会自动更新',
+            key: ValueKey('chat-image-pending-${widget.message.index}'),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+    if (children.isEmpty) return const SizedBox.shrink();
+    if (children.length == 1) return children.single;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        rendered,
-        TextButton(
-          onPressed: () => setState(() => _expanded = !_expanded),
-          child: Text(_expanded ? '收起' : '展开全文'),
-        ),
-      ],
+      children: children,
     );
   }
 

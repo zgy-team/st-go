@@ -370,6 +370,149 @@ class SillyTavernClient {
     return Uint8List.fromList(bytes);
   }
 
+  /// 单张聊天配图的大小上限（12 MiB）。超限在读取流时即中止，不整张进内存。
+  static const int maxChatImageBytes = 12 * 1024 * 1024;
+
+  static const Set<String> _chatImageMimeTypes = {
+    'image/png',
+    'image/jpeg',
+    'image/jpg',
+    'image/webp',
+    'image/gif',
+    'image/avif',
+  };
+
+  /// 拉取柏宝绘等插件生成的消息配图（GET 同源受限路径，自动带会话 cookie）。
+  ///
+  /// - 路径先按 [normalizeChatImagePath] 白名单校验，不合法直接抛
+  ///   `IMAGE_PATH_BLOCKED`，不发任何请求；
+  /// - `followRedirects:false`：3xx 抛 `REDIRECT_BLOCKED`，不把 cookie 带去别的
+  ///   源；404 或空响应返回 null（视为图还没生成/已删除）；
+  /// - 只接受位图 MIME 与对应魔数，拒绝 SVG/HTML/错误页（`IMAGE_INVALID`）；
+  /// - 流式读入，超过 [maxChatImageBytes] 立即中止并抛 `IMAGE_TOO_LARGE`。
+  Future<Uint8List?> fetchChatImage(String path) async {
+    final normalized = normalizeChatImagePath(path);
+    if (normalized == null) {
+      throw const StException(StChannel.protocol, 'IMAGE_PATH_BLOCKED');
+    }
+    final Response<ResponseBody> response;
+    try {
+      response = await _dio.get<ResponseBody>(
+        normalized,
+        options: Options(
+          responseType: ResponseType.stream,
+          followRedirects: false,
+          headers: const {
+            'Accept': 'image/avif,image/webp,image/png,image/jpeg,image/gif',
+          },
+        ),
+      );
+    } on DioException catch (e) {
+      throw _mapDio(e);
+    }
+    final status = response.statusCode ?? 0;
+    final body = response.data;
+    if (status == 404) {
+      await _discardBody(body);
+      return null;
+    }
+    if (status >= 300 && status < 400) {
+      await _discardBody(body);
+      throw const StException(StChannel.network, 'REDIRECT_BLOCKED');
+    }
+    if (status != 200) {
+      await _discardBody(body);
+      throw StException(
+        StChannel.network,
+        'HTTP',
+        statusCode: status,
+        detail: 'chat image',
+      );
+    }
+    final contentType = (response.headers.value('content-type') ?? '')
+        .split(';')
+        .first
+        .trim()
+        .toLowerCase();
+    if (!_chatImageMimeTypes.contains(contentType)) {
+      await _discardBody(body);
+      throw StException(
+        StChannel.protocol,
+        'IMAGE_INVALID',
+        detail:
+            'content-type: ${contentType.isEmpty ? 'missing' : contentType}',
+      );
+    }
+    final declared =
+        int.tryParse(response.headers.value('content-length') ?? '') ?? -1;
+    if (declared > maxChatImageBytes) {
+      await _discardBody(body);
+      throw const StException(StChannel.network, 'IMAGE_TOO_LARGE');
+    }
+    final bytes = await _readCapped(body);
+    if (bytes == null || bytes.isEmpty) return null;
+    if (!_looksLikeRasterImage(bytes)) {
+      throw const StException(StChannel.protocol, 'IMAGE_INVALID');
+    }
+    return bytes;
+  }
+
+  Future<Uint8List?> _readCapped(ResponseBody? body) async {
+    if (body == null) return null;
+    final builder = BytesBuilder(copy: false);
+    try {
+      await for (final chunk in body.stream) {
+        if (builder.length + chunk.length > maxChatImageBytes) {
+          throw const StException(StChannel.network, 'IMAGE_TOO_LARGE');
+        }
+        builder.add(chunk);
+      }
+    } on DioException catch (e) {
+      throw _mapDio(e);
+    }
+    return builder.takeBytes();
+  }
+
+  Future<void> _discardBody(ResponseBody? body) async {
+    if (body == null) return;
+    try {
+      await body.stream.drain<void>();
+    } catch (_) {
+      // 丢弃响应体失败不影响已经确定的错误结论。
+    }
+  }
+
+  bool _looksLikeRasterImage(Uint8List b) {
+    if (b.length >= 8 &&
+        b[0] == 0x89 &&
+        b[1] == 0x50 &&
+        b[2] == 0x4E &&
+        b[3] == 0x47 &&
+        b[4] == 0x0D &&
+        b[5] == 0x0A &&
+        b[6] == 0x1A &&
+        b[7] == 0x0A) {
+      return true;
+    }
+    if (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) {
+      return true;
+    }
+    if (b.length >= 6) {
+      final head = latin1.decode(b.sublist(0, 6));
+      if (head == 'GIF87a' || head == 'GIF89a') return true;
+    }
+    if (b.length >= 12 &&
+        latin1.decode(b.sublist(0, 4)) == 'RIFF' &&
+        latin1.decode(b.sublist(8, 12)) == 'WEBP') {
+      return true;
+    }
+    if (b.length >= 12 && latin1.decode(b.sublist(4, 8)) == 'ftyp') {
+      final brand = latin1.decode(b.sublist(8, 12));
+      if (brand == 'avif' || brand == 'avis') return true;
+    }
+    return false;
+  }
+
   Future<List<ChatSummary>> characterChats(String avatar) async {
     final text = await _send(
       () => _dio.post<String>(

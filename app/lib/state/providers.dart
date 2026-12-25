@@ -10,6 +10,7 @@ import '../core/remote_keepalive.dart';
 import '../core/repository.dart';
 import '../core/session_store.dart';
 import '../core/sync_coordinator.dart';
+import '../features/reader/chat_image.dart';
 
 /// 在 main() 里用 overrideWithValue 注入。
 final appDbProvider = Provider<AppDb>(
@@ -347,6 +348,30 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
 final readerTagsProvider = NotifierProvider<ReaderTagsNotifier, List<String>>(
   ReaderTagsNotifier.new,
 );
+
+/// 当前账号的聊天配图缓存：作用域与仓库/同步协调器一致（服务器 + 账号）。
+///
+/// 切换账号、退出或客户端重建时 Riverpod 会 dispose 旧缓存并清空内存，
+/// 迟到的下载结果不会再写入新作用域，也不会把上一账号的图片展示给下一账号。
+final chatImageCacheProvider = Provider<ChatImageCache?>((ref) {
+  final session = ref.watch(sessionProvider);
+  final client = session.client;
+  final baseUrl = session.baseUrl;
+  final handle = session.handle;
+  if (client == null ||
+      baseUrl == null ||
+      baseUrl.isEmpty ||
+      handle == null ||
+      handle.isEmpty) {
+    return null;
+  }
+  final cache = ChatImageCache(
+    scope: '$baseUrl|$handle',
+    fetch: client.fetchChatImage,
+  );
+  ref.onDispose(cache.dispose);
+  return cache;
+});
 
 /// 当前账号的显示正则配置；加载中/失败时退回无脚本，不阻塞阅读。
 final displayRegexProvider = FutureProvider<DisplayRegexConfig>((ref) async {

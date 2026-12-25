@@ -178,7 +178,11 @@ void main() {
       expect(client.settingsCalls, greaterThanOrEqualTo(1));
       expect(find.textContaining('秘密思考'), findsNothing);
       expect(find.textContaining('HIDDEN_PROMPT'), findsNothing);
-      expect(find.textContaining('[配图]', findRichText: true), findsWidgets);
+      expect(find.textContaining('[配图]', findRichText: true), findsNothing);
+      expect(
+        find.textContaining('bbi_image', findRichText: true),
+        findsNothing,
+      );
       expect(find.textContaining('安全内容', findRichText: true), findsWidgets);
       expect(find.textContaining('粗体', findRichText: true), findsWidgets);
       expect(find.textContaining('window.evil'), findsNothing);

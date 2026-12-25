@@ -1,0 +1,458 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:st_protocol/st_protocol.dart';
+
+/// 拉取单张聊天配图：成功返回位图字节；404/空响应返回 null；其余失败抛
+/// [StException]。由当前会话的 [SillyTavernClient.fetchChatImage] 提供。
+typedef ChatImageFetcher = Future<Uint8List?> Function(String path);
+
+/// 进程内聊天配图 LRU 缓存，按服务器 + 已认证账号作用域实例化。
+///
+/// - 上限同时受字节数（默认 64 MiB）与条目数（默认 256）约束；
+/// - 同路径并发请求合并为一次下载；
+/// - 404/空结果不缓存（迟到图在下次快照变化后自动重新请求）；
+/// - [refresh] 强制跳过旧缓存与旧请求，用于失败重试；
+/// - [dispose] 后清空所有条目并拒绝写入迟到结果，切账号/注销时由 provider
+///   自动调用，避免上一账号的图片留在内存里被下一账号展示。
+class ChatImageCache {
+  ChatImageCache({
+    required this.fetch,
+    this.scope = '',
+    this.maxBytes = 64 * 1024 * 1024,
+    this.maxEntries = 256,
+  }) : assert(maxBytes > 0, 'maxBytes must be positive'),
+       assert(maxEntries > 0, 'maxEntries must be positive');
+
+  final ChatImageFetcher fetch;
+  final String scope;
+  final int maxBytes;
+  final int maxEntries;
+
+  final Map<String, Uint8List> _entries = {};
+  final Map<String, Future<Uint8List?>> _inflight = {};
+  final Map<String, int> _epochs = {};
+  int _bytes = 0;
+  int _generation = 0;
+  bool _disposed = false;
+
+  int get currentBytes => _bytes;
+  int get length => _entries.length;
+
+  /// 同步读取已缓存字节并刷新 LRU 顺序；未命中返回 null。
+  Uint8List? peek(String path) {
+    if (_disposed) return null;
+    final value = _entries.remove(path);
+    if (value != null) _entries[path] = value;
+    return value;
+  }
+
+  /// 读取或下载配图。[refresh] 为 true 时忽略旧缓存并开启新一轮请求。
+  Future<Uint8List?> load(String path, {bool refresh = false}) {
+    if (_disposed) return Future.value(null);
+    if (refresh) {
+      _entries.remove(path);
+      _epochs[path] = (_epochs[path] ?? 0) + 1;
+      _inflight.remove(path);
+    } else {
+      final cached = peek(path);
+      if (cached != null) return Future.value(cached);
+      final pending = _inflight[path];
+      if (pending != null) return pending;
+    }
+    final epoch = _epochs[path] ?? 0;
+    final generation = _generation;
+    late final Future<Uint8List?> future;
+    future = () async {
+      try {
+        final bytes = await fetch(path);
+        if (_disposed || generation != _generation) return bytes;
+        if (epoch != (_epochs[path] ?? 0)) return bytes;
+        if (bytes == null || bytes.isEmpty) return null;
+        _put(path, bytes);
+        return bytes;
+      } finally {
+        if (identical(_inflight[path], future) &&
+            epoch == (_epochs[path] ?? 0)) {
+          _inflight.remove(path);
+        }
+      }
+    }();
+    _inflight[path] = future;
+    return future;
+  }
+
+  void _put(String path, Uint8List bytes) {
+    final old = _entries.remove(path);
+    if (old != null) _bytes -= old.length;
+    if (bytes.length > maxBytes) return;
+    while (_entries.isNotEmpty &&
+        (_bytes + bytes.length > maxBytes || _entries.length >= maxEntries)) {
+      final oldestKey = _entries.keys.first;
+      final oldest = _entries.remove(oldestKey)!;
+      _bytes -= oldest.length;
+      _epochs[oldestKey] = (_epochs[oldestKey] ?? 0) + 1;
+    }
+    _entries[path] = bytes;
+    _bytes += bytes.length;
+  }
+
+  /// 清空条目并使所有在途请求作废（仍可把结果返回给已发起的调用方，但不落缓存）。
+  void clear() {
+    _generation++;
+    _entries.clear();
+    _bytes = 0;
+    _inflight.clear();
+    _epochs.clear();
+  }
+
+  /// 释放缓存：清空并拒绝后续加载，用于会话销毁/切账号。
+  void dispose() {
+    clear();
+    _disposed = true;
+  }
+}
+
+/// 保存配图到应用文档目录 `chat_images/` 下；返回实际文件路径。
+Future<String> saveChatImageBytes(
+  Uint8List bytes,
+  String path, {
+  Directory? directory,
+}) async {
+  final root = directory ?? await getApplicationDocumentsDirectory();
+  final dir = Directory('${root.path}${Platform.pathSeparator}chat_images');
+  await dir.create(recursive: true);
+  final file = File(
+    '${dir.path}${Platform.pathSeparator}${chatImageFileName(path)}',
+  );
+  await file.writeAsBytes(bytes, flush: true);
+  return file.path;
+}
+
+/// 取受限配图路径中的文件名并替换跨平台非法字符，防止落盘越界。
+String chatImageFileName(String path) {
+  // 末尾斜杠时取到空字符串并回退，不能把上一级目录名当作文件名。
+  final raw = path.split('/').last;
+  var safe = raw.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_').trim();
+  if (safe.isEmpty || safe == '.' || safe == '..') safe = 'chat_image.png';
+  return safe;
+}
+
+/// 单张聊天配图：加载中 / 失败重试 / 缺失 / 位图展示 + 点击全屏缩放查看。
+class ChatImageTile extends StatefulWidget {
+  const ChatImageTile({
+    super.key,
+    required this.cache,
+    required this.path,
+    this.debugId,
+  });
+
+  final ChatImageCache? cache;
+  final String path;
+
+  /// 同一楼内可能存在相同路径的多个槽位；用稳定且唯一的调试标识生成 key。
+  final String? debugId;
+
+  @override
+  State<ChatImageTile> createState() => _ChatImageTileState();
+}
+
+class _ChatImageTileState extends State<ChatImageTile> {
+  Uint8List? _bytes;
+  bool _loading = true;
+  bool _missing = false;
+  String? _errorText;
+  int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load(notify: false));
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatImageTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.cache, widget.cache) ||
+        oldWidget.path != widget.path) {
+      _bytes = null;
+      _loading = true;
+      _missing = false;
+      _errorText = null;
+      unawaited(_load(notify: false));
+    }
+  }
+
+  @override
+  void dispose() {
+    _request++;
+    super.dispose();
+  }
+
+  Future<void> _load({bool refresh = false, bool notify = true}) async {
+    final token = ++_request;
+    final cache = widget.cache;
+    if (notify && mounted) {
+      setState(() {
+        _loading = true;
+        _missing = false;
+        _errorText = null;
+      });
+    } else {
+      _loading = true;
+      _missing = false;
+      _errorText = null;
+    }
+    if (cache == null) {
+      if (!mounted || token != _request) return;
+      setState(() {
+        _loading = false;
+        _errorText = '未登录，无法加载配图';
+      });
+      return;
+    }
+    try {
+      final bytes = await cache.load(widget.path, refresh: refresh);
+      if (!mounted || token != _request) return;
+      setState(() {
+        _loading = false;
+        _bytes = bytes;
+        _missing = bytes == null;
+        _errorText = null;
+      });
+    } on StException catch (e) {
+      if (!mounted || token != _request) return;
+      setState(() {
+        _loading = false;
+        _bytes = null;
+        _errorText = e.userMessage;
+      });
+    } on Object {
+      if (!mounted || token != _request) return;
+      setState(() {
+        _loading = false;
+        _bytes = null;
+        _errorText = '配图加载失败';
+      });
+    }
+  }
+
+  void _openViewer() {
+    final bytes = _bytes;
+    if (bytes == null) return;
+    unawaited(showChatImageViewer(context, bytes: bytes, path: widget.path));
+  }
+
+  Widget _statusBox(
+    BuildContext context, {
+    required IconData icon,
+    required Widget child,
+    bool retry = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: DefaultTextStyle.merge(
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+              child: child,
+            ),
+          ),
+          if (retry)
+            TextButton(
+              key: const ValueKey('chat-image-retry'),
+              onPressed: () => unawaited(_load(refresh: true)),
+              child: const Text('重试'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return _statusBox(
+        context,
+        icon: Icons.image_outlined,
+        child: Row(
+          children: const [
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 8),
+            Text('配图加载中…'),
+          ],
+        ),
+      );
+    }
+    final errorText = _errorText;
+    if (errorText != null) {
+      return _statusBox(
+        context,
+        icon: Icons.broken_image_outlined,
+        retry: true,
+        child: Text(errorText),
+      );
+    }
+    if (_missing) {
+      return _statusBox(
+        context,
+        icon: Icons.image_not_supported_outlined,
+        child: const Text('配图不存在（可能已被删除）'),
+      );
+    }
+    final bytes = _bytes;
+    if (bytes == null) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final logicalWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 320.0;
+        final cacheWidth = (logicalWidth * dpr).clamp(64, 1400).round();
+        return GestureDetector(
+          key: ValueKey('chat-image-${widget.debugId ?? widget.path}'),
+          onTap: _openViewer,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            // 图片解码前也要保持可见、可点击的预览区域，避免布局塌陷到 0 高。
+            child: SizedBox(
+              height: 240,
+              width: double.infinity,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.04),
+                child: Image.memory(
+                  bytes,
+                  key: ValueKey(
+                    'chat-image-bytes-${widget.debugId ?? widget.path}',
+                  ),
+                  cacheWidth: cacheWidth,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => _statusBox(
+                    context,
+                    icon: Icons.broken_image_outlined,
+                    retry: true,
+                    child: const Text('图片解码失败'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 全屏查看配图：双指缩放/拖动，顶部可关闭或保存到应用文档目录。
+Future<void> showChatImageViewer(
+  BuildContext context, {
+  required Uint8List bytes,
+  required String path,
+}) {
+  return showDialog<void>(
+    context: context,
+    barrierColor: Colors.black,
+    builder: (_) => _ChatImageViewer(bytes: bytes, path: path),
+  );
+}
+
+class _ChatImageViewer extends StatefulWidget {
+  const _ChatImageViewer({required this.bytes, required this.path});
+  final Uint8List bytes;
+  final String path;
+
+  @override
+  State<_ChatImageViewer> createState() => _ChatImageViewerState();
+}
+
+class _ChatImageViewerState extends State<_ChatImageViewer> {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final saved = await saveChatImageBytes(widget.bytes, widget.path);
+      if (!mounted) return;
+      messenger?.showSnackBar(SnackBar(content: Text('已保存图片：$saved')));
+    } on Object {
+      if (!mounted) return;
+      messenger?.showSnackBar(const SnackBar(content: Text('保存图片失败')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog.fullscreen(
+      backgroundColor: Colors.black,
+      child: SafeArea(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 6,
+                child: Center(
+                  child: Image.memory(widget.bytes, fit: BoxFit.contain),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: '关闭',
+                    color: Colors.white,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: '保存图片',
+                    color: Colors.white,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download_outlined),
+                    onPressed: _saving ? null : _save,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

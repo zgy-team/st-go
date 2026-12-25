@@ -29,6 +29,8 @@ class StException implements Exception {
             return '只允许 HTTPS（localhost 明文仅用于本机调试）';
           case 'REDIRECT_BLOCKED':
             return '服务器要求跳转到其他地址，已阻止以保护登录凭据';
+          case 'IMAGE_TOO_LARGE':
+            return '配图超过 12 MB 限制，未加载';
           case 'HTTP':
             switch (statusCode) {
               case 401:
@@ -115,6 +117,10 @@ class StException implements Exception {
             return '没检测到已写入的 tag；请在电脑查看柏宝绘结果，不会自动重试';
           case 'TAG_SAVED':
             return '电脑已保存本楼的 tag';
+          case 'IMAGE_PATH_BLOCKED':
+            return '配图地址不在允许的同源目录内，已拒绝加载';
+          case 'IMAGE_INVALID':
+            return '服务器返回的不是可显示的图片';
           default:
             return '协议错误：$code';
         }

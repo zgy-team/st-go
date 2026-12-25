@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,9 +11,14 @@ import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/repository.dart';
 import 'package:st_go/core/sync_coordinator.dart';
+import 'package:st_go/features/reader/chat_image.dart';
 import 'package:st_go/features/reader/reader_page.dart';
 import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
+
+final Uint8List _pngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+);
 
 class _FakeClient extends SillyTavernClient {
   _FakeClient() : super(baseUrl: 'http://127.0.0.1:1');
@@ -32,6 +39,13 @@ class _FakeClient extends SillyTavernClient {
   int observeCalls = 0;
   int chatCalls = 0;
   int enqueueCalls = 0;
+  int imageFetches = 0;
+
+  @override
+  Future<Uint8List?> fetchChatImage(String path) async {
+    imageFetches++;
+    return _pngBytes;
+  }
 
   @override
   Future<RemoteObserve> remoteObserve(RemoteTarget target) async {
@@ -105,7 +119,10 @@ List<ChatMessage> _msgs(
   for (var i = 0; i < texts.length; i++)
     () {
       // AI 楼按真实插件格式带正文标签；阅读器默认只显示 <content> 里的正文。
-      final mesh = i.isEven ? '<content>${texts[i]}</content>' : texts[i];
+      final withImage = i == imageOn;
+      final prompt = '<bbi_image prompt="猫">HIDDEN_PROMPT</bbi_image>';
+      final body = withImage ? '${texts[i]}$prompt' : texts[i];
+      final mesh = i.isEven ? '<content>$body</content>' : body;
       return ChatMessage(
         index: i,
         name: i.isEven ? 'Alice' : 'You',
@@ -121,14 +138,21 @@ List<ChatMessage> _msgs(
           'mes': mesh,
           'swipe_id': 0,
           'swipes': [mesh],
-          if (i == imageOn)
+          if (withImage)
             'extra': {
-              'bbiImage': [
-                {
-                  'status': imageReady ? 'ready' : 'pending',
-                  'path': '/user/images/2026/late.png',
+              'bbiImage': {
+                '0': {
+                  '猫': [
+                    {
+                      'status': imageReady ? 'ready' : 'pending',
+                      'path': '/user/images/2026/late.png',
+                      'prompt': prompt,
+                      'slotSeq': 0,
+                      'createdAt': 1,
+                    },
+                  ],
                 },
-              ],
+              },
             },
         },
       );
@@ -183,17 +207,22 @@ void main() {
       queuePollInterval: const Duration(milliseconds: 15),
       repliedPollInterval: const Duration(milliseconds: 15),
     );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
 
     var version = 'v0';
     String? jobId;
     var jobState = RemoteJobStates.queued;
     var jobUpdated = 1;
     var texts = const ['初始文字'];
+    var showImage = false;
     var imageReady = false;
 
     List<ChatMessage> current() => _msgs(
       texts,
-      imageOn: imageReady ? texts.length - 1 : -1,
+      imageOn: showImage ? texts.length - 1 : -1,
       imageReady: imageReady,
     );
 
@@ -226,6 +255,7 @@ void main() {
           overrides: [
             repositoryProvider.overrideWithValue(repo),
             syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
           ],
           child: const MaterialApp(
             home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
@@ -328,6 +358,8 @@ void main() {
       jobUpdated = 3;
       version = 'v4';
       texts = ['初始文字', '电脑主动回复', '草稿也要发出去', '回复文字'];
+      showImage = true;
+      imageReady = false;
       await _pumpUntil(
         tester,
         () => find
@@ -337,6 +369,13 @@ void main() {
         reason: '文字回复免刷新出现',
       );
       expect(find.textContaining('电脑已回复', findRichText: true), findsWidgets);
+      // 文字先到、图片仍是 pending：正文和“尚未就绪”提示出现，不请求图片。
+      expect(
+        find.text('配图尚未就绪，稍后会自动更新'),
+        findsOneWidget,
+        reason: '迟到图 pending 时给出明确提示',
+      );
+      expect(client.imageFetches, 0);
 
       // 迟到图：任务到 done 时同一楼补齐 ready 图；界面不刷新且缓存随之更新。
       jobState = RemoteJobStates.done;
@@ -354,18 +393,25 @@ void main() {
       await _pumpUntil(
         tester,
         () => find
-            .textContaining('回复文字', findRichText: true)
+            .byKey(
+              const ValueKey('chat-image-bytes-3-0-/user/images/2026/late.png'),
+            )
             .evaluate()
             .isNotEmpty,
-        reason: '迟到图版本仍显示正文',
+        reason: '迟到图免刷新渲染',
       );
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.text('配图尚未就绪，稍后会自动更新'), findsNothing);
+      expect(find.textContaining('HIDDEN_PROMPT'), findsNothing);
+      expect(client.imageFetches, 1, reason: '同一路径只下载一次');
       await tester.pump(const Duration(milliseconds: 80));
       final cached = await tester.runAsync(
         () => repo.cachedChat('alice.png', 'chat1'),
       );
       expect(cached, isNotNull);
-      final cachedImages =
-          ((cached!.messages.last.raw['extra'] as Map)['bbiImage'] as List);
+      final bucket =
+          ((cached!.messages.last.raw['extra'] as Map)['bbiImage'] as Map);
+      final cachedImages = (bucket['0'] as Map)['猫'] as List;
       expect((cachedImages.first as Map)['status'], 'ready');
       expect(client.enqueueCalls, 1, reason: '整个过程只发送一次');
       expect(find.textContaining('初始文字', findRichText: true), findsOneWidget);
@@ -373,6 +419,141 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-images-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+
+    const promptA = '<bbi_image prompt="A">HIDDEN_A</bbi_image>';
+    const promptB = '<bbi_image prompt="B">HIDDEN_B</bbi_image>';
+    const promptC = '<bbi_image prompt="C">HIDDEN_C</bbi_image>';
+    const samePath = '/user/images/2026/same.png';
+    final mes = '<content>多图正文$promptA$promptB$promptC</content>';
+    final message = ChatMessage(
+      index: 0,
+      name: 'Alice',
+      isUser: false,
+      sendDate: '2026-12-25 10:00:00',
+      mes: mes,
+      swipeId: 0,
+      swipes: [mes],
+      raw: {
+        'name': 'Alice',
+        'is_user': false,
+        'send_date': '2026-12-25 10:00:00',
+        'mes': mes,
+        'swipe_id': 0,
+        'swipes': [mes],
+        'extra': {
+          'bbiImage': {
+            '0': {
+              'a': [
+                {
+                  'status': 'ready',
+                  'path': samePath,
+                  'prompt': promptA,
+                  'slotSeq': 0,
+                  'createdAt': 1,
+                },
+              ],
+              'b': [
+                {
+                  'status': 'ready',
+                  'path': samePath,
+                  'prompt': promptB,
+                  'slotSeq': 1,
+                  'createdAt': 1,
+                },
+              ],
+              'c': [
+                {
+                  'status': 'pending',
+                  'path': '/user/images/2026/c.png',
+                  'prompt': promptC,
+                  'slotSeq': 2,
+                  'createdAt': 1,
+                },
+              ],
+            },
+          },
+        },
+      },
+    );
+    client.onObserve = (_) async => _obs(chatVersion: 'v1');
+    client.onChat = (a, c) async => [message];
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('多图正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '多图楼正文',
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            find
+                .byKey(const ValueKey('chat-image-bytes-0-0-$samePath'))
+                .evaluate()
+                .isNotEmpty &&
+            find
+                .byKey(const ValueKey('chat-image-bytes-0-1-$samePath'))
+                .evaluate()
+                .isNotEmpty,
+        reason: '两张同路径配图都渲染',
+      );
+      expect(find.byType(ChatImageTile), findsNWidgets(2));
+      expect(find.text('还有 1 张配图尚未就绪，稍后会自动更新'), findsOneWidget);
+      expect(find.textContaining('HIDDEN_'), findsNothing);
+      expect(client.imageFetches, 1, reason: '同楼相同路径并发只下载一次');
+      expect(find.textContaining('多图正文', findRichText: true), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
       client.close();
       await tester.runAsync(() => db.close());
       tempDir.deleteSync(recursive: true);

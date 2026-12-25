@@ -1,0 +1,129 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart
+00:00 +0: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:01 +1: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following PlatformException was thrown running a test:
+PlatformException(clipboard-unavailable, denied, null, null)
+
+When the exception was thrown, this was the stack:
+#0      JSONMethodCodec.decodeEnvelope (package:flutter/src/services/message_codecs.dart:171:7)
+#1      MethodChannel._invokeMethod (package:flutter/src/services/platform_channel.dart:365:18)
+<asynchronous suspension>
+#2      Clipboard.setData (package:flutter/src/services/clipboard.dart:36:5)
+<asynchronous suspension>
+#3      _ExportDialogState._copy (package:st_go/features/reader/export_sheet.dart:71:5)
+<asynchronous suspension>
+
+The test description was:
+  复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +1 -1: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示 [E]
+  Test failed. See exception logs above.
+  The test description was: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+  
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test (but after the test had completed):
+Expected: exactly one matching candidate
+  Actual: _TextContainingWidgetFinder:<Found 0 widgets with text containing 复制失败：: []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _expect (package:matcher/src/expect/expect.dart:182:3)
+#2      expect (package:matcher/src/expect/expect.dart:65:3)
+#3      expect (package:flutter_test/src/widget_tester.dart:473:18)
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart:153:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  Test failed. See exception logs above.
+  The test description was: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+  
+00:01 +1 -1: 复制在途时禁用重复提交并阻止关闭，完成后提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual: <Closure: () => Future<void> from Function '_copy@30072236':.>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart:215:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart line 215
+The test description was:
+  复制在途时禁用重复提交并阻止关闭，完成后提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +1 -2: 复制在途时禁用重复提交并阻止关闭，完成后提示 [E]
+  Test failed. See exception logs above.
+  The test description was: 复制在途时禁用重复提交并阻止关闭，完成后提示
+  
+00:01 +1 -2: 分享在途时阻止遮罩关闭，完成后关闭并提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "导出聊天": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart:278:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart line 278
+The test description was:
+  分享在途时阻止遮罩关闭，完成后关闭并提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +1 -3: 分享在途时阻止遮罩关闭，完成后关闭并提示 [E]
+  Test failed. See exception logs above.
+  The test description was: 分享在途时阻止遮罩关闭，完成后关闭并提示
+  
+00:02 +1 -3: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following StateError was thrown running a test:
+Bad state: No element
+
+When the exception was thrown, this was the stack:
+#0      Iterable.single (dart:core/iterable.dart:694:25)
+#1      WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
+#2      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart:334:19)
+<asynchronous suspension>
+#3      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#4      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +1 -4: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出 [E]
+  Test failed. See exception logs above.
+  The test description was: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+  
+00:02 +1 -4: exportMimeType 三格式
+00:02 +2 -4: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+  T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 复制在途时禁用重复提交并阻止关闭，完成后提示
+  T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+  T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出

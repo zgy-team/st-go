@@ -18,11 +18,14 @@ Future<void> showExportDialog(
   required List<ChatMessage> messages,
   ShareFileCallback? shareFile,
 }) {
+  // 确认弹窗中的预览、字符数和最终写出的文件必须来自同一份快照，
+  // 避免后台列表在确认期间变化导致“确认的内容”和“导出的内容”不一致。
+  final snapshot = List<ChatMessage>.unmodifiable(messages);
   return showDialog<void>(
     context: context,
     builder: (_) => _ExportDialog(
       characterName: characterName,
-      messages: messages,
+      messages: snapshot,
       shareFile: shareFile,
     ),
   );
@@ -58,29 +61,66 @@ class _ExportDialogState extends State<_ExportDialog> {
   bool _confirmed = false;
   bool _busy = false;
   String _saveError = '';
+  String? _cachedContent;
+  ChatExportFormat? _cachedFormat;
+  bool? _cachedIncludeDates;
+  List<ChatMessage>? _cachedMessages;
+  String? _cachedCharacterName;
 
-  String get _content => buildExport(
-    _format,
-    characterName: widget.characterName,
-    messages: widget.messages,
-    includeDates: _includeDates,
-  );
-
-  Future<void> _copy() async {
-    final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: _content));
-    if (mounted) Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '已复制 ${_format.name.toUpperCase()}（${widget.messages.length} 楼）',
-        ),
-      ),
+  String get _content {
+    final cached = _cachedContent;
+    if (cached != null &&
+        _cachedFormat == _format &&
+        _cachedIncludeDates == _includeDates &&
+        identical(_cachedMessages, widget.messages) &&
+        _cachedCharacterName == widget.characterName) {
+      return cached;
+    }
+    _cachedFormat = _format;
+    _cachedIncludeDates = _includeDates;
+    _cachedMessages = widget.messages;
+    _cachedCharacterName = widget.characterName;
+    return _cachedContent = buildExport(
+      _format,
+      characterName: widget.characterName,
+      messages: widget.messages,
+      includeDates: _includeDates,
     );
   }
 
-  Future<void> _save() async {
+  Future<void> _copy() async {
+    if (_busy) return;
     final messenger = ScaffoldMessenger.of(context);
+    final content = _content;
+    setState(() {
+      _busy = true;
+      _saveError = '';
+    });
+    try {
+      await Clipboard.setData(ClipboardData(text: content));
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '已复制 ${_format.name.toUpperCase()}（${widget.messages.length} 楼）',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _saveError = '复制失败：$e';
+        });
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final content = _content;
     setState(() {
       _busy = true;
       _saveError = '';
@@ -92,7 +132,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       final file = File(
         '${out.path}/${exportFileName(_format, characterName: widget.characterName)}',
       );
-      await file.writeAsString(_content, flush: true);
+      await file.writeAsString(content, flush: true);
       if (!mounted) return;
       Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(content: Text('已导出到 ${file.path}')));
@@ -107,7 +147,9 @@ class _ExportDialogState extends State<_ExportDialog> {
   }
 
   Future<void> _share() async {
+    if (_busy) return;
     final messenger = ScaffoldMessenger.of(context);
+    final content = _content;
     setState(() {
       _busy = true;
       _saveError = '';
@@ -118,7 +160,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       await out.create(recursive: true);
       final name = exportFileName(_format, characterName: widget.characterName);
       final file = File('${out.path}/$name');
-      await file.writeAsString(_content, flush: true);
+      await file.writeAsString(content, flush: true);
       final share =
           widget.shareFile ??
           (String p, String n) =>
@@ -140,86 +182,92 @@ class _ExportDialogState extends State<_ExportDialog> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: const Text('导出聊天'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SegmentedButton<ChatExportFormat>(
-              segments: const [
-                ButtonSegment(value: ChatExportFormat.md, label: Text('MD')),
-                ButtonSegment(value: ChatExportFormat.txt, label: Text('TXT')),
-                ButtonSegment(
-                  value: ChatExportFormat.json,
-                  label: Text('JSON'),
-                ),
-              ],
-              selected: {_format},
-              onSelectionChanged: _busy
-                  ? null
-                  : (s) => setState(() => _format = s.first),
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              value: _includeDates,
-              onChanged: _busy
-                  ? null
-                  : (v) => setState(() => _includeDates = v ?? true),
-              title: const Text('包含时间戳'),
-            ),
-            Text(
-              '共 ${widget.messages.length} 楼 · ${_content.length} 字符',
-              style: TextStyle(color: scheme.outline, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '导出文件包含完整聊天正文。文件只存在本机，不上传；离开手机前请自行脱敏。',
-              style: TextStyle(color: scheme.outline, fontSize: 12),
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              value: _confirmed,
-              onChanged: _busy
-                  ? null
-                  : (v) => setState(() => _confirmed = v ?? false),
-              title: const Text('我确认这份内容可以离开手机'),
-            ),
-            if (_saveError.isNotEmpty)
-              Text(
-                _saveError,
-                style: TextStyle(color: scheme.error, fontSize: 12),
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: const Text('导出聊天'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SegmentedButton<ChatExportFormat>(
+                segments: const [
+                  ButtonSegment(value: ChatExportFormat.md, label: Text('MD')),
+                  ButtonSegment(
+                    value: ChatExportFormat.txt,
+                    label: Text('TXT'),
+                  ),
+                  ButtonSegment(
+                    value: ChatExportFormat.json,
+                    label: Text('JSON'),
+                  ),
+                ],
+                selected: {_format},
+                onSelectionChanged: _busy
+                    ? null
+                    : (s) => setState(() => _format = s.first),
               ),
-          ],
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _includeDates,
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(() => _includeDates = v ?? true),
+                title: const Text('包含时间戳'),
+              ),
+              Text(
+                '共 ${widget.messages.length} 楼 · ${_content.length} 字符',
+                style: TextStyle(color: scheme.outline, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '导出文件包含完整聊天正文。文件只存在本机，不上传；离开手机前请自行脱敏。',
+                style: TextStyle(color: scheme.outline, fontSize: 12),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _confirmed,
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(() => _confirmed = v ?? false),
+                title: const Text('我确认这份内容可以离开手机'),
+              ),
+              if (_saveError.isNotEmpty)
+                Text(
+                  _saveError,
+                  style: TextStyle(color: scheme.error, fontSize: 12),
+                ),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: !_confirmed || _busy ? null : _copy,
+            child: const Text('复制'),
+          ),
+          FilledButton.tonal(
+            onPressed: !_confirmed || _busy ? null : _share,
+            child: const Text('分享'),
+          ),
+          FilledButton(
+            onPressed: !_confirmed || _busy ? null : _save,
+            child: _busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('导出到文件'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        TextButton(
-          onPressed: !_confirmed || _busy ? null : _copy,
-          child: const Text('复制'),
-        ),
-        FilledButton.tonal(
-          onPressed: !_confirmed || _busy ? null : _share,
-          child: const Text('分享'),
-        ),
-        FilledButton(
-          onPressed: !_confirmed || _busy ? null : _save,
-          child: _busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('导出到文件'),
-        ),
-      ],
     );
   }
 }

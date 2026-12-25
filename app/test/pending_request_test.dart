@@ -1,0 +1,304 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:st_client/st_client.dart';
+import 'package:st_protocol/st_protocol.dart';
+import 'package:st_go/core/app_db.dart';
+import 'package:st_go/core/repository.dart';
+
+/// 假插件 + 假登录：覆盖 pending_request 的发送与恢复路径。
+class _FakeServer {
+  late HttpServer _server;
+  int enqueueCalls = 0;
+  Map<String, Object?> lastEnqueue = {};
+  String enqueueError = '';
+  Map<String, Object?> recoveryBody = {'job': null};
+  int recoveryCalls = 0;
+
+  String get baseUrl => 'http://127.0.0.1:${_server.port}';
+
+  Future<void> start() async {
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _server.listen(_handle);
+  }
+
+  Future<void> stop() => _server.close(force: true);
+
+  Future<void> _handle(HttpRequest req) async {
+    final path = req.uri.path;
+    final body = await utf8.decoder.bind(req).join();
+    if (path == '/csrf-token') {
+      req.response.headers.set('set-cookie', 'sid=abc; Path=/; HttpOnly');
+      req.response.write(jsonEncode({'token': 'tok-1'}));
+    } else if (path == '/api/users/login') {
+      req.response.headers.set('set-cookie', 'sid=abc; Path=/; HttpOnly');
+      req.response.write(jsonEncode({'ok': true}));
+    } else if (path == '/api/plugins/st-remote-poc/enqueue') {
+      enqueueCalls++;
+      lastEnqueue = (jsonDecode(body) as Map).cast<String, Object?>();
+      if (enqueueError.isNotEmpty) {
+        req.response.statusCode = 409;
+        req.response.write(jsonEncode({'error': enqueueError}));
+      } else {
+        req.response.write(
+          jsonEncode({
+            'id': lastEnqueue['requestId'],
+            'action': lastEnqueue['action'],
+            'state': 'queued',
+            'created': 1,
+            'updated': 1,
+            'reason': '',
+            'steps': [],
+          }),
+        );
+      }
+    } else if (path == '/api/plugins/st-remote-poc/recovery-status') {
+      recoveryCalls++;
+      req.response.write(jsonEncode(recoveryBody));
+    } else {
+      req.response.statusCode = 404;
+    }
+    await req.response.close();
+  }
+}
+
+const _target = RemoteTarget(avatar: 'alice.png', chat: 'chat1');
+
+RemoteObserve _observe({
+  String epoch = 'ep-1',
+  List<RemoteJob> jobs = const [],
+}) {
+  return RemoteObserve(
+    epoch: epoch,
+    serverVersion: '0.1.22',
+    online: true,
+    ready: true,
+    jobs: jobs,
+  );
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  test('validateSendText 对齐插件 send 规则', () {
+    expect(validateSendText('hi'), isNull);
+    expect(validateSendText('  '), '消息不能为空');
+    expect(validateSendText('x' * 4001), '消息太长了（最多 4000 字）');
+    expect(validateSendText('/help'), contains('不能以 / 开头'));
+    expect(validateSendText('第一行\n/第二行'), contains('不能以 / 开头'));
+    expect(validateSendText('  /help'), contains('不能以 / 开头'));
+    expect(validateSendText('a\u0000b'), '消息里有非法字符');
+    expect(validateSendText('a\n/b'), contains('不能以 / 开头'));
+    expect(validateSendText('a/ b'), isNull);
+  });
+
+  test('AppDb：pending_request 存取、按聊天列表、v1 库升级', () async {
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final p = PendingRequest(
+      requestId: generateRequestId(),
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.queued,
+      text: 'hello',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.savePending('https://a.example', p);
+    final loaded = await db.loadPending('https://a.example', p.requestId);
+    expect(loaded, isNotNull);
+    expect(loaded!.text, 'hello');
+    expect(loaded.target, _target);
+    expect(loaded.job, isNull);
+    expect(await db.loadPending('https://b.example', p.requestId), isNull);
+    expect(
+      await db.listPending('https://a.example', 'alice.png', 'chat1'),
+      hasLength(1),
+    );
+    expect(
+      await db.listPending('https://a.example', 'bob.png', 'chat1'),
+      isEmpty,
+    );
+    await db.close();
+
+    // v1 旧库（没有 pending_request 表）打开后自动升级到 v2。
+    final dir = Directory.systemTemp.createTempSync('stgo_pending_');
+    final path = '${dir.path}/v1.db';
+    final old = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute(
+            'CREATE TABLE kv(key TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at INTEGER NOT NULL)',
+          );
+        },
+      ),
+    );
+    await old.close();
+    final upgraded = await AppDb.open(path: path);
+    final p2 = PendingRequest(
+      requestId: generateRequestId(),
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.queued,
+      text: 'v1 升级',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await upgraded.savePending('https://a.example', p2);
+    expect(
+      (await upgraded.loadPending('https://a.example', p2.requestId))?.text,
+      'v1 升级',
+    );
+    await upgraded.close();
+    dir.deleteSync(recursive: true);
+  });
+
+  test('sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId', () async {
+    final server = _FakeServer();
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    await client.login(handle: 'u', password: 'p');
+    final repo = StRepository(client: client, db: db);
+
+    final p = await repo.sendPending(
+      target: _target,
+      text: '你好',
+      epoch: 'ep-1',
+    );
+    expect(server.enqueueCalls, 1);
+    expect(server.lastEnqueue['requestId'], p.requestId);
+    expect(server.lastEnqueue['text'], '你好');
+    expect(server.lastEnqueue['action'], 'send');
+    expect((server.lastEnqueue['target'] as Map)['chat'], 'chat1');
+    expect(p.state, PendingRequestState.sent);
+    expect(p.job?.id, p.requestId);
+    expect(p.job?.state, 'queued');
+    expect(isValidRequestId(p.requestId), isTrue);
+
+    final stored = await db.loadPending(server.baseUrl, p.requestId);
+    expect(stored?.state, PendingRequestState.sent);
+
+    await server.stop();
+    await db.close();
+  });
+
+  test('sendPending：enqueue 409 失败落 failed，错误码保留且只调一次', () async {
+    final server = _FakeServer()..enqueueError = 'WORKER_OFFLINE';
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    await client.login(handle: 'u', password: 'p');
+    final repo = StRepository(client: client, db: db);
+
+    await expectLater(
+      repo.sendPending(target: _target, text: '你好', epoch: 'ep-1'),
+      throwsA(
+        isA<StException>().having((e) => e.code, 'code', 'WORKER_OFFLINE'),
+      ),
+    );
+    expect(server.enqueueCalls, 1);
+    final rows = await db.listPending(server.baseUrl, 'alice.png', 'chat1');
+    expect(rows, hasLength(1));
+    expect(rows.single.state, PendingRequestState.failed);
+    expect(rows.single.error, 'WORKER_OFFLINE');
+
+    // 本地校验不通过时连 enqueue 都不调，也不留记录。
+    await expectLater(
+      repo.sendPending(target: _target, text: '/help', epoch: 'ep-1'),
+      throwsA(
+        isA<StException>().having((e) => e.code, 'code', 'INVALID_MESSAGE'),
+      ),
+    );
+    expect(server.enqueueCalls, 1);
+
+    await server.stop();
+    await db.close();
+  });
+
+  test('resolvePending：epoch 变了 → unknown，不自动重发', () async {
+    final server = _FakeServer();
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    final repo = StRepository(client: client, db: db);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final pending = PendingRequest(
+      requestId: generateRequestId(),
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-old',
+      state: PendingRequestState.queued,
+      text: 'hi',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.savePending(server.baseUrl, pending);
+
+    final resolved = await repo.resolvePending(
+      pending,
+      _observe(epoch: 'ep-new'),
+    );
+    expect(resolved.state, PendingRequestState.unknown);
+    expect(resolved.error, 'QUEUE_RESET');
+    expect(server.enqueueCalls, 0);
+    expect(server.recoveryCalls, 0);
+    final stored = await db.loadPending(server.baseUrl, pending.requestId);
+    expect(stored?.state, PendingRequestState.unknown);
+
+    await server.stop();
+    await db.close();
+  });
+
+  test('resolvePending：send 从 observe.jobs 按 id 找回任务，不走 recovery-status', () async {
+    final server = _FakeServer();
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    final repo = StRepository(client: client, db: db);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final requestId = generateRequestId();
+    final pending = PendingRequest(
+      requestId: requestId,
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.sent,
+      text: 'hi',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    final resolved = await repo.resolvePending(
+      pending,
+      _observe(
+        jobs: [
+          RemoteJob(
+            id: requestId,
+            action: 'send',
+            state: 'done',
+            updated: 2,
+          ),
+        ],
+      ),
+    );
+    expect(resolved.state, PendingRequestState.sent);
+    expect(resolved.job?.state, 'done');
+    expect(server.recoveryCalls, 0);
+
+    final stored = await db.loadPending(server.baseUrl, requestId);
+    expect(stored?.job?.state, 'done');
+
+    await server.stop();
+    await db.close();
+  });
+}

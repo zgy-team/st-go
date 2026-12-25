@@ -10,6 +10,11 @@ class RemoteTarget {
 
   Map<String, Object?> toJson() => {'avatar': avatar, 'chat': chat};
 
+  factory RemoteTarget.fromJson(Map<String, Object?> json) => RemoteTarget(
+    avatar: json['avatar'] is String ? json['avatar']! as String : '',
+    chat: json['chat'] is String ? json['chat']! as String : '',
+  );
+
   @override
   bool operator ==(Object other) =>
       other is RemoteTarget && other.avatar == avatar && other.chat == chat;
@@ -70,6 +75,12 @@ class RemoteJobStep {
   final int time;
   final String reason;
 
+  Map<String, Object?> toJson() => {
+    'state': state,
+    'time': time,
+    'reason': reason,
+  };
+
   factory RemoteJobStep.fromJson(Map<String, Object?> json) => RemoteJobStep(
     state: _str(json['state']) ?? '',
     time: _int(json['time']) ?? 0,
@@ -96,6 +107,16 @@ class RemoteJob {
   final int updated;
   final String reason;
   final List<RemoteJobStep> steps;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'action': action,
+    'state': state,
+    'created': created,
+    'updated': updated,
+    'reason': reason,
+    'steps': [for (final s in steps) s.toJson()],
+  };
 
   factory RemoteJob.fromJson(Map<String, Object?> json) => RemoteJob(
     id: _str(json['id']) ?? '',

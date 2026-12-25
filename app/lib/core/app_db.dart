@@ -5,7 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:st_protocol/st_protocol.dart';
 
-/// 本地库（设计稿 §7 的 M1 子集：快照 / 消息 / 角色缓存 / 键值设置）。
+/// 本地库（设计稿 §7 的 M1 子集：快照 / 消息 / 角色缓存 / 键值设置 + 待定请求）。
 class AppDb {
   AppDb._(this._db);
 
@@ -16,7 +16,7 @@ class AppDb {
         path ?? p.join((await getApplicationSupportDirectory()).path, 'stgo.db');
     final db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE snapshots(
@@ -40,9 +40,35 @@ class AppDb {
             json TEXT NOT NULL,
             fetched_at INTEGER NOT NULL
           )''');
+        await _createPendingTable(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await _createPendingTable(db);
       },
     );
     return AppDb._(db);
+  }
+
+  static Future<void> _createPendingTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pending_request(
+        request_id TEXT PRIMARY KEY,
+        base_url TEXT NOT NULL,
+        avatar TEXT NOT NULL,
+        chat TEXT NOT NULL,
+        action TEXT NOT NULL,
+        text TEXT NOT NULL,
+        epoch TEXT NOT NULL,
+        state TEXT NOT NULL,
+        job_json TEXT,
+        error TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_pending_chat '
+      'ON pending_request(base_url, avatar, chat)',
+    );
   }
 
   Future<void> close() => _db.close();
@@ -135,6 +161,80 @@ class AppDb {
       }
     }
     return (messages: messages, fetchedAt: fetchedAt);
+  }
+
+  // ---- 待定请求（设计稿 §6.2 / §7，幂等与恢复） ----
+
+  Future<void> savePending(String baseUrl, PendingRequest pending) async {
+    await _db.insert('pending_request', {
+      'request_id': pending.requestId,
+      'base_url': baseUrl,
+      'avatar': pending.target.avatar,
+      'chat': pending.target.chat,
+      'action': pending.action,
+      'text': pending.text,
+      'epoch': pending.epoch,
+      'state': pending.state,
+      'job_json': pending.job == null ? null : jsonEncode(pending.job!.toJson()),
+      'error': pending.error,
+      'created_at': pending.createdAt,
+      'updated_at': pending.updatedAt,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<PendingRequest?> loadPending(String baseUrl, String requestId) async {
+    final rows = await _db.query(
+      'pending_request',
+      where: 'base_url = ? AND request_id = ?',
+      whereArgs: [baseUrl, requestId],
+    );
+    if (rows.isEmpty) return null;
+    return _pendingFromRow(rows.first);
+  }
+
+  /// 某聊天最近的待定请求（新的在前）。
+  Future<List<PendingRequest>> listPending(
+    String baseUrl,
+    String avatar,
+    String chat,
+  ) async {
+    final rows = await _db.query(
+      'pending_request',
+      where: 'base_url = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, avatar, chat],
+      orderBy: 'created_at DESC',
+    );
+    return [for (final r in rows) _pendingFromRow(r)];
+  }
+
+  PendingRequest _pendingFromRow(Map<String, Object?> row) {
+    RemoteJob? job;
+    final jobJson = row['job_json'];
+    if (jobJson is String) {
+      try {
+        final decoded = jsonDecode(jobJson);
+        if (decoded is Map) {
+          job = RemoteJob.fromJson(decoded.cast<String, Object?>());
+        }
+      } on Object {
+        // job_json 损坏时当没有任务，保留请求本身。
+      }
+    }
+    return PendingRequest(
+      requestId: row['request_id']! as String,
+      target: RemoteTarget(
+        avatar: row['avatar']! as String,
+        chat: row['chat']! as String,
+      ),
+      action: row['action']! as String,
+      epoch: row['epoch']! as String,
+      state: row['state']! as String,
+      text: row['text']! as String,
+      job: job,
+      error: row['error'] is String ? row['error']! as String : '',
+      createdAt: row['created_at']! as int,
+      updatedAt: row['updated_at']! as int,
+    );
   }
 
   // ---- 键值缓存（角色列表 / 设置） ----

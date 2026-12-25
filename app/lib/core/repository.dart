@@ -79,4 +79,121 @@ class StRepository {
     await db.saveSnapshot(baseUrl, avatar, _stripJsonl(chat), messages);
     return messages;
   }
+
+  // ---- 发送：先落库 pending_request 再 enqueue（设计稿 §6.2） ----
+
+  /// 发送一条消息。requestId 在调 enqueue 之前就写进本地库；
+  /// enqueue 失败会留下 failed 记录再抛出，绝不自动重发。
+  Future<PendingRequest> sendPending({
+    required RemoteTarget target,
+    required String text,
+    required String epoch,
+  }) async {
+    final invalid = validateSendText(text);
+    if (invalid != null) {
+      throw StException(StChannel.protocol, 'INVALID_MESSAGE', detail: invalid);
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final pending = PendingRequest(
+      requestId: generateRequestId(),
+      target: target,
+      action: RemoteActions.send,
+      epoch: epoch,
+      state: PendingRequestState.queued,
+      text: text,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.savePending(baseUrl, pending);
+    try {
+      final job = await client.remoteEnqueue(
+        target: target,
+        epoch: epoch,
+        requestId: pending.requestId,
+        action: RemoteActions.send,
+        text: text,
+      );
+      final sent = pending.copyWith(
+        state: PendingRequestState.sent,
+        job: job,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      );
+      await db.savePending(baseUrl, sent);
+      return sent;
+    } on StException catch (e) {
+      await db.savePending(
+        baseUrl,
+        pending.copyWith(
+          state: PendingRequestState.failed,
+          error: e.code,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      rethrow;
+    }
+  }
+
+  /// 用一次 observe 结果核对待定请求（设计稿 §6.2 第 4 步）。
+  ///
+  /// - epoch 变了 / 插件查不到 → unknown（去电脑核对，不自动重发）
+  /// - 找到了任务 → sent + 最新 job
+  /// - 已经 sent 但 observe 的 jobs 列表里没有（列表只保留最近 12 条）→ 保持原样
+  ///
+  /// send 任务不走 recovery-status：插件对 send 会回 409 REQUEST_CONFLICT，
+  /// 它的 id 就是 requestId，直接从 observe.jobs 里找。
+  Future<PendingRequest> resolvePending(
+    PendingRequest pending,
+    RemoteObserve observe,
+  ) async {
+    if (pending.epoch != observe.epoch) {
+      return _markPendingUnknown(pending, 'QUEUE_RESET');
+    }
+    RemoteJob? job;
+    if (pending.action == RemoteActions.send) {
+      for (final j in observe.jobs) {
+        if (j.id == pending.requestId) {
+          job = j;
+          break;
+        }
+      }
+    } else {
+      try {
+        job = await client.remoteRecoveryStatus(
+          target: pending.target,
+          epoch: observe.epoch,
+          requestId: pending.requestId,
+        );
+      } on StException catch (e) {
+        if (e.code == 'QUEUE_RESET' || e.code == 'REQUEST_CONFLICT') {
+          return _markPendingUnknown(pending, e.code);
+        }
+        rethrow;
+      }
+    }
+    if (job == null) {
+      if (pending.state == PendingRequestState.sent) return pending;
+      return _markPendingUnknown(pending, 'QUEUE_EXPIRED');
+    }
+    final updated = pending.copyWith(
+      state: PendingRequestState.sent,
+      job: job,
+      error: '',
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await db.savePending(baseUrl, updated);
+    return updated;
+  }
+
+  Future<PendingRequest> _markPendingUnknown(
+    PendingRequest pending,
+    String reason,
+  ) async {
+    final updated = pending.copyWith(
+      state: PendingRequestState.unknown,
+      error: reason,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await db.savePending(baseUrl, updated);
+    return updated;
+  }
 }

@@ -1,0 +1,609 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:st_client/st_client.dart';
+import 'package:st_go/core/app_db.dart';
+import 'package:st_go/core/device_profile.dart';
+import 'package:st_go/core/repository.dart';
+import 'package:st_go/core/sync_coordinator.dart';
+import 'package:st_go/features/reader/reader_page.dart';
+import 'package:st_go/state/providers.dart';
+import 'package:st_protocol/st_protocol.dart';
+
+class _FakeClient extends SillyTavernClient {
+  _FakeClient() : super(baseUrl: 'http://127.0.0.1:1');
+
+  Future<RemoteObserve> Function(RemoteTarget target)? onObserve;
+  Future<List<ChatMessage>> Function(String avatar, String chat)? onChat;
+  int chatCalls = 0;
+
+  @override
+  Future<RemoteObserve> remoteObserve(RemoteTarget target) async {
+    final f = onObserve;
+    if (f == null) {
+      return const RemoteObserve(
+        epoch: 'ep-1',
+        serverVersion: '0.1.22',
+        online: true,
+        workerPresence: 'fresh',
+        ready: true,
+        jobs: [],
+        chatVersion: 'v1',
+      );
+    }
+    return f(target);
+  }
+
+  @override
+  Future<List<ChatMessage>> chatGet({
+    required String avatar,
+    required String chat,
+  }) {
+    chatCalls++;
+    final f = onChat;
+    if (f == null) return Future.value(const []);
+    return f(avatar, chat);
+  }
+}
+
+ChatMessage _msg(int i) {
+  final body = 'floor $i 的正文';
+  final rawBody = '<content>$body</content>';
+  final minute = (i ~/ 60).toString().padLeft(2, '0');
+  final second = (i % 60).toString().padLeft(2, '0');
+  final date = '2026-12-25 10:$minute:$second';
+  final user = i.isOdd;
+  final name = user ? 'You' : 'Alice';
+  return ChatMessage(
+    index: i,
+    name: name,
+    isUser: user,
+    sendDate: date,
+    mes: rawBody,
+    swipeId: 0,
+    swipes: [rawBody],
+    raw: {
+      'name': name,
+      'is_user': user,
+      'send_date': date,
+      'mes': rawBody,
+      'swipe_id': 0,
+      'swipes': [rawBody],
+    },
+  );
+}
+
+List<ChatMessage> _many(int count) => [for (var i = 0; i < count; i++) _msg(i)];
+
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() condition, {
+  String reason = 'condition',
+  Duration step = const Duration(milliseconds: 20),
+  int maxPumps = 300,
+}) async {
+  for (var i = 0; i < maxPumps; i++) {
+    await tester.pump(step);
+    if (condition()) return;
+  }
+  fail('等待超时：$reason');
+}
+
+const _budget = ReaderCacheBudget(
+  imageMaxBytes: 1 << 20,
+  imageMaxEntries: 4,
+  renderCacheCapacity: 20,
+);
+
+Future<void> _seed(AppDb db, List<ChatMessage> messages) async {
+  await db.saveSnapshot(
+    'http://127.0.0.1:1',
+    'alice',
+    'alice.png',
+    'chat1',
+    messages,
+  );
+}
+
+Widget _readerApp({
+  required StRepository repo,
+  required SyncCoordinator coordinator,
+  int? focusFloor,
+}) => ProviderScope(
+  overrides: [
+    repositoryProvider.overrideWithValue(repo),
+    syncCoordinatorProvider.overrideWithValue(coordinator),
+    readerCacheBudgetProvider.overrideWithValue(_budget),
+  ],
+  child: MaterialApp(
+    home: ReaderPage(
+      avatar: 'alice.png',
+      chat: 'chat1',
+      focusFloor: focusFloor,
+    ),
+  ),
+);
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+  });
+
+  testWidgets('缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-window-tail-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(2000));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            find
+                .textContaining('floor 1980 的正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+        reason: '尾窗首屏',
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(state.debugWindowStart, 1980);
+      expect(state.debugTotalFloorCount, 2000);
+      expect(state.debugLoadedFloorCount, 20);
+      expect(state.debugFirstVisibleFloor, 1980);
+      expect(client.chatCalls, 1, reason: '在线快照仍挂起，缓存窗口独立展示');
+      expect(find.textContaining('floor 1979 的正文'), findsNothing);
+      expect(find.textContaining('floor 0 的正文'), findsNothing);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('向上滚动到占位入口才加载更早一页，前插后不跳回窗口顶部', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-window-old-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+      expect(
+        find.textContaining('floor 100 的正文', findRichText: true),
+        findsOneWidget,
+      );
+
+      await tester.drag(
+        find.byType(ScrollablePositionedList),
+        const Offset(0, 220),
+      );
+      await tester.pump();
+      await _pumpUntil(
+        tester,
+        () => state.debugLoadedFloorCount == 40 && state.debugWindowStart == 80,
+        reason: '向上滚动加载更早一页',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      final after = state.debugFirstVisibleFloor as int?;
+      expect(after, isNotNull);
+      expect(
+        after!,
+        inInclusiveRange(85, 110),
+        reason: '前插旧页后仍停留在用户原先阅读的尾部附近，而不是重置到新窗口首楼 80',
+      );
+      expect(state.debugTotalFloorCount, 120);
+      expect(
+        find.textContaining('floor 100 的正文', findRichText: true),
+        findsOneWidget,
+      );
+      expect(client.chatCalls, 1, reason: '加载旧页只读本地缓存，不触发在线拉取');
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-window-sync-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    var version = 'v1';
+    client.onObserve = (_) async => RemoteObserve(
+      epoch: 'ep-1',
+      serverVersion: '0.1.22',
+      online: true,
+      workerPresence: 'fresh',
+      ready: true,
+      jobs: const [],
+      chatVersion: version,
+    );
+    client.onChat = (_, _) {
+      if (client.chatCalls == 1) return pending.future;
+      return Future.value(_many(121));
+    };
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+
+      // 在线快照到达时带了一楼追加；旧视图只常驻 100..119 这一页。
+      version = 'v2';
+      pending.complete(_many(121));
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 121 &&
+            state.debugWindowStart == 0 &&
+            find.text('有新内容 (1)').evaluate().isNotEmpty,
+        reason: '在线全量替换与新内容提示',
+      );
+      expect(state.debugTotalFloorCount, 121);
+      final anchor = state.debugFirstVisibleFloor as int?;
+      expect(anchor, isNotNull);
+      expect(
+        anchor!,
+        inInclusiveRange(95, 110),
+        reason: '全量替换后仍停留在原先约 100 楼附近，不跳回历史开头',
+      );
+      expect(
+        find.textContaining('floor 100 的正文', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('floor 120 的正文'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('reader-new-content')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('floor 120 的正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '点击新内容提示后定位最新追加楼层',
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-window-ops-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+
+      // 长按窗口内最新页的楼层：应为操作补全全量缓存，仍能展示该楼操作。
+      final tile = find.byKey(const ValueKey('reader-floor-100'));
+      expect(tile, findsOneWidget);
+      await tester.longPress(tile);
+      await _pumpUntil(
+        tester,
+        () => find.text('第 101 楼 · Alice').evaluate().isNotEmpty,
+        reason: '长按打开楼层操作',
+      );
+      expect(state.debugWindowStart, 0);
+      expect(state.debugLoadedFloorCount, 120);
+      Navigator.of(tester.element(find.text('第 101 楼 · Alice'))).pop();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // 搜索窗口外的旧楼：全量缓存已就绪，按真实入口搜索并跳转。
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pump();
+      final searchField = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
+      );
+      expect(searchField, findsOneWidget);
+      await tester.enterText(searchField, 'floor 50 ');
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.text('#51'), findsOneWidget);
+      await tester.tap(find.text('#51'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('floor 50 的正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '搜索结果跳转旧楼',
+      );
+
+      // 导出入口仍打开真实导出对话框，且传入的是完整消息列表。
+      await tester.tap(find.byTooltip('导出'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await _pumpUntil(
+        tester,
+        () => find.text('导出聊天').evaluate().isNotEmpty,
+        reason: '打开导出对话框',
+      );
+      await tester.tap(find.text('取消'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('导出聊天'), findsNothing);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('窗口态旧楼深链先补全缓存再跳到目标楼层并高亮', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-window-focus-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        _readerApp(repo: repo, coordinator: coordinator, focusFloor: 50),
+      );
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 120 &&
+            state.debugWindowStart == 0 &&
+            (state.debugFirstVisibleFloor as int?) != null &&
+            (state.debugFirstVisibleFloor as int) >= 48 &&
+            (state.debugFirstVisibleFloor as int) <= 52 &&
+            find
+                .textContaining('floor 50 的正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+        reason: '旧楼深链跳转',
+      );
+      expect(find.textContaining('floor 0 的正文'), findsNothing);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('旧页迟到且快照已更新时拒绝混入，保留当前窗口并可重试/等待新快照', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-window-stale-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await _seed(db, _many(120));
+    });
+    final client = _FakeClient();
+    final pending = Completer<List<ChatMessage>>();
+    client.onChat = (_, _) => pending.future;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(_readerApp(repo: repo, coordinator: coordinator));
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 20 &&
+            state.debugWindowStart == 100 &&
+            state.debugFirstVisibleFloor == 100,
+        reason: '尾窗首屏',
+      );
+
+      // 模拟另一处先保存了同聊更新快照：此时旧窗口再去读更早一页，
+      // 返回页的 fetchedAt 已经晚于阅读器当前快照，不能拼接进旧视图。
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 12));
+        await _seed(db, _many(120));
+      });
+      await tester.drag(
+        find.byType(ScrollablePositionedList),
+        const Offset(0, 220),
+      );
+      await tester.pump();
+      await _pumpUntil(
+        tester,
+        () => find.text('加载失败，点击重试').evaluate().isNotEmpty,
+        reason: '快照版本不一致时显示失败入口',
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(state.debugLoadedFloorCount, 20);
+      expect(state.debugWindowStart, 100);
+      expect(find.textContaining('floor 0 的正文'), findsNothing);
+
+      // 点击失败入口重试，仍然只能停在当前页，不能把旧页强行拼入。
+      await tester.tap(find.byKey(const ValueKey('reader-older-loader')));
+      await tester.pump();
+      await _pumpUntil(
+        tester,
+        () =>
+            find.text('加载失败，点击重试').evaluate().isNotEmpty &&
+            find.text('正在加载更早楼层…').evaluate().isEmpty,
+        reason: '重试失败后仍可再次重试',
+      );
+      expect(state.debugLoadedFloorCount, 20);
+      expect(state.debugWindowStart, 100);
+
+      // 权威路径是在线新快照：一次性替换为完整列表，保留尾部锚点并提示追加。
+      pending.complete(_many(121));
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 121 &&
+            state.debugWindowStart == 0 &&
+            state.debugTotalFloorCount == 121 &&
+            find.text('有新内容 (1)').evaluate().isNotEmpty,
+        reason: '新快照恢复完整视图',
+      );
+      final anchor = state.debugFirstVisibleFloor as int?;
+      expect(anchor, isNotNull);
+      expect(anchor!, inInclusiveRange(85, 110));
+      expect(find.text('加载失败，点击重试'), findsNothing);
+      expect(client.chatCalls, 1);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+}

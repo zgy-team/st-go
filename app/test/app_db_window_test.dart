@@ -52,11 +52,13 @@ void main() {
     expect(window, isNotNull);
     final fetchedAt = window!.fetchedAt;
     expect(fetchedAt, greaterThan(0));
+    expect(window.totalCount, 2000);
     final tail = window;
     var current = window;
     var pages = 0;
     while (true) {
       pages++;
+      expect(current.totalCount, 2000);
       expect(current.messages.length, lessThanOrEqualTo(80));
       expect(
         current.messages.map((m) => m.index).toList(),
@@ -132,6 +134,7 @@ void main() {
       limit: 5,
     );
     expect(viaRepo?.messages.single.mes, 'A');
+    expect(viaRepo?.totalCount, 1);
   });
 
   test('快照窗口：差量更新与删除后窗口只反映新快照，旧版本兼容读取', () async {
@@ -159,6 +162,7 @@ void main() {
     ]);
     expect(window.hasMore, isTrue);
     expect(window.oldestIndex, 90);
+    expect(window.totalCount, 110);
     expect(window.messages[15].mes, 'edited');
     expect(window.messages.first.mes, 'v2-90');
 
@@ -174,6 +178,7 @@ void main() {
     expect(window.messages.first.index, 0);
     expect(window.messages.last.index, 89);
     expect(window.hasMore, isFalse);
+    expect(window.totalCount, 110);
     expect(window.messages.every((m) => m.mes.startsWith('v2-')), isTrue);
 
     final full = await db.loadSnapshot(base, 'alice', 'a.png', 'chat1');
@@ -201,6 +206,7 @@ void main() {
     expect(beforeOldest!.messages, isEmpty);
     expect(beforeOldest.hasMore, isFalse);
     expect(beforeOldest.oldestIndex, isNull);
+    expect(beforeOldest.totalCount, 2);
 
     await db.saveSnapshot(base, 'alice', 'a.png', 'chat1', []);
     final empty = await db.loadSnapshotWindow(base, 'alice', 'a.png', 'chat1');
@@ -208,5 +214,6 @@ void main() {
     expect(empty!.messages, isEmpty);
     expect(empty.hasMore, isFalse);
     expect(empty.oldestIndex, isNull);
+    expect(empty.totalCount, 0);
   });
 }

@@ -371,11 +371,17 @@ class AppDb {
       final hasMore = msgRows.length > limit;
       final page = hasMore ? msgRows.sublist(0, limit) : msgRows;
       final messages = _decodeMessageRows(page.reversed);
+      final countRows = await txn.rawQuery(
+        'SELECT COUNT(*) AS c FROM messages WHERE snapshot_id = ?',
+        [id],
+      );
+      final totalCount = (countRows.first['c'] as int?) ?? 0;
       return MessageWindow(
         messages: messages,
         fetchedAt: fetchedAt,
         hasMore: hasMore,
         oldestIndex: messages.isEmpty ? null : messages.first.index,
+        totalCount: totalCount,
       );
     });
   }
@@ -636,6 +642,7 @@ class MessageWindow {
     required this.fetchedAt,
     required this.hasMore,
     required this.oldestIndex,
+    required this.totalCount,
   });
 
   final List<ChatMessage> messages;
@@ -644,6 +651,9 @@ class MessageWindow {
 
   /// 本页最早楼层下标；空页时为 null，可直接作为下一次 `beforeIndex`。
   final int? oldestIndex;
+
+  /// 同一快照内的楼层总数，用于窗口化列表的虚拟下标空间。
+  final int totalCount;
 }
 
 /// 本地库计数（诊断用）。

@@ -10,6 +10,7 @@ import 'package:st_protocol/st_protocol.dart';
 import 'package:st_render_assets/st_render_assets.dart';
 
 import '../../core/format.dart';
+import '../../core/app_db.dart';
 import '../../core/repository.dart';
 import '../../core/sync_coordinator.dart';
 import '../../core/widgets.dart';
@@ -52,6 +53,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   final _itemScroll = ItemScrollController();
   final _itemPositions = ItemPositionsListener.create();
   late final RenderCache _renderCache;
+  late final int _cachePageSize;
   DisplayRegexConfig _regex = const DisplayRegexConfig();
   String? _regexScope;
   Map<int, int> _depthByIndex = const {};
@@ -59,6 +61,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   int? _focusIndex;
   bool _floorJumped = false;
   final Map<int, int> _swipeView = {};
+
+  /// 缓存窗口：只常驻最新一页，[_windowStart] 指向最旧已加载楼层的下标。
+  /// 在线快照仍全量替换；旧楼层只在用户向上滚动、搜索、导出或深链时按需补齐。
+  int _windowStart = 0;
+  int _totalCount = 0;
+  bool _hasOlder = false;
+  bool _loadingOlder = false;
+  bool _windowFailed = false;
+  int _windowGeneration = 0;
+  bool _olderLoadScheduled = false;
+  bool get _isWindowed => _windowStart > 0;
   PendingRequest? _pending;
   String _sendStatus = '';
   bool _sending = false;
@@ -80,9 +93,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   @override
   void initState() {
     super.initState();
-    _renderCache = RenderCache(
-      capacity: ref.read(readerCacheBudgetProvider).renderCacheCapacity,
-    );
+    final capacity = ref.read(readerCacheBudgetProvider).renderCacheCapacity;
+    _cachePageSize = capacity;
+    _renderCache = RenderCache(capacity: capacity);
     _input.addListener(_onInputChanged);
     _itemPositions.itemPositions.addListener(_onVisiblePositionsChanged);
   }
@@ -95,6 +108,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _onlineSub = null;
     _coordinator?.detachReader(_target);
     _coordinator = null;
+    _windowGeneration++;
     _draftTimer?.cancel();
     _itemPositions.itemPositions.removeListener(_onVisiblePositionsChanged);
     _renderCache.clear();
@@ -214,13 +228,28 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     for (final p in positions) {
       // 当前窗口及前后各两楼预取；其余从内存缓存剔除，滚动回来再按需计算。
       for (var i = p.index - 2; i <= p.index + 2; i++) {
-        if (i < 0 || i >= msgs.length) continue;
-        final m = msgs[i];
+        final m = _messageAt(i);
+        if (m == null) continue;
         final shown = _swipeView[m.index] ?? initialSwipeIndex(m);
         keep.add(computeRequestKey(_requestFor(m, shown, tags, _regex)));
       }
     }
     if (keep.isNotEmpty) _renderCache.retainOnly(keep);
+    if (_isWindowed &&
+        _hasOlder &&
+        !_loadingOlder &&
+        !_windowFailed &&
+        !_olderLoadScheduled &&
+        positions.any((p) => p.index < _windowStart)) {
+      // 占位符真正进入视口才取更早一页；初始直接定位窗口首楼，不做预取。
+      final generation = _windowGeneration;
+      _olderLoadScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || generation != _windowGeneration) return;
+        _olderLoadScheduled = false;
+        unawaited(_loadOlder());
+      });
+    }
   }
 
   /// 供回归测试确认低内存通知确实释放了阅读器进程内渲染缓存。
@@ -228,6 +257,62 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   /// 供回归测试确认设备档位预算已作用于渲染窗口。
   int get debugRenderCacheCapacity => _renderCache.capacity;
+
+  /// 供回归测试确认只加载了一页缓存，以及按需补齐后的窗口范围。
+  int get debugLoadedFloorCount => _messages?.length ?? 0;
+  int get debugWindowStart => _windowStart;
+  int get debugTotalFloorCount => _totalCount;
+  int? get debugFirstVisibleFloor {
+    final visible = _itemPositions.itemPositions.value.where(
+      (p) => p.itemTrailingEdge > 0 && p.itemLeadingEdge < 1,
+    );
+    if (visible.isEmpty) return null;
+    return visible.map((p) => p.index).reduce((a, b) => a < b ? a : b);
+  }
+
+  /// 当前已加载窗口中的第 [i] 楼；窗口外或下标错位时返回 null。
+  ChatMessage? _messageAt(int i) {
+    final msgs = _messages;
+    if (msgs == null || i < _windowStart) return null;
+    final pos = i - _windowStart;
+    if (pos < 0 || pos >= msgs.length) return null;
+    final m = msgs[pos];
+    return m.index == i ? m : null;
+  }
+
+  /// 当前视口中最上面一个可见项及其相对视口前缘的位置比例。
+  ({int index, double alignment})? _visibleTopAnchor() {
+    // 只以真实已加载楼层为锚点：占位项没有正文高度，滚动经过占位时
+    // 它们不能代表用户正在阅读的位置。取最上面的真实楼并记录其前缘比例，
+    // 前插/全量替换后把它放回同一视口位置。
+    final visible = _itemPositions.itemPositions.value.where(
+      (p) =>
+          _messageAt(p.index) != null &&
+          p.itemTrailingEdge > 0 &&
+          p.itemLeadingEdge < 1,
+    );
+    if (visible.isEmpty) return null;
+    final top = visible.reduce((a, b) => a.index <= b.index ? a : b);
+    return (index: top.index, alignment: top.itemLeadingEdge.clamp(0.0, 1.0));
+  }
+
+  /// 列表数据替换后保持原先可见楼层的视口位置（锚点越界时贴近新窗口边界）。
+  void _restoreAnchor(
+    ({int index, double alignment})? anchor, {
+    int minIndex = 0,
+  }) {
+    if (anchor == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_itemScroll.isAttached || _totalCount <= 0) return;
+      var index = anchor.index;
+      if (index < minIndex) index = minIndex;
+      if (index >= _totalCount) index = _totalCount - 1;
+      _itemScroll.jumpTo(
+        index: index,
+        alignment: index == anchor.index ? anchor.alignment : 0,
+      );
+    });
+  }
 
   /// 当前生效的正文标签：角色级覆盖优先，否则使用账号级全局默认。
   List<String> _effectiveTags() {
@@ -291,6 +376,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     old?.detachReader(_target);
     _coordinator = next;
     _online = next?.isOnline ?? true;
+    _windowGeneration++;
     _messages = null;
     _depthByIndex = const {};
     _renderCache.clear();
@@ -298,6 +384,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _fromCache = false;
     _error = null;
     _loadingFresh = next != null;
+    _windowStart = 0;
+    _totalCount = 0;
+    _hasOlder = false;
+    _loadingOlder = false;
+    _windowFailed = false;
+    _olderLoadScheduled = false;
     _searchOpen = false;
     _search.clear();
     _focusIndex = null;
@@ -333,9 +425,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
 
   /// 先展示本地缓存；协调器随后推送的新快照会无缝替换，不打断滚动。
   Future<void> _loadCache(StRepository repo) async {
-    ({List<ChatMessage> messages, int fetchedAt})? cached;
+    MessageWindow? cached;
     try {
-      cached = await repo.cachedChat(widget.avatar, widget.chat);
+      cached = await repo.cachedChatWindow(
+        widget.avatar,
+        widget.chat,
+        limit: _cachePageSize,
+      );
     } on Object {
       cached = null;
     }
@@ -345,14 +441,32 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       return;
     }
     if (cached == null) return;
+    final window = cached;
+    final start = window.messages.isEmpty
+        ? 0
+        : (window.oldestIndex ?? window.totalCount - window.messages.length);
     setState(() {
-      _messages = cached!.messages;
-      _depthByIndex = _computeDepths(cached.messages);
-      _fetchedAt = cached.fetchedAt;
+      _messages = window.messages;
+      _depthByIndex = _computeDepths(window.messages);
+      _fetchedAt = window.fetchedAt;
       _fromCache = true;
       _error = null;
+      _windowStart = start;
+      _totalCount = window.totalCount;
+      _hasOlder = window.hasMore;
+      _loadingOlder = false;
+      _windowFailed = false;
+      _olderLoadScheduled = false;
     });
-    _jumpToFocusFloor(cached.messages.length);
+    final floor = widget.focusFloor;
+    if (floor != null && !_floorJumped && floor >= 0 && floor < _windowStart) {
+      // 深链目标在缓存窗口之外：先补齐全量缓存，再跳转并高亮。
+      await _ensureFullMessages(repo);
+      if (!mounted) return;
+    }
+    if (_windowStart == 0 || floor == null || floor >= _windowStart) {
+      _jumpToFocusFloor(_totalCount);
+    }
   }
 
   void _onSyncEvent(SyncEvent event) {
@@ -367,9 +481,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     if (event is SyncSnapshotEvent) {
       final msgs = event.messages;
       final old = _messages;
-      final appended = old == null ? 0 : _appendedFloorCount(old, msgs);
+      final oldStart = _windowStart;
+      final appended = old == null
+          ? 0
+          : _appendedFloorCount(old, msgs, oldStart);
+      final anchor = oldStart > 0 ? _visibleTopAnchor() : null;
       setState(() {
+        _windowGeneration++;
         _messages = msgs;
+        _windowStart = 0;
+        _totalCount = msgs.length;
+        _hasOlder = false;
+        _loadingOlder = false;
+        _windowFailed = false;
+        _olderLoadScheduled = false;
         _depthByIndex = _computeDepths(msgs);
         _fetchedAt = event.fetchedAt;
         _fromCache = false;
@@ -384,6 +509,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           return view < 0 || view >= swipeTexts(m).length;
         });
       });
+      if (anchor != null) _restoreAnchor(anchor);
       _jumpToFocusFloor(msgs.length);
       return;
     }
@@ -415,30 +541,166 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   static int _appendedFloorCount(
     List<ChatMessage> old,
     List<ChatMessage> next,
+    int oldStart,
   ) {
-    if (old.isEmpty || next.length <= old.length) return 0;
+    if (old.isEmpty) return 0;
+    final oldEnd = oldStart + old.length;
+    if (oldEnd <= 0 || next.length <= oldEnd) return 0;
     final boundary = old.last;
-    final candidate = next[old.length - 1];
+    final candidate = next[oldEnd - 1];
     if (candidate.index != boundary.index ||
         candidate.sendDate != boundary.sendDate ||
         candidate.isUser != boundary.isUser ||
         candidate.name != boundary.name) {
       return 0;
     }
-    return next.length - old.length;
+    return next.length - oldEnd;
   }
 
   /// 跳到底部查看累计的新内容；只响应用户点击，不在同步更新时打断历史阅读。
   void _jumpToLatest() {
     final msgs = _messages;
-    if (msgs == null || msgs.isEmpty) return;
+    if (msgs == null || _totalCount <= 0) return;
     setState(() => _newContentCount = 0);
     if (!_itemScroll.isAttached) return;
     _itemScroll.scrollTo(
-      index: msgs.length - 1,
+      index: _totalCount - 1,
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOut,
-      alignment: 1,
+      alignment: 0,
+    );
+  }
+
+  /// 向上滚动触发：从同一快照读取紧邻当前窗口的更早一页并前插。
+  /// 迟到旧页（切账号、删除/替换快照期间）一律丢弃，不混入新状态。
+  Future<void> _loadOlder({bool retry = false}) async {
+    final repo = ref.read(repositoryProvider);
+    if (!mounted || repo == null) return;
+    if (_messages == null ||
+        _windowStart <= 0 ||
+        !_hasOlder ||
+        _loadingOlder ||
+        (_windowFailed && !retry)) {
+      return;
+    }
+    final start = _windowStart;
+    final generation = _windowGeneration;
+    setState(() {
+      _loadingOlder = true;
+      _windowFailed = false;
+    });
+    MessageWindow? page;
+    try {
+      page = await repo.cachedChatWindow(
+        widget.avatar,
+        widget.chat,
+        beforeIndex: start,
+        limit: _cachePageSize,
+      );
+    } on Object {
+      page = null;
+    }
+    if (!mounted ||
+        !_isCurrentRepo(repo) ||
+        generation != _windowGeneration ||
+        _messages == null) {
+      return;
+    }
+    if (page == null ||
+        page.messages.isEmpty ||
+        page.fetchedAt != _fetchedAt ||
+        page.totalCount != _totalCount ||
+        page.messages.last.index != start - 1) {
+      setState(() {
+        _loadingOlder = false;
+        _windowFailed = true;
+      });
+      return;
+    }
+    final merged = [...page.messages, ..._messages!];
+    // 加载期间用户可能继续滚动：按完成时的可见真实楼层恢复，而不是按
+    // 发起请求时的旧位置把读者拉回去。
+    final anchor = _visibleTopAnchor();
+    setState(() {
+      _messages = merged;
+      _windowStart = page!.messages.first.index;
+      _totalCount = page.totalCount;
+      _hasOlder = page.hasMore;
+      _loadingOlder = false;
+      _windowFailed = false;
+      _depthByIndex = _computeDepths(merged);
+    });
+    _restoreAnchor(anchor, minIndex: _windowStart);
+  }
+
+  /// 搜索、导出、楼层操作和旧楼深链需要完整缓存时一次性补全。
+  /// 保持当前可见楼锚点；若快照已被同步更新则放弃旧视图等待新快照。
+  Future<List<ChatMessage>?> _ensureFullMessages(StRepository repo) async {
+    final current = _messages;
+    if (current == null) return null;
+    if (!_isWindowed) return current;
+    final generation = _windowGeneration;
+    ({List<ChatMessage> messages, int fetchedAt})? full;
+    try {
+      full = await repo.cachedChat(widget.avatar, widget.chat);
+    } on Object {
+      full = null;
+    }
+    if (!mounted ||
+        !_isCurrentRepo(repo) ||
+        generation != _windowGeneration ||
+        _messages == null) {
+      return null;
+    }
+    final data = full;
+    if (data == null || data.fetchedAt != _fetchedAt) {
+      _showSnack('本地缓存已更新，请重试');
+      return null;
+    }
+    final messages = data.messages;
+    final anchor = _visibleTopAnchor();
+    setState(() {
+      _windowGeneration++;
+      _messages = messages;
+      _windowStart = 0;
+      _totalCount = messages.length;
+      _hasOlder = false;
+      _loadingOlder = false;
+      _windowFailed = false;
+      _olderLoadScheduled = false;
+      _depthByIndex = _computeDepths(messages);
+      _fetchedAt = data.fetchedAt;
+    });
+    if (anchor != null) _restoreAnchor(anchor);
+    return messages;
+  }
+
+  Future<void> _openSearch() async {
+    if (_searchOpen) {
+      setState(() {
+        _searchOpen = false;
+        _search.clear();
+      });
+      return;
+    }
+    if (_isWindowed) {
+      final repo = ref.read(repositoryProvider);
+      if (repo == null) return;
+      final full = await _ensureFullMessages(repo);
+      if (full == null || !mounted) return;
+    }
+    setState(() => _searchOpen = true);
+  }
+
+  Future<void> _openExport() async {
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    final full = await _ensureFullMessages(repo);
+    if (full == null || !mounted) return;
+    await showExportDialog(
+      context,
+      characterName: _characterName,
+      messages: full,
     );
   }
 
@@ -605,6 +867,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   }
 
   Future<void> _openFloorActions(int index) async {
+    final repo = ref.read(repositoryProvider);
+    if (repo != null && _isWindowed) {
+      final full = await _ensureFullMessages(repo);
+      if (full == null || !mounted) return;
+    }
     final messages = _messages;
     if (messages == null || index < 0 || index >= messages.length) return;
     final options = availableFloorActions(messages, index, observe: _observe);
@@ -612,8 +879,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       _showSnack('这一楼不能操作（缺少时间戳、重复或被系统隐藏）');
       return;
     }
-    final ref = floorRef(snapshotRows(messages), index);
-    if (ref == null) return;
+    final selectedRef = floorRef(snapshotRows(messages), index);
+    if (selectedRef == null) return;
     final msg = messages[index];
     final who = msg.name.isEmpty ? (msg.isUser ? '用户' : '角色') : msg.name;
     final kind = await showModalBottomSheet<FloorActionKind>(
@@ -677,13 +944,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         ),
       );
       if (ok != true || !mounted) return;
-      await _runFloorAction(kind, ref);
+      await _runFloorAction(kind, selectedRef);
       return;
     }
     if (kind == FloorActionKind.edit) {
       final text = await _promptEdit(msg);
       if (text == null || !mounted) return;
-      await _runFloorAction(kind, ref, text: text);
+      await _runFloorAction(kind, selectedRef, text: text);
     } else {
       final isDelete = kind == FloorActionKind.delete;
       final ok = await showDialog<bool>(
@@ -706,7 +973,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         ),
       );
       if (ok != true || !mounted) return;
-      await _runFloorAction(kind, ref);
+      await _runFloorAction(kind, selectedRef);
     }
   }
 
@@ -1014,23 +1281,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           IconButton(
             tooltip: '搜索消息',
             icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
-            onPressed: messages == null
-                ? null
-                : () => setState(() {
-                    _searchOpen = !_searchOpen;
-                    if (!_searchOpen) _search.clear();
-                  }),
+            onPressed: messages == null ? null : () => unawaited(_openSearch()),
           ),
           IconButton(
             tooltip: '导出',
             icon: const Icon(Icons.ios_share),
-            onPressed: messages == null
-                ? null
-                : () => showExportDialog(
-                    context,
-                    characterName: _characterName,
-                    messages: messages,
-                  ),
+            onPressed: messages == null ? null : () => unawaited(_openExport()),
           ),
           IconButton(
             tooltip: '刷新',
@@ -1099,12 +1355,35 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                             ? const EmptyHint('这个聊天还没有消息')
                             : ScrollablePositionedList.builder(
                                 itemScrollController: _itemScroll,
+                                itemPositionsListener: _itemPositions,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 8,
                                 ),
-                                itemCount: messages.length,
+                                initialScrollIndex: _windowStart,
+                                itemCount: _totalCount,
                                 itemBuilder: (context, i) {
-                                  final m = messages[i];
+                                  if (i < _windowStart) {
+                                    // 未加载楼层只保留一个占位入口，其余占固定高度：
+                                    // 零高度会让滚动位置塌缩进虚拟历史下标，用户一
+                                    // 拖就从窗口首楼跳到很远处的空白。
+                                    if (i != _windowStart - 1) {
+                                      return const SizedBox(height: 96);
+                                    }
+                                    return _OlderFloorsTile(
+                                      key: const ValueKey(
+                                        'reader-older-loader',
+                                      ),
+                                      failed: _windowFailed,
+                                      loading: _loadingOlder,
+                                      enabled: _hasOlder,
+                                      onTap: () =>
+                                          unawaited(_loadOlder(retry: true)),
+                                    );
+                                  }
+                                  final m = _messageAt(i);
+                                  if (m == null) {
+                                    return const SizedBox.shrink();
+                                  }
                                   final count = swipeTexts(m).length;
                                   final shown =
                                       _swipeView[m.index] ??
@@ -1126,6 +1405,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
                                           messageText: swipeText(m, shown),
                                         );
                                   return _MessageTile(
+                                    key: ValueKey('reader-floor-${m.index}'),
                                     message: m,
                                     highlight: _focusIndex == i,
                                     onLongPress: () => _openFloorActions(i),
@@ -1205,8 +1485,52 @@ class _Banner extends StatelessWidget {
   }
 }
 
+/// 缓存窗口中尚未加载的更早楼层占位；进入视口时自动加载，失败后可手动重试。
+class _OlderFloorsTile extends StatelessWidget {
+  const _OlderFloorsTile({
+    super.key,
+    required this.failed,
+    required this.loading,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final bool failed;
+  final bool loading;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = failed
+        ? '加载失败，点击重试'
+        : loading
+        ? '正在加载更早楼层…'
+        : enabled
+        ? '加载更早楼层'
+        : '已经是最早的楼层';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Center(
+        child: TextButton.icon(
+          onPressed: loading || !enabled ? null : onTap,
+          icon: loading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(failed ? Icons.refresh : Icons.expand_less, size: 18),
+          label: Text(label),
+        ),
+      ),
+    );
+  }
+}
+
 class _MessageTile extends StatefulWidget {
   const _MessageTile({
+    super.key,
     required this.message,
     required this.onLongPress,
     required this.result,

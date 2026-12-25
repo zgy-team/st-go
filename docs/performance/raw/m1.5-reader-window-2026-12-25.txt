@@ -1,0 +1,22 @@
+# host L1 microbenchmark: real AppDb + in-memory SQLite FFI, 2000 floors, 12 iters (+2 warmup), Flutter test --no-pub
+## run 1
+[bench] floorCount=2000 seed=0.15s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+[bench] loadSnapshot(full) p50=9.29ms p95=13.02ms p99=13.02ms
+[bench] loadSnapshotWindow(limit=20) p50=1.15ms p95=2.28ms p99=2.28ms
+[bench] loadSnapshotWindow(limit=80) p50=1.46ms p95=2.60ms p99=2.60ms
+[bench] loadSnapshotWindow(limit=160) p50=1.81ms p95=2.18ms p99=2.18ms
+00:00 +1: All tests passed!
+## run 2
+[bench] floorCount=2000 seed=0.16s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+[bench] loadSnapshot(full) p50=11.97ms p95=20.99ms p99=20.99ms
+[bench] loadSnapshotWindow(limit=20) p50=1.54ms p95=2.53ms p99=2.53ms
+[bench] loadSnapshotWindow(limit=80) p50=1.82ms p95=2.86ms p99=2.86ms
+[bench] loadSnapshotWindow(limit=160) p50=2.09ms p95=3.03ms p99=3.03ms
+00:00 +1: All tests passed!
+## run 3
+[bench] floorCount=2000 seed=0.17s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+[bench] loadSnapshot(full) p50=11.29ms p95=15.26ms p99=15.26ms
+[bench] loadSnapshotWindow(limit=20) p50=1.49ms p95=2.35ms p99=2.35ms
+[bench] loadSnapshotWindow(limit=80) p50=1.73ms p95=2.87ms p99=2.87ms
+[bench] loadSnapshotWindow(limit=160) p50=2.20ms p95=2.86ms p99=2.86ms
+00:00 +1: All tests passed!

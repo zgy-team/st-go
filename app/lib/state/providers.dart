@@ -317,6 +317,7 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
   String? _scope;
   String? _account;
   String? _baseUrl;
+  int _revision = 0;
 
   @override
   List<String> build() {
@@ -337,6 +338,7 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
     final account = _account;
     final baseUrl = _baseUrl;
     if (account == null || baseUrl == null) return;
+    final revision = _revision;
     Object? value;
     try {
       value =
@@ -347,7 +349,9 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
     } on Object {
       return;
     }
-    if (_scope != scope) return;
+    // 初始加载在用户刚修改/恢复默认之后才返回时必须丢弃旧值，
+    // 否则慢查询会把刚保存的偏好改回旧标签。
+    if (_scope != scope || revision != _revision) return;
     if (value is List) {
       final parsed = parseReaderTags(value.whereType<String>().join(','));
       if (parsed != null && parsed.isNotEmpty) {
@@ -360,12 +364,14 @@ class ReaderTagsNotifier extends Notifier<List<String>> {
   Future<bool> setTags(String raw) async {
     final parsed = parseReaderTags(raw);
     if (parsed == null || parsed.isEmpty) return false;
+    _revision++;
     state = List<String>.unmodifiable(parsed);
     await _save();
     return true;
   }
 
   Future<void> reset() async {
+    _revision++;
     state = List<String>.unmodifiable(defaultReaderTags);
     await _save();
   }

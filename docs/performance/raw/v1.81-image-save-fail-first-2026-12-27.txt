@@ -1,0 +1,46 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart
+00:00 +0: ChatImageCache 按字节上限淘汰最久未使用条目，命中会刷新 LRU
+00:00 +1: ChatImageCache 按条目上限淘汰最久未使用条目
+00:00 +2: ChatImageCache 单张超限图片不缓存，也不挤掉已有缓存
+00:00 +3: ChatImageCache 同路径并发加载合并为一次下载
+00:00 +4: ChatImageCache refresh 跳过旧缓存与旧在途请求，迟到旧结果不写入缓存
+00:00 +5: ChatImageCache refresh 立即取消旧请求，原调用方复用替代请求结果
+00:00 +6: ChatImageCache refresh 后替代请求失败时旧调用方收到同一错误且不写缓存
+00:00 +7: ChatImageCache 连续 refresh 时旧调用方跟随最新请求
+00:00 +8: ChatImageCache refresh 后离屏取消替代请求，所有旧调用方返回 null 且不写缓存
+00:00 +9: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片
+00:00 +10: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节
+00:00 +11: ChatImageCache refresh 结果为空或失败时释放旧条目与字节
+00:00 +12: ChatImageCache 404/空结果不缓存，下次仍会尝试（等待迟到图）
+00:00 +13: ChatImageCache 加载失败会清理在途请求，可重新加载成功
+00:00 +14: ChatImageCache dispose 清空内存并拒绝迟到写入与后续加载
+00:00 +15: ChatImageCache clear 让旧在途结果失效，但缓存实例可继续使用
+00:00 +16: ChatImageCache 可见引用归零才取消在途请求，重新进入可视区会重新下载
+00:00 +17: ChatImageCache dispose 取消所有在途可取消请求并拒绝迟到缓存
+00:00 +18: 配图文件名与落盘 文件名取受限路径基名并替换跨平台非法字符
+00:00 +19: 配图文件名与落盘 saveChatImageBytes 写入应用文档目录下的 chat_images
+00:00 +20: 配图文件名与落盘 同名不同配图保存到不同文件，不覆盖已保存图片
+00:00 +20 -1: 配图文件名与落盘 同名不同配图保存到不同文件，不覆盖已保存图片 [E]
+  Expected: not 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\stgo-chat-image-7a8726aa\\chat_images\\cat.png'
+    Actual: 'C:\\Users\\Administrator\\AppData\\Local\\Temp\\stgo-chat-image-7a8726aa\\chat_images\\cat.png'
+  不同来源的同名配图必须各自落盘
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\chat_image_cache_test.dart 540:7               main.<fn>.<fn>
+  
+00:00 +20 -1: 配图文件名与落盘 覆盖同名图片途中会话失效，取消保存且保留原图片
+00:00 +20 -2: 配图文件名与落盘 覆盖同名图片途中会话失效，取消保存且保留原图片 [E]
+  Expected: true
+    Actual: <false>
+  在途取消不得删除之前保存的图片
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\chat_image_cache_test.dart 573:7               main.<fn>.<fn>
+  
+00:00 +20 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同名不同配图保存到不同文件，不覆盖已保存图片
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 覆盖同名图片途中会话失效，取消保存且保留原图片

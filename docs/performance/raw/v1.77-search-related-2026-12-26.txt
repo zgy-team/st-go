@@ -1,0 +1,53 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 空查询和空白查询返回空表
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 不区分大小写，按楼层顺序返回第一次命中的位置
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要只留命中前后一小段，带省略号且命中下标对得上
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 换行压成空格，摘要里不出现换行
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 把查询当字面量，不当正则
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 查询内部空白按任意空白匹配正文，并高亮实际命中的整段文本
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 的多行与连续空白也按查询分词命中
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 多词查询中间的标点不是空白时跳过该处，继续寻找后面的合法命中
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情后）
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情前）
+00:00 +10: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 只用显示正文判断命中并生成摘要
+00:00 +11: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 返回 null 的缺失正文楼层不参与搜索
+00:00 +12: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 新增原文没有的词时仍按显示正文命中并高亮
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:04 +17: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:04 +18: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:04 +19: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:05 +20: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:05 +21: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:05 +22: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:05 +23: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:05 +24: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:05 +25: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:06 +26: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:06 +27: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:06 +28: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:06 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:06 +30: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+00:06 +31: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+00:07 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:07 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:07 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:07 +35: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+00:08 +36: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:08 +37: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:08 +38: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:08 +39: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:09 +40: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:09 +41: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:10 +42: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:10 +43: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:11 +44: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:11 +45: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:11 +46: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:12 +47: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:12 +48: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:12 +49: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (tearDownAll)
+00:12 +49: All tests passed!

@@ -8,7 +8,8 @@ import '../state/providers.dart';
 import 'router.dart';
 
 /// 根组件：Material 3，深浅色 + 跟随系统，路由由 [routerProvider] 提供。
-/// 同时接管通知点击深链：路由挂上后的第一帧起才真正跳转。
+/// 同时接管通知点击深链：路由挂上后的第一帧起才真正跳转；未登录时暂存
+/// 最新目标，登录并完成路由重定向后的下一帧再打开，避免被 /login 重定向吞掉。
 class StGoApp extends ConsumerStatefulWidget {
   const StGoApp({super.key});
 
@@ -19,6 +20,7 @@ class StGoApp extends ConsumerStatefulWidget {
 class _StGoAppState extends ConsumerState<StGoApp> with WidgetsBindingObserver {
   bool _ready = false;
   NotificationTarget? _pending;
+  bool _openingPending = false;
 
   @override
   void initState() {
@@ -26,18 +28,20 @@ class _StGoAppState extends ConsumerState<StGoApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     final links = ref.read(notificationLinksProvider);
     links.listen(_openFromNotification);
-    unawaited(
-      links.takePending().then((t) {
-        if (t != null) _openFromNotification(t);
-      }),
-    );
+    unawaited(_takePending(links));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _ready = true;
-      final t = _pending;
-      _pending = null;
-      if (t != null) _navigate(t);
+      if (_pending != null && ref.read(sessionProvider).loggedIn) {
+        _schedulePendingOpen();
+      }
     });
+  }
+
+  Future<void> _takePending(NotificationLinks links) async {
+    final target = await links.takePending();
+    if (!mounted || target == null) return;
+    _openFromNotification(target);
   }
 
   @override
@@ -63,11 +67,24 @@ class _StGoAppState extends ConsumerState<StGoApp> with WidgetsBindingObserver {
 
   void _openFromNotification(NotificationTarget target) {
     if (!mounted) return;
-    if (!_ready) {
+    if (!_ready || !ref.read(sessionProvider).loggedIn) {
       _pending = target;
       return;
     }
     _navigate(target);
+  }
+
+  void _schedulePendingOpen() {
+    if (_openingPending) return;
+    _openingPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openingPending = false;
+      if (!mounted || !_ready || !ref.read(sessionProvider).loggedIn) return;
+      final target = _pending;
+      if (target == null) return;
+      _pending = null;
+      _navigate(target);
+    });
   }
 
   void _navigate(NotificationTarget target) {
@@ -76,6 +93,11 @@ class _StGoAppState extends ConsumerState<StGoApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<SessionState>(sessionProvider, (previous, next) {
+      if (_ready && next.loggedIn && _pending != null) {
+        _schedulePendingOpen();
+      }
+    });
     final router = ref.watch(routerProvider);
     final mode = ref.watch(themeModeProvider);
     const seed = Colors.deepPurple;

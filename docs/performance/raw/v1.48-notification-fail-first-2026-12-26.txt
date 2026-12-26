@@ -1,0 +1,86 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart
+00:00 +0: 未登录冷启动通知在登录后打开原目标聊天楼层
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TypeWidgetFinder:<Found 0 widgets with type "ReaderPage": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart:106:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart line 106
+The test description was:
+  未登录冷启动通知在登录后打开原目标聊天楼层
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 未登录冷启动通知在登录后打开原目标聊天楼层 [E]
+  Test failed. See exception logs above.
+  The test description was: 未登录冷启动通知在登录后打开原目标聊天楼层
+  
+00:01 +0 -1: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TypeWidgetFinder:<Found 0 widgets with type "ReaderPage": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart:128:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart line 128
+The test description was:
+  未登录暖通知保留到登录成功，且不会在再次登录时重放
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -2: 未登录暖通知保留到登录成功，且不会在再次登录时重放 [E]
+  Test failed. See exception logs above.
+  The test description was: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+  
+00:01 +0 -2: 未登录期间连续收到通知时只打开最新目标
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TypeWidgetFinder:<Found 0 widgets with type "ReaderPage": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart:160:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart line 160
+The test description was:
+  未登录期间连续收到通知时只打开最新目标
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +0 -3: 未登录期间连续收到通知时只打开最新目标 [E]
+  Test failed. See exception logs above.
+  The test description was: 未登录期间连续收到通知时只打开最新目标
+  
+00:02 +0 -3: 已登录时通知立即打开原目标聊天楼层
+00:02 +1 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+  T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+  T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录期间连续收到通知时只打开最新目标

@@ -1,0 +1,6 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart
+00:00 +0: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:01 +1: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:01 +2: 未登录期间连续收到通知时只打开最新目标
+00:01 +3: 已登录时通知立即打开原目标聊天楼层
+00:02 +4: All tests passed!

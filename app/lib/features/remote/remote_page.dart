@@ -233,13 +233,25 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
 
   /// 选同角色下的另一条聊天，让电脑端切过去（设计稿 §5「切聊天」）。
   Future<void> _pickSwitchDestination(RemoteTarget target) async {
-    if (_switchBusy) return;
+    final repo = ref.read(repositoryProvider);
+    final coordinator = _coordinator;
+    if (_switchBusy ||
+        repo == null ||
+        coordinator == null ||
+        _watching != target) {
+      return;
+    }
     final dest = await showModalBottomSheet<RemoteTarget>(
       context: context,
       isScrollControlled: true,
       builder: (_) => _SwitchSheet(source: target),
     );
     if (dest == null || !mounted) return;
+    if (!_isCurrentRepo(repo) ||
+        !identical(_coordinator, coordinator) ||
+        _watching != target) {
+      return;
+    }
     await _runSwitch(target, dest);
   }
 
@@ -247,7 +259,11 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
     final observe = _observe;
     final repo = ref.read(repositoryProvider);
     final coordinator = _coordinator;
-    if (observe == null || repo == null || coordinator == null || _switchBusy) {
+    if (_watching != target ||
+        observe == null ||
+        repo == null ||
+        coordinator == null ||
+        _switchBusy) {
       return;
     }
     if (!observe.canSwitch) {
@@ -259,6 +275,10 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
       _snack('现在不能切：${view.title}');
       return;
     }
+    // 确认弹窗打开期间目标、账号/仓库或协调器可能切换；先占用本次尝试号，
+    // 弹窗返回后校验仍是同一会话，且在真正入队前读取最新 observe，避免把
+    // 旧账号的切聊请求或旧 epoch 发给电脑端。
+    final attempt = ++_switchAttempt;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -277,18 +297,30 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
       ),
     );
     if (ok != true || !mounted) return;
-    final attempt = ++_switchAttempt;
+    if (!_isCurrentSwitch(repo, coordinator, target, attempt)) return;
+    final currentObserve = _observe;
+    if (currentObserve == null) return;
+    if (!currentObserve.canSwitch) {
+      _snack('电脑端还没上报切聊天能力（插件版本旧或页面不在当前聊天）');
+      return;
+    }
+    final currentView = describeRemoteStatus(currentObserve);
+    if (!currentView.canSend) {
+      _snack('现在不能切：${currentView.title}');
+      return;
+    }
+    if (_switchBusy) return;
     setState(() => _switchBusy = true);
     try {
       var p = await repo.enqueuePending(
         target: target,
         action: RemoteActions.switchChat,
-        epoch: observe.epoch,
+        epoch: currentObserve.epoch,
         destination: dest,
-        serverVersion: observe.serverVersion,
+        serverVersion: currentObserve.serverVersion,
       );
       if (!_isCurrentSwitch(repo, coordinator, target, attempt)) return;
-      coordinator.trackPending(p, initialObserve: observe);
+      coordinator.trackPending(p, initialObserve: currentObserve);
       // 切聊天 claim 回执超时是 90 秒（设计稿 §12.3）；最多等 30 秒，超了交给轮询与队列卡。
       final deadline = DateTime.now().add(const Duration(seconds: 30));
       while (_isCurrentSwitch(repo, coordinator, target, attempt) &&

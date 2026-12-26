@@ -1,0 +1,8 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:01 +1: 等待切聊天回执时页面销毁，收尾不得使用已销毁 ref 抛异常
+00:01 +2: 确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库
+00:01 +3: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+00:02 +4: (tearDownAll)
+00:02 +4: All tests passed!

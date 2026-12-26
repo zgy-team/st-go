@@ -1,0 +1,66 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:01 +1: 等待切聊天回执时页面销毁，收尾不得使用已销毁 ref 抛异常
+00:01 +2: 确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <0>
+  Actual: <1>
+旧账号仓库不得收到旧切聊请求
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart:365:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart line 365
+The test description was:
+  确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +2 -1: 确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库 [E]
+  Test failed. See exception logs above.
+  The test description was: 确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库
+  
+00:01 +2 -1: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: 'ep-2'
+  Actual: 'ep-1'
+   Which: is different.
+          Expected: ep-2
+            Actual: ep-1
+                       ^
+           Differ at offset 3
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart:415:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart line 415
+The test description was:
+  确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +2 -2: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch [E]
+  Test failed. See exception logs above.
+  The test description was: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+  
+00:02 +2 -2: (tearDownAll)
+00:02 +2 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库

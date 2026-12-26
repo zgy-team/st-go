@@ -1,0 +1,5 @@
+00:00 +0: loading test/display_pipeline_placement_test.dart
+00:00 +0: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +1: DisplayRequest placement override explicit slash-command placement overrides the isUser default
+00:00 +2: DisplayRequest placement override explicit placement drives depth filtering and render cache keys
+00:00 +3: All tests passed!

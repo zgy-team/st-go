@@ -44,7 +44,7 @@ class DisplayRequest {
   /// 楼层深度：0 是最新非系统消息；null 表示系统消息/不参与深度过滤。
   final int? depth;
 
-  /// 默认由 [resolvedPlacement] 推导。
+  /// 显式覆盖正文投影阶段使用的 placement；为空时由 [resolvedPlacement] 推导。
   final int? placement;
   final List<String> readerTags;
   final DisplayRegexConfig regex;
@@ -52,6 +52,7 @@ class DisplayRequest {
   final String chatKey;
 
   int get resolvedPlacement {
+    if (placement != null) return placement!;
     if (isUser) return regexPlacementUserInput;
     if (extraType == 'narrator') return regexPlacementSlashCommand;
     return regexPlacementAiOutput;

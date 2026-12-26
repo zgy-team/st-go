@@ -52,9 +52,38 @@ int _alignEnd(String text, int end, int matchEnd) {
   return end;
 }
 
+/// 查询含空白时按词匹配：词之间至少有一个空白，且间隔只能是空白。
+/// 返回实际命中区间（含原有连续空白），供高亮与摘要按真实正文切片。
+(int, int)? _findSpacedQuery(String text, List<String> parts) {
+  var from = 0;
+  while (from < text.length) {
+    final start = text.indexOf(parts.first, from);
+    if (start < 0) return null;
+    var cursor = start + parts.first.length;
+    var matched = true;
+    for (var i = 1; i < parts.length; i++) {
+      final next = text.indexOf(parts[i], cursor);
+      if (next < 0) return null;
+      final gap = text.substring(cursor, next);
+      if (gap.isEmpty || gap.trim().isNotEmpty) {
+        // 这处间隔含标点等非空白字符；更靠后的重复词只会在间隔里带入
+        // 同样的非空白内容，因此从这个起点无法命中，换下一个首词位置。
+        matched = false;
+        break;
+      }
+      cursor = next + parts[i].length;
+    }
+    if (matched) return (start, cursor - start);
+    from = start + 1;
+  }
+  return null;
+}
+
 /// 在本地快照里做不区分大小写的子串搜索（设计稿 §3 搜索聊天内消息）。
 ///
 /// 空查询返回空表；一条消息只报第一次命中；摘要里的换行压成空格，前后截断用「…」标出。
+/// 查询内的换行、制表符与连续空格都按任意空白处理（如 `alpha beta` 可命中
+/// `alpha\n  beta`）；命中摘要与高亮下标仍落在实际显示正文上。
 ///
 /// 提供 [displayText] 时，原始 `mes` 不参与筛选；是否命中、摘要和高亮位置都只
 /// 取自回调返回的当前显示文本。回调返回 null（例如缺失正文）时跳过该楼。
@@ -67,32 +96,51 @@ List<MessageMatch> searchMessages(
 }) {
   final needle = query.trim();
   if (needle.isEmpty) return const [];
-  final lower = needle.toLowerCase();
+  final parts = [
+    for (final part in needle.split(RegExp(r'\s+'))) part.toLowerCase(),
+  ];
   final whitespace = RegExp(r'\s');
   final results = <MessageMatch>[];
   for (var i = 0; i < messages.length; i++) {
     final m = messages[i];
     final String flat;
     final int at;
+    final int matchLength;
     if (displayText == null) {
       if (m.mes.isEmpty) continue;
       // 换行等空白一律变成单个空格：长度不变，命中下标仍对得上。
       flat = m.mes.replaceAll(whitespace, ' ');
-      at = flat.toLowerCase().indexOf(lower);
+      final lowerFlat = flat.toLowerCase();
+      if (parts.length == 1) {
+        at = lowerFlat.indexOf(parts.first);
+        matchLength = parts.first.length;
+      } else {
+        final match = _findSpacedQuery(lowerFlat, parts);
+        at = match?.$1 ?? -1;
+        matchLength = match?.$2 ?? 0;
+      }
       if (at < 0) continue;
     } else {
       final shown = displayText(m);
       if (shown == null || shown.isEmpty) continue;
       flat = shown.replaceAll(whitespace, ' ');
-      at = flat.toLowerCase().indexOf(lower);
+      final lowerFlat = flat.toLowerCase();
+      if (parts.length == 1) {
+        at = lowerFlat.indexOf(parts.first);
+        matchLength = parts.first.length;
+      } else {
+        final match = _findSpacedQuery(lowerFlat, parts);
+        at = match?.$1 ?? -1;
+        matchLength = match?.$2 ?? 0;
+      }
       if (at < 0) continue;
     }
     var start = at - _snippetRadius;
     if (start < 0) start = 0;
     start = _alignStart(flat, start, at);
-    var end = at + lower.length + _snippetRadius;
+    var end = at + matchLength + _snippetRadius;
     if (end > flat.length) end = flat.length;
-    end = _alignEnd(flat, end, at + lower.length);
+    end = _alignEnd(flat, end, at + matchLength);
     final prefix = start > 0 ? '…' : '';
     final suffix = end < flat.length ? '…' : '';
     final snippet = '$prefix${flat.substring(start, end)}$suffix';
@@ -103,7 +151,7 @@ List<MessageMatch> searchMessages(
         name: name,
         snippet: snippet,
         matchStart: at - start + prefix.length,
-        matchLength: lower.length,
+        matchLength: matchLength,
       ),
     );
   }

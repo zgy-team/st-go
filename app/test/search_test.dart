@@ -65,6 +65,49 @@ void main() {
     expect(hits.map((h) => h.index), [0]);
   });
 
+  test('查询内部空白按任意空白匹配正文，并高亮实际命中的整段文本', () {
+    final hits = searchMessages([
+      msg(0, '前文 Alpha\n \tBeta 后文'),
+    ], '  ALPHA \n beta  ');
+    final h = hits.single;
+    expect(h.snippet, '前文 Alpha   Beta 后文');
+    expect(h.matchStart, 3);
+    expect(h.matchLength, 'Alpha   Beta'.length);
+    expect(
+      h.snippet.substring(h.matchStart, h.matchStart + h.matchLength),
+      'Alpha   Beta',
+    );
+  });
+
+  test('displayText 的多行与连续空白也按查询分词命中', () {
+    final hits = searchMessages(
+      [msg(0, '<content>原始显示来源</content>')],
+      '公开词   尾巴',
+      displayText: (_) => '前文 公开词\n\n  尾巴 后文',
+    );
+    final h = hits.single;
+    expect(h.snippet, '前文 公开词    尾巴 后文');
+    expect(
+      h.snippet.substring(h.matchStart, h.matchStart + h.matchLength),
+      '公开词    尾巴',
+    );
+  });
+
+  test('多词查询中间的标点不是空白时跳过该处，继续寻找后面的合法命中', () {
+    final hits = searchMessages([
+      msg(0, 'alpha, beta alpha beta'),
+    ], 'alpha   beta');
+    final h = hits.single;
+    expect(h.snippet, 'alpha, beta alpha beta');
+    expect(h.matchStart, 12);
+    expect(h.matchLength, 'alpha beta'.length);
+    expect(
+      h.snippet.substring(h.matchStart, h.matchStart + h.matchLength),
+      'alpha beta',
+    );
+    expect(searchMessages([msg(0, 'alpha, beta')], 'alpha beta'), isEmpty);
+  });
+
   test('摘要字素簇边界不切碎 ZWJ 表情（命中在表情后）', () {
     final family = '👨‍👩‍👧';
     final body = '$family${'b' * 17}KEY';

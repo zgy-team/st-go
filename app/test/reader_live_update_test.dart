@@ -2411,4 +2411,79 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('真实搜索入口按查询空白匹配显示正文中的连续空白', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-reader-search-whitespace-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    client.onChat = (a, c) async => _msgs(['原始代号']);
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+            displayRegexProvider.overrideWith(
+              (ref) => _searchRenameRule('公开词   尾巴'),
+            ),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('公开词   尾巴', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '显示正则改写后带连续空白的首屏正文',
+      );
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pump();
+      final searchBox = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
+      );
+      expect(searchBox, findsOneWidget);
+
+      await tester.enterText(searchBox, '公开词 尾巴');
+      await tester.pump();
+      expect(find.text('本地快照里没有找到这个词'), findsNothing);
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.textContaining('公开词   尾巴', findRichText: true), findsWidgets);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

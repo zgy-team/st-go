@@ -519,5 +519,88 @@ void main() {
       expect(saved, contains('${sep}chat_images$sep'));
       expect(saved, endsWith('图片 01.png'));
     });
+
+    test('同名不同配图保存到不同文件，不覆盖已保存图片', () async {
+      final temp = Directory.systemTemp.createTempSync('stgo-chat-image-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final firstPayload = _bytes(6, 3);
+      final secondPayload = _bytes(7, 9);
+
+      final first = await saveChatImageBytes(
+        firstPayload,
+        '/user/images/alice/cat.png',
+        directory: temp,
+      );
+      final second = await saveChatImageBytes(
+        secondPayload,
+        '/user/images/bob/cat.png',
+        directory: temp,
+      );
+
+      expect(second, isNot(first), reason: '不同来源的同名配图必须各自落盘');
+      expect(File(first).existsSync(), isTrue);
+      expect(File(first).readAsBytesSync(), firstPayload);
+      expect(File(second).readAsBytesSync(), secondPayload);
+      final saved = Directory(
+        '${temp.path}${Platform.pathSeparator}chat_images',
+      ).listSync().whereType<File>().toList();
+      expect(saved, hasLength(2));
+    });
+
+    test('同一配图重复保存复用已有文件，不重复落盘', () async {
+      final temp = Directory.systemTemp.createTempSync('stgo-chat-image-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final payload = _bytes(6, 3);
+
+      final first = await saveChatImageBytes(
+        payload,
+        '/user/images/alice/cat.png',
+        directory: temp,
+      );
+      final again = await saveChatImageBytes(
+        payload,
+        '/user/images/alice/cat.png',
+        directory: temp,
+      );
+
+      expect(again, first);
+      final saved = Directory(
+        '${temp.path}${Platform.pathSeparator}chat_images',
+      ).listSync().whereType<File>().toList();
+      expect(saved, hasLength(1));
+      expect(saved.single.readAsBytesSync(), payload);
+    });
+
+    test('覆盖同名图片途中会话失效，取消保存且保留原图片', () async {
+      final temp = Directory.systemTemp.createTempSync('stgo-chat-image-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final original = _bytes(6, 3);
+      final replacement = _bytes(7, 9);
+      final first = await saveChatImageBytes(
+        original,
+        '/user/images/alice/cat.png',
+        directory: temp,
+      );
+      var checks = 0;
+
+      await expectLater(
+        saveChatImageBytes(
+          replacement,
+          '/user/images/bob/cat.png',
+          directory: temp,
+          isAllowed: () => ++checks <= 3,
+        ),
+        throwsA(isA<ChatImageSaveCancelled>()),
+      );
+
+      final file = File(first);
+      expect(file.existsSync(), isTrue, reason: '在途取消不得删除之前保存的图片');
+      expect(file.readAsBytesSync(), original);
+      final saved = Directory(
+        '${temp.path}${Platform.pathSeparator}chat_images',
+      ).listSync().whereType<File>().toList();
+      expect(saved, hasLength(1));
+      expect(saved.single.path, first);
+    });
   });
 }

@@ -205,7 +205,9 @@ class ChatImageSaveCancelled implements Exception {
 /// 保存配图到应用文档目录 `chat_images/` 下；返回实际文件路径。
 ///
 /// [isAllowed] 在读取目录、创建目录、写入前后复核；账号切换或注销后返回
-/// false，此时抛出 [ChatImageSaveCancelled] 且不留下旧账号的配图文件。
+/// false，此时抛出 [ChatImageSaveCancelled]，不留下旧账号的配图文件，也不
+/// 覆盖之前已经保存成功的同名图片。不同来源的同名图片使用编号后的文件名，
+/// 内容完全相同的重复保存复用已有文件。
 Future<String> saveChatImageBytes(
   Uint8List bytes,
   String path, {
@@ -224,20 +226,63 @@ Future<String> saveChatImageBytes(
   final dir = Directory('${root.path}${Platform.pathSeparator}chat_images');
   await dir.create(recursive: true);
   checkAllowed();
-  final file = File(
-    '${dir.path}${Platform.pathSeparator}${chatImageFileName(path)}',
-  );
-  await file.writeAsBytes(bytes, flush: true);
-  if (isAllowed != null && !isAllowed()) {
-    // 写盘期间被注销/换号：清理刚落下的旧账号字节后再取消。
-    try {
-      if (await file.exists()) await file.delete();
-    } on Object {
-      // 删除失败也不能把旧账号配图当作成功保存。
+  final sep = Platform.pathSeparator;
+  final baseName = chatImageFileName(path);
+  late File target;
+  var index = 1;
+  while (true) {
+    final candidate = File(
+      '${dir.path}$sep${_numberedImageFileName(baseName, index)}',
+    );
+    if (!await candidate.exists()) {
+      target = candidate;
+      break;
     }
-    throw const ChatImageSaveCancelled();
+    if (_sameImageBytes(await candidate.readAsBytes(), bytes)) {
+      return candidate.path;
+    }
+    index++;
   }
-  return file.path;
+
+  // 先写临时文件再改名：旧图片在保存真正完成前纹丝不动，取消或失败只清理
+  // 本次临时文件，不能删除之前已经保存成功的图片。
+  final temp = File(
+    '${dir.path}$sep.stgo-save-$pid-${DateTime.now().microsecondsSinceEpoch}-$_tempImageSaveSequence.tmp',
+  );
+  _tempImageSaveSequence++;
+  var renamed = false;
+  try {
+    await temp.writeAsBytes(bytes, flush: true);
+    checkAllowed();
+    await temp.rename(target.path);
+    renamed = true;
+    return target.path;
+  } finally {
+    if (!renamed) {
+      try {
+        if (await temp.exists()) await temp.delete();
+      } on Object {
+        // 临时文件清理失败也不能把未完成的保存当作成功。
+      }
+    }
+  }
+}
+
+int _tempImageSaveSequence = 0;
+
+String _numberedImageFileName(String base, int index) {
+  if (index <= 1) return base;
+  final dot = base.lastIndexOf('.');
+  if (dot <= 0) return '$base ($index)';
+  return '${base.substring(0, dot)} ($index)${base.substring(dot)}';
+}
+
+bool _sameImageBytes(Uint8List a, Uint8List b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 /// 取受限配图路径中的文件名并替换跨平台非法字符，防止落盘越界。

@@ -989,34 +989,47 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   /// 导出、楼层操作一致，并保持当前阅读锚点），再校验目标是否仍然存在。
   Future<void> _openJumpToFloor() async {
     if (_jumpToFloorDialogOpen) return;
+    final session = ref.read(sessionProvider);
     final total = _totalCount;
     if (total <= 0 || _messages == null) return;
     final anchor = _visibleTopAnchor();
     final currentFloor = ((anchor?.index ?? _windowStart) + 1).clamp(1, total);
     _jumpToFloorDialogOpen = true;
+    // 跳转弹窗停留或补齐完整缓存的等待期间切换账号/注销时，旧账号的
+    // 弹窗必须撤销，确认后也不能把旧楼层号施加到新会话的聊天上。
+    final revoked = ValueNotifier<bool>(false);
+    final sub = ref.listenManual<SessionState>(sessionProvider, (_, next) {
+      if (!identical(next, session)) revoked.value = true;
+    });
     int? selected;
     try {
       selected = await showDialog<int>(
         context: context,
-        builder: (_) =>
-            _JumpToFloorDialog(total: total, currentFloor: currentFloor),
+        builder: (_) => _JumpToFloorDialog(
+          total: total,
+          currentFloor: currentFloor,
+          canJump: () => !revoked.value && _isCurrentSession(session),
+          invalidation: revoked,
+        ),
       );
     } finally {
+      sub.close();
+      revoked.dispose();
       if (mounted) {
         setState(() => _jumpToFloorDialogOpen = false);
       } else {
         _jumpToFloorDialogOpen = false;
       }
     }
-    if (selected == null || !mounted) return;
+    if (selected == null || !mounted || !_isCurrentSession(session)) return;
     if (_isWindowed) {
       final repo = ref.read(repositoryProvider);
       if (repo == null) return;
       final full = await _ensureFullMessages(repo);
-      if (full == null || !mounted) return;
+      if (full == null || !mounted || !_isCurrentSession(session)) return;
     }
     final messages = _messages;
-    if (messages == null) return;
+    if (messages == null || !_isCurrentSession(session)) return;
     final index = selected - 1;
     if (index < 0 || index >= messages.length) {
       _showSnack('楼层 $selected 不存在，当前共 ${messages.length} 楼');
@@ -2347,10 +2360,17 @@ class _EditFloorDialogState extends State<_EditFloorDialog> {
 /// 阅读器楼层号跳转弹窗。控制器由弹窗自己的 State 持有并在退场时释放，
 /// 避免长聊天里关闭弹窗动画期间访问已释放的输入控制器。
 class _JumpToFloorDialog extends StatefulWidget {
-  const _JumpToFloorDialog({required this.total, required this.currentFloor});
+  const _JumpToFloorDialog({
+    required this.total,
+    required this.currentFloor,
+    this.canJump,
+    this.invalidation,
+  });
 
   final int total;
   final int currentFloor;
+  final bool Function()? canJump;
+  final Listenable? invalidation;
 
   @override
   State<_JumpToFloorDialog> createState() => _JumpToFloorDialogState();
@@ -2360,6 +2380,8 @@ class _JumpToFloorDialogState extends State<_JumpToFloorDialog> {
   late final TextEditingController _controller;
   String? _error;
 
+  bool get _allowed => widget.canJump?.call() ?? true;
+
   @override
   void initState() {
     super.initState();
@@ -2368,15 +2390,27 @@ class _JumpToFloorDialogState extends State<_JumpToFloorDialog> {
         baseOffset: 0,
         extentOffset: widget.currentFloor.toString().length,
       );
+    widget.invalidation?.addListener(_onInvalidated);
   }
 
   @override
   void dispose() {
+    widget.invalidation?.removeListener(_onInvalidated);
     _controller.dispose();
     super.dispose();
   }
 
+  void _onInvalidated() {
+    if (!mounted) return;
+    setState(() {});
+    if (!_allowed) {
+      final route = ModalRoute.of(context);
+      if (route?.isCurrent ?? false) Navigator.of(context).maybePop();
+    }
+  }
+
   void _submit() {
+    if (!_allowed) return;
     final floor = int.tryParse(_controller.text.trim());
     if (floor == null || floor < 1 || floor > widget.total) {
       setState(() => _error = '请输入 1–${widget.total} 之间的楼层号');
@@ -2398,6 +2432,7 @@ class _JumpToFloorDialogState extends State<_JumpToFloorDialog> {
           TextField(
             key: const ValueKey('jump-floor-input'),
             controller: _controller,
+            enabled: _allowed,
             autofocus: true,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -2423,7 +2458,7 @@ class _JumpToFloorDialogState extends State<_JumpToFloorDialog> {
         ),
         FilledButton(
           key: const ValueKey('jump-floor-confirm'),
-          onPressed: _submit,
+          onPressed: _allowed ? _submit : null,
           child: const Text('跳转'),
         ),
       ],

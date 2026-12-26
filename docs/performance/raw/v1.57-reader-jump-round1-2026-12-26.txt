@@ -1,0 +1,7 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:01 +1: 跳转楼层弹窗停留时注销，弹窗自动关闭且不残留旧状态
+00:01 +2: 同一会话内跳转楼层弹窗仍可正常定位并高亮
+00:02 +3: (tearDownAll)
+00:02 +3: All tests passed!

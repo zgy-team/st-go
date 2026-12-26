@@ -1,0 +1,13 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+00:01 +1: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+00:01 +2: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+00:01 +3: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+00:01 +4: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+00:01 +5: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+00:02 +6: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+00:02 +7: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+00:02 +8: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 统计读取未完成时连续点击诊断只打开一个弹窗
+00:02 +9: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: (tearDownAll)
+00:02 +9: All tests passed!

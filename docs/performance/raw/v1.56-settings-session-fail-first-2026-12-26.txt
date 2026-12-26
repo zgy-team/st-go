@@ -1,0 +1,132 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 退出确认框打开后切换账号，不能注销新账号
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <0>
+  Actual: <1>
+旧账号的确认框不能注销已经切换后的会话
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart:133:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart line 133
+The test description was:
+  退出确认框打开后切换账号，不能注销新账号
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 退出确认框打开后切换账号，不能注销新账号 [E]
+  Test failed. See exception logs above.
+  The test description was: 退出确认框打开后切换账号，不能注销新账号
+  
+00:01 +0 -1: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: empty
+  Actual: [
+            'st-go 诊断信息\n'
+              '时间: 2026-12-26 13:01:27\n'
+              '应用: 1.56.0+61\n'
+              '平台: android\n'
+              '主题: system\n'
+              '服务器: alice.example:8443\n'
+              '本地数据: 快照 0 · 消息 0 · 草稿 0 · 键值 0\n'
+              '待定请求: 0（无）\n'
+              '说明: 不含聊天正文、cookie、令牌或密码。'
+          ]
+账号切换后不能复制上一会话的主机与计数诊断
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart:156:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart line 156
+The test description was:
+  诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -2: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断 [E]
+  Test failed. See exception logs above.
+  The test description was: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+  
+00:01 +0 -2: 统计读取在途时切换账号，不打开旧请求的诊断弹窗
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TypeWidgetFinder:<Found 1 widget with type "AlertDialog": [
+            AlertDialog(dependencies: [Directionality, InheritedCupertinoTheme, MediaQuery,
+_InheritedTheme, _LocalizationsScope-[GlobalKey#b1dba]]),
+          ]>
+   Which: means one was found but none were expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart:185:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart line 185
+The test description was:
+  统计读取在途时切换账号，不打开旧请求的诊断弹窗
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +0 -3: 统计读取在途时切换账号，不打开旧请求的诊断弹窗 [E]
+  Test failed. See exception logs above.
+  The test description was: 统计读取在途时切换账号，不打开旧请求的诊断弹窗
+  
+00:02 +0 -3: 同一会话内诊断复制仍正常工作
+00:02 +1 -3: 诊断复制在途时切换账号，立即关闭且不提示成功
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TypeWidgetFinder:<Found 1 widget with type "AlertDialog": [
+            AlertDialog(dependencies: [Directionality, InheritedCupertinoTheme, MediaQuery,
+_InheritedTheme, _LocalizationsScope-[GlobalKey#c49f1]]),
+          ]>
+   Which: means one was found but none were expected
+剪贴板写入尚未返回时也必须先关掉旧会话的诊断弹窗
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart:223:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart line 223
+The test description was:
+  诊断复制在途时切换账号，立即关闭且不提示成功
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +1 -4: 诊断复制在途时切换账号，立即关闭且不提示成功 [E]
+  Test failed. See exception logs above.
+  The test description was: 诊断复制在途时切换账号，立即关闭且不提示成功
+  
+00:02 +1 -4: (tearDownAll)
+00:02 +1 -4: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 统计读取在途时切换账号，不打开旧请求的诊断弹窗
+  T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 诊断复制在途时切换账号，立即关闭且不提示成功
+  T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+  T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号

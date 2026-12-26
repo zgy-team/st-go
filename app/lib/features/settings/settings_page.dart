@@ -22,27 +22,37 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('退出登录'),
-        content: const Text('会清掉本机保存的会话凭据和本地缓存的身份。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('退出'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) {
-      try {
-        await ref.read(sessionProvider.notifier).logout();
-      } on Object {
+    final session = ref.read(sessionProvider);
+    final revoked = ValueNotifier<bool>(false);
+    final sub = ref.listenManual<SessionState>(sessionProvider, (_, next) {
+      if (!identical(next, session)) revoked.value = true;
+    });
+    bool? ok;
+    try {
+      ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => _LogoutDialog(
+          canLogout: () =>
+              !revoked.value &&
+              mounted &&
+              identical(ref.read(sessionProvider), session),
+          invalidation: revoked,
+        ),
+      );
+    } finally {
+      sub.close();
+      revoked.dispose();
+    }
+    // 确认框可能停留到账号切换/注销之后；旧会话的确认绝不能注销后来登录的账号。
+    if (ok != true ||
+        !mounted ||
+        !identical(ref.read(sessionProvider), session)) {
+      return;
+    }
+    try {
+      await ref.read(sessionProvider.notifier).logout();
+    } on Object {
+      if (mounted) {
         messenger?.showSnackBar(
           const SnackBar(content: Text('已退出当前会话，但本机登录凭据未能清除；请检查系统安全存储后重试。')),
         );
@@ -52,11 +62,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Future<void> _showDiagnostics(BuildContext context, WidgetRef ref) async {
     if (_diagnosticsBusy) return;
+    final session = ref.read(sessionProvider);
+    final db = ref.read(appDbProvider);
     setState(() => _diagnosticsBusy = true);
     try {
       AppDbStats stats;
       try {
-        stats = await ref.read(appDbProvider).stats();
+        stats = await db.stats();
       } on Object {
         stats = const AppDbStats(
           snapshots: 0,
@@ -66,22 +78,46 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           pendingByState: {},
         );
       }
-      if (!context.mounted) return;
+      if (!mounted ||
+          !context.mounted ||
+          !identical(ref.read(sessionProvider), session)) {
+        return;
+      }
       final text = buildDiagnosticsText(
         DiagnosticsSnapshot(
           appVersion: kAppVersion,
           platform: defaultTargetPlatform.name,
-          serverHost: serverHostOf(ref.read(sessionProvider).baseUrl),
+          serverHost: serverHostOf(session.baseUrl),
           themeMode: ref.read(themeModeProvider).name,
           stats: stats,
           generatedAt: DateTime.now(),
         ),
       );
-      final copied = await showDialog<bool>(
-        context: context,
-        builder: (_) => _DiagnosticsDialog(text: text),
-      );
-      if (copied == true && context.mounted) {
+      final revoked = ValueNotifier<bool>(false);
+      final sub = ref.listenManual<SessionState>(sessionProvider, (_, next) {
+        if (!identical(next, session)) revoked.value = true;
+      });
+      bool? copied;
+      try {
+        copied = await showDialog<bool>(
+          context: context,
+          builder: (_) => _DiagnosticsDialog(
+            text: text,
+            canUse: () =>
+                !revoked.value &&
+                mounted &&
+                identical(ref.read(sessionProvider), session),
+            invalidation: revoked,
+          ),
+        );
+      } finally {
+        sub.close();
+        revoked.dispose();
+      }
+      if (copied == true &&
+          mounted &&
+          context.mounted &&
+          identical(ref.read(sessionProvider), session)) {
         ScaffoldMessenger.maybeOf(context)
             ?.showSnackBar(const SnackBar(content: Text('诊断信息已复制，可直接贴给开发者')));
       }
@@ -224,10 +260,69 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 }
 
+class _LogoutDialog extends StatefulWidget {
+  const _LogoutDialog({this.canLogout, this.invalidation});
+
+  final bool Function()? canLogout;
+  final Listenable? invalidation;
+
+  @override
+  State<_LogoutDialog> createState() => _LogoutDialogState();
+}
+
+class _LogoutDialogState extends State<_LogoutDialog> {
+  bool get _allowed => widget.canLogout?.call() ?? true;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.invalidation?.addListener(_onInvalidated);
+  }
+
+  @override
+  void dispose() {
+    widget.invalidation?.removeListener(_onInvalidated);
+    super.dispose();
+  }
+
+  void _onInvalidated() {
+    if (!mounted) return;
+    if (!_allowed) {
+      Navigator.of(context).maybePop(false);
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('退出登录'),
+      content: Text(_allowed ? '会清掉本机保存的会话凭据和本地缓存的身份。' : '账号或会话已变化，此确认已失效。'),
+      actions: [
+        TextButton(
+          onPressed: _allowed ? () => Navigator.of(context).pop(false) : null,
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: _allowed ? () => Navigator.of(context).pop(true) : null,
+          child: const Text('退出'),
+        ),
+      ],
+    );
+  }
+}
+
 class _DiagnosticsDialog extends StatefulWidget {
-  const _DiagnosticsDialog({required this.text});
+  const _DiagnosticsDialog({
+    required this.text,
+    this.canUse,
+    this.invalidation,
+  });
 
   final String text;
+  final bool Function()? canUse;
+  final Listenable? invalidation;
 
   @override
   State<_DiagnosticsDialog> createState() => _DiagnosticsDialogState();
@@ -237,8 +332,46 @@ class _DiagnosticsDialogState extends State<_DiagnosticsDialog> {
   bool _copying = false;
   String? _error;
 
+  bool get _allowed => widget.canUse?.call() ?? true;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.invalidation?.addListener(_onInvalidated);
+  }
+
+  @override
+  void dispose() {
+    widget.invalidation?.removeListener(_onInvalidated);
+    super.dispose();
+  }
+
+  void _onInvalidated() {
+    if (!mounted) return;
+    if (!_allowed) {
+      // 即使系统剪贴板写入尚未返回，也先撤下旧会话的诊断正文和按钮。
+      _abortRevoked();
+      return;
+    }
+    setState(() {});
+  }
+
+  bool _ensureAllowed() {
+    if (_allowed) return true;
+    _abortRevoked();
+    return false;
+  }
+
+  void _abortRevoked() {
+    if (!mounted) return;
+    _copying = false;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) return;
+    Navigator.of(context).pop(false);
+  }
+
   Future<void> _copy() async {
-    if (_copying) return;
+    if (_copying || !_ensureAllowed()) return;
     setState(() {
       _copying = true;
       _error = null;
@@ -246,10 +379,18 @@ class _DiagnosticsDialogState extends State<_DiagnosticsDialog> {
     try {
       await Clipboard.setData(ClipboardData(text: widget.text));
       if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       Navigator.of(context).pop(true);
     } on Object {
       // 剪贴板可能被系统或安全策略拒绝：保留弹窗和正文，允许重试或手动复制。
       if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       setState(() {
         _copying = false;
         _error = '复制失败：无法写入系统剪贴板，请重试或手动选择文本';
@@ -284,11 +425,13 @@ class _DiagnosticsDialogState extends State<_DiagnosticsDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: _copying ? null : _copy,
+            onPressed: _copying || !_allowed ? null : _copy,
             child: const Text('复制'),
           ),
           TextButton(
-            onPressed: _copying ? null : () => Navigator.of(context).pop(false),
+            onPressed: _copying || !_allowed
+                ? null
+                : () => Navigator.of(context).pop(false),
             child: const Text('关闭'),
           ),
         ],

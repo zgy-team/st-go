@@ -1,0 +1,9 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 退出确认框打开后切换账号，不能注销新账号
+00:01 +1: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+00:01 +2: 统计读取在途时切换账号，不打开旧请求的诊断弹窗
+00:01 +3: 同一会话内诊断复制仍正常工作
+00:01 +4: 诊断复制在途时切换账号，立即关闭且不提示成功
+00:01 +5: (tearDownAll)
+00:01 +5: All tests passed!

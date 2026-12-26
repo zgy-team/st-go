@@ -79,6 +79,32 @@ Future<void> _pumpUntil(
   fail('等待超时：$reason');
 }
 
+String _previewTextFor(WidgetTester tester, String prefix) {
+  final matches = <String>[];
+  for (final element in find.byType(RichText).evaluate()) {
+    final widget = element.widget as RichText;
+    final text = widget.text.toPlainText();
+    if (text.contains(prefix)) matches.add(text);
+  }
+  expect(matches, isNotEmpty, reason: '找不到包含前缀的可见正文');
+  return matches.first;
+}
+
+bool _hasUnpairedSurrogate(String text) {
+  for (var i = 0; i < text.length; i++) {
+    final unit = text.codeUnitAt(i);
+    if (unit >= 0xD800 && unit <= 0xDBFF) {
+      if (i + 1 >= text.length) return true;
+      final next = text.codeUnitAt(i + 1);
+      if (next < 0xDC00 || next > 0xDFFF) return true;
+      i++;
+    } else if (unit >= 0xDC00 && unit <= 0xDFFF) {
+      return true;
+    }
+  }
+  return false;
+}
+
 Future<Widget> _scope({
   required _RenderFakeClient client,
   required StRepository repo,
@@ -593,6 +619,112 @@ void main() {
         reason: '展开后显示结尾',
       );
       expect(find.text('收起'), findsOneWidget);
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('超长正文折叠预览不截断代理对表情', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-fold-surrogate-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    // 第 200 个 UTF-16 代码单元正好落在 😀 的高位代理项上。
+    final long = '${'a' * 199}😀${'b' * 12000}';
+    final client = _RenderFakeClient()
+      ..messages = [_msg(0, false, '<content>$long</content>')];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find.text('展开全文').evaluate().isNotEmpty,
+        reason: '超长正文显示折叠按钮',
+      );
+      final preview = _previewTextFor(tester, 'a' * 199);
+      expect(preview, contains('😀'), reason: '折叠预览不能把代理对切成孤立高位代理项：$preview');
+      expect(_hasUnpairedSurrogate(preview), isFalse, reason: preview);
+      expect(preview.contains('\uFFFD'), isFalse, reason: preview);
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('超长正文折叠预览保留完整 ZWJ 字素簇', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-fold-zwj-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    // 第 200 个代码单元落在家庭 emoji 的 ZWJ 序列内部；按字素簇截取
+    // 应完整保留该家庭并继续取到 200 个用户可见字符。
+    const family = '👨‍👩‍👧‍👦';
+    final long = '${'a' * 194}$family${'b' * 12000}';
+    final client = _RenderFakeClient()
+      ..messages = [_msg(0, false, '<content>$long</content>')];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find.text('展开全文').evaluate().isNotEmpty,
+        reason: '超长正文显示折叠按钮',
+      );
+      final preview = _previewTextFor(tester, 'a' * 194);
+      expect(
+        preview,
+        contains('$family${'b' * 5}…'),
+        reason: '折叠预览应按 200 个完整字素簇截取：$preview',
+      );
+      expect(preview.contains('‍…'), isFalse, reason: preview);
+      expect(_hasUnpairedSurrogate(preview), isFalse, reason: preview);
     } finally {
       coordinator.dispose();
       await db.close();

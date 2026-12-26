@@ -2300,8 +2300,9 @@ class _MessageTileState extends State<_MessageTile> {
     final foldable =
         result.mode == DisplayRenderMode.markdown &&
         full.length > _foldThreshold;
+    // 折叠预览按用户可见的字素簇截取，不能从代理对或 ZWJ 表情序列中间切开。
     final text = foldable && !_expanded
-        ? '${full.substring(0, _foldPreviewLength)}…'
+        ? '${full.characters.take(_foldPreviewLength)}…'
         : full;
     final children = <Widget>[];
     if (hasText) {

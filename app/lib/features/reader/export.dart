@@ -62,7 +62,7 @@ String buildExport(
         'format': 'st-go-chat-export',
         'version': 1,
         'character': characterName,
-        'exported_at': stamp.toIso8601String(),
+        if (includeDates) 'exported_at': stamp.toIso8601String(),
         'messages': rows,
       });
   }
@@ -80,14 +80,16 @@ String exportFileName(
   ChatExportFormat format, {
   required String characterName,
   DateTime? now,
+  bool includeDates = true,
 }) {
-  final t = now ?? DateTime.now();
   final safe = characterName
       .replaceAll(RegExp(r'[^A-Za-z0-9\u4e00-\u9fff_-]'), '_')
       .replaceAll(RegExp(r'_+'), '_')
       .replaceAll(RegExp(r'^_+|_+$'), '');
   final trimmed = safe.length > 40 ? safe.substring(0, 40) : safe;
   final base = trimmed.isEmpty ? 'chat' : trimmed;
+  if (!includeDates) return 'st-go-$base.${format.name}';
+  final t = now ?? DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
   final ts =
       '${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}';

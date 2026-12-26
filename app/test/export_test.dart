@@ -82,6 +82,49 @@ void main() {
     );
   });
 
+  test('includeDates=false 时 JSON 不含导出时间和消息时间', () {
+    final out = buildExport(
+      ChatExportFormat.json,
+      characterName: 'Alice',
+      messages: messages,
+      now: now,
+      includeDates: false,
+    );
+    final map = jsonDecode(out) as Map<String, Object?>;
+    expect(map.containsKey('exported_at'), isFalse);
+    expect(out, isNot(contains('2025-12-24')));
+    expect(out, isNot(contains('2025-12-25')));
+    for (final row in map['messages']! as List) {
+      expect((row as Map).containsKey('send_date'), isFalse);
+    }
+  });
+
+  test('includeDates=false 的文件名不含导出时间戳', () {
+    expect(
+      exportFileName(
+        ChatExportFormat.json,
+        characterName: 'Alice',
+        now: now,
+        includeDates: false,
+      ),
+      'st-go-Alice.json',
+    );
+    expect(
+      exportFileName(
+        ChatExportFormat.txt,
+        characterName: 'a/b c',
+        now: now,
+        includeDates: false,
+      ),
+      'st-go-a_b_c.txt',
+    );
+    // 默认仍带时间戳，保持旧调用方与历史文件名兼容。
+    expect(
+      exportFileName(ChatExportFormat.md, characterName: 'Alice', now: now),
+      'st-go-Alice-20251225-133100.md',
+    );
+  });
+
   test('文件名去掉非法字符并截断', () {
     expect(
       exportFileName(

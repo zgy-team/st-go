@@ -130,7 +130,7 @@ class _ExportDialogState extends State<_ExportDialog> {
       final out = Directory('${dir.path}/exports');
       await out.create(recursive: true);
       final file = File(
-        '${out.path}/${exportFileName(_format, characterName: widget.characterName)}',
+        '${out.path}/${exportFileName(_format, characterName: widget.characterName, includeDates: _includeDates)}',
       );
       await file.writeAsString(content, flush: true);
       if (!mounted) return;
@@ -158,7 +158,11 @@ class _ExportDialogState extends State<_ExportDialog> {
       final dir = await getTemporaryDirectory();
       final out = Directory('${dir.path}/exports');
       await out.create(recursive: true);
-      final name = exportFileName(_format, characterName: widget.characterName);
+      final name = exportFileName(
+        _format,
+        characterName: widget.characterName,
+        includeDates: _includeDates,
+      );
       final file = File('${out.path}/$name');
       await file.writeAsString(content, flush: true);
       final share =

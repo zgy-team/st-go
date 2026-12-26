@@ -347,6 +347,112 @@ void main() {
     expect(exported, isNot(contains('弹窗打开后才到达的内容')));
   });
 
+  testWidgets('关闭时间戳后分享 JSON 不含时间字段且文件名无时间', (tester) async {
+    String? sharedPath;
+    String? sharedName;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => Center(
+              child: ElevatedButton(
+                onPressed: () => showExportDialog(
+                  ctx,
+                  characterName: 'Alice',
+                  messages: messages,
+                  shareFile: (p, n) async {
+                    sharedPath = p;
+                    sharedName = n;
+                  },
+                ),
+                child: const Text('打开'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('JSON'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('包含时间戳'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我确认这份内容可以离开手机'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '分享'));
+    await tester.pump();
+    for (var i = 0; i < 40 && sharedPath == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(sharedPath, isNotNull);
+    expect(sharedName, 'st-go-Alice.json');
+    expect(sharedPath!.endsWith('/st-go-Alice.json'), isTrue);
+    final exported = File(sharedPath!).readAsStringSync();
+    expect(exported, isNot(contains('exported_at')));
+    expect(exported, isNot(contains('send_date')));
+    expect(exported, isNot(contains('2025-12-24')));
+    expect(exported, isNot(contains('2025-12-25')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('导出聊天'), findsNothing);
+  });
+
+  testWidgets('关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间', (tester) async {
+    final expected = File('${tmp.path}/exports/st-go-Alice.json');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => Center(
+              child: ElevatedButton(
+                onPressed: () => showExportDialog(
+                  ctx,
+                  characterName: 'Alice',
+                  messages: messages,
+                ),
+                child: const Text('打开'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('JSON'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('包含时间戳'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我确认这份内容可以离开手机'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('导出到文件'));
+    await tester.pump();
+    for (var i = 0; i < 40 && find.text('导出聊天').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.text('导出聊天'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(expected.existsSync(), isTrue);
+    final exported = expected.readAsStringSync();
+    expect(exported, isNot(contains('exported_at')));
+    expect(exported, isNot(contains('send_date')));
+    expect(exported, isNot(contains('2025-12-24')));
+    expect(exported, isNot(contains('2025-12-25')));
+    final names = Directory('${tmp.path}/exports')
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .toList();
+    expect(names, ['st-go-Alice.json']);
+    expect(exported, isNot(contains('2026')));
+  });
+
   test('exportMimeType 三格式', () {
     expect(exportMimeType(ChatExportFormat.txt), 'text/plain');
     expect(exportMimeType(ChatExportFormat.md), 'text/markdown');

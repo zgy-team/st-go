@@ -1,0 +1,81 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: txt 带发送者与时间，空时间不显示
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: md 加标题，includeDates=false 不带时间
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: json 可解析，字段齐全，可选去掉 send_date
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: includeDates=false 时 JSON 不含导出时间和消息时间
+00:00 +3 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: includeDates=false 时 JSON 不含导出时间和消息时间 [E]
+  Expected: false
+    Actual: <true>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\export_test.dart 94:5                          main.<fn>
+  
+00:00 +3 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: 文件名去掉非法字符并截断
+00:00 +4 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:02 +5 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+00:02 +6 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 复制在途时禁用重复提交并阻止关闭，完成后提示
+00:02 +7 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:03 +8 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+00:03 +9 -1: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: 'st-go-Alice.json'
+  Actual: 'st-go-Alice-20261226-081349.json'
+   Which: is different.
+          Expected: ... t-go-Alice.json
+            Actual: ... t-go-Alice-20261226- ...
+                                  ^
+           Differ at offset 11
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart:392:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart line 392
+The test description was:
+  关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +9 -2: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间 [E]
+  Test failed. See exception logs above.
+  The test description was: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+  
+00:04 +9 -2: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: true
+  Actual: <false>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart:441:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart line 441
+The test description was:
+  关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +9 -3: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间 [E]
+  Test failed. See exception logs above.
+  The test description was: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+  
+00:05 +9 -3: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: exportMimeType 三格式
+00:05 +10 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+  T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+  T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: includeDates=false 时 JSON 不含导出时间和消息时间

@@ -349,6 +349,37 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     return true;
   }
 
+  /// 快照解析每次都会重建 `ChatMessage` 对象；请求缓存只关心进入
+  /// `DisplayRequest` 的字段，不能因对象不是同一实例而让未变化楼层重算。
+  /// `raw` 只供图片/扩展提取，改动它不会改变这里的正文请求。
+  static bool _sameRequestMessage(ChatMessage a, ChatMessage b) {
+    if (a.index != b.index ||
+        a.name != b.name ||
+        a.isUser != b.isUser ||
+        a.isSystem != b.isSystem ||
+        a.extraType != b.extraType ||
+        a.mes != b.mes ||
+        a.swipes.length != b.swipes.length) {
+      return false;
+    }
+    for (var i = 0; i < a.swipes.length; i++) {
+      if (a.swipes[i] != b.swipes[i]) return false;
+    }
+    return true;
+  }
+
+  /// 楼层深度只由位置、下标与系统消息标记决定；迟到图片等原地更新
+  /// 不改变这些布局输入时，复用深度表而不是每次快照都全量重算。
+  static bool _sameDepthLayout(List<ChatMessage> a, List<ChatMessage> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].index != b[i].index || a[i].isSystem != b[i].isSystem) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// 返回可跨列表重建/滚动通知复用的请求与 key；任何输入变化都会重算。
   _RequestCacheEntry _requestEntryFor(
     ChatMessage m,
@@ -359,7 +390,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     final depth = m.isSystem ? null : _depthByIndex[m.index];
     final cached = _requestCache[m.index];
     if (cached != null &&
-        identical(cached.message, m) &&
+        _sameRequestMessage(cached.message, m) &&
         cached.shown == shown &&
         cached.depth == depth &&
         identical(cached.regex, regex) &&
@@ -778,10 +809,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         newMessages: msgs,
         views: _swipeView,
       );
+      final sameDepthLayout = old != null && _sameDepthLayout(old, msgs);
       setState(() {
         _windowGeneration++;
         _messages = msgs;
-        _requestCache.clear();
+        // 快速滚动的未变化楼层仍可复用请求与 key；只丢弃已消失或正文请求
+        // 输入变化的条目，避免旧载体在长列表中无限滞留。
+        _requestCache.removeWhere(
+          (index, entry) =>
+              index < 0 ||
+              index >= msgs.length ||
+              !_sameRequestMessage(entry.message, msgs[index]),
+        );
         _windowStart = 0;
         _totalCount = msgs.length;
         _hasOlder = false;
@@ -789,7 +828,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         _windowFailed = false;
         _olderLoadScheduled = false;
         _userScrolled = false;
-        _depthByIndex = _computeDepths(msgs);
+        if (!sameDepthLayout) _depthByIndex = _computeDepths(msgs);
         _fetchedAt = event.fetchedAt;
         _fromCache = false;
         _error = null;

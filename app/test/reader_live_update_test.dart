@@ -455,6 +455,11 @@ void main() {
         reason: '迟到图 pending 时给出明确提示',
       );
       expect(client.imageFetches, 0);
+      await tester.pump(const Duration(milliseconds: 80));
+      final readerState = tester.state(find.byType(ReaderPage)) as dynamic;
+      final keysBeforeLateImage =
+          readerState.debugRequestKeyComputations as int;
+      expect(keysBeforeLateImage, greaterThan(0));
 
       // 迟到图：任务到 done 时同一楼补齐 ready 图；界面不刷新且缓存随之更新。
       jobState = RemoteJobStates.done;
@@ -480,6 +485,11 @@ void main() {
         reason: '迟到图免刷新渲染',
       );
       await tester.pump(const Duration(milliseconds: 80));
+      expect(
+        readerState.debugRequestKeyComputations,
+        keysBeforeLateImage,
+        reason: '迟到图片快照不应让未变化楼层重新哈希显示请求',
+      );
       expect(find.text('配图尚未就绪，稍后会自动更新'), findsNothing);
       expect(find.textContaining('HIDDEN_PROMPT'), findsNothing);
       expect(client.imageFetches, 1, reason: '同一路径只下载一次');

@@ -1,0 +1,38 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart
+00:00 +0: 站点登录成功后 ST 密码错误，修正重试不重复提交站点认证
+00:01 +1: 两步验证通过后 ST 登录失败，重试直接走 ST 登录并保留站点账号
+00:01 +2: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:01 +3: 登录进行中再次点击不会发起第二条登录请求
+00:02 +4: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TextWidgetFinder:<Found 1 widget with text "两步验证码（6 位）": [
+            Text("两步验证码（6 位）", textAlign: start, overflow: ellipsis, dependencies:
+[DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+          ]>
+   Which: means one was found but none were expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart:220:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart line 220
+The test description was:
+  站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +4 -1: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战 [E]
+  Test failed. See exception logs above.
+  The test description was: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战
+  
+00:02 +4 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战

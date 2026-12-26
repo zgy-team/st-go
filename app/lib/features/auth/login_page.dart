@@ -56,8 +56,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     setState(() {
       _server.text = server;
       // 站点会话与服务器绑定：换地址后必须为新服务器重新过站点登录。
-      if (_gatewayAuthed) _gatewayAuthed = false;
+      if (_gatewayAuthed || _totpPending != null) {
+        _resetGatewayForServerChange();
+      }
     });
+  }
+
+  /// 站点登录挑战（尤其是两步验证 pending/验证码）只属于发起它的服务器。
+  /// 修改服务器地址后继续显示旧挑战，会把旧服务器的 pending 提交给新服务器。
+  void _resetGatewayForServerChange() {
+    _gatewayAuthed = false;
+    _totpPending = null;
+    _gatewayCode.clear();
+  }
+
+  void _onServerChanged(String _) {
+    if (!_gatewayAuthed && _totpPending == null) return;
+    setState(_resetGatewayForServerChange);
   }
 
   void _onGatewayIdentityChanged(String _) {
@@ -197,7 +212,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       enabled: !_busy,
                       keyboardType: TextInputType.url,
                       autocorrect: false,
-                      onChanged: _onGatewayIdentityChanged,
+                      onChanged: _onServerChanged,
                       decoration: const InputDecoration(
                         labelText: '服务器地址',
                         hintText: 'https://<your-host>:8443',

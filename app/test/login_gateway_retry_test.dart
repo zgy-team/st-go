@@ -202,4 +202,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(session.loginCalls, 1);
   });
+
+  testWidgets('站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战', (tester) async {
+    final session = _LoginFlowSession()
+      ..loginErrors.addAll(['GATEWAY_REQUIRED', null])
+      ..gatewayErrors.addAll(['GATEWAY_TOTP_REQUIRED', null]);
+    await _startWithGatewayRequired(tester, session, 'https://a.test');
+
+    await _enter(tester, 4, 'gw');
+    await _submit(tester);
+    expect(session.gatewayCalls, 1);
+    expect(find.text('两步验证码（6 位）'), findsOneWidget);
+
+    // 旧实现只在已通过站点认证时重置；两步验证待定期间换服务器，
+    // 仍要求输入旧服务器的验证码，并把旧 pending 提交给新服务器。
+    await _enter(tester, 0, 'https://b.test');
+    expect(find.text('两步验证码（6 位）'), findsNothing);
+    await _submit(tester);
+
+    expect(session.gatewayCalls, 2);
+    expect(session.gatewayUrls, ['https://a.test', 'https://b.test']);
+    expect(session.gatewayCodes, [null, null]);
+    expect(session.gatewayPendings, [null, null]);
+    expect(find.text('两步验证码（6 位）'), findsNothing);
+  });
 }

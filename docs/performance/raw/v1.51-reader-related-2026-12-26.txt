@@ -1,0 +1,12 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart: 长按楼层复制正文：复制当前 swipe 原始正文，关闭弹层且不发远端请求
+00:02 +1: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:02 +2: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:03 +3: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:03 +4: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:03 +5: T:/Github/SillyTavern/APP/st-go/app/test/reader_tag_session_test.dart: 同一会话正文标签弹窗正常写入当前账号
+00:04 +6: T:/Github/SillyTavern/APP/st-go/app/test/reader_tag_session_test.dart: 同一会话正文标签弹窗正常写入当前账号
+00:04 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_tag_session_test.dart: 正文标签弹窗期间切换账号，旧输入不得写入新账号
+00:04 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_tag_session_test.dart: (tearDownAll)
+00:04 +8: All tests passed!

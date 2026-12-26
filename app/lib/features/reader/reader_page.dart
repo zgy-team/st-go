@@ -1203,7 +1203,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     FloorActionKind.tag => '柏宝绘 tag',
   };
 
-  Future<void> _copyFloorText(ChatMessage msg) async {
+  Future<void> _copyFloorText(ChatMessage msg, SessionState session) async {
+    if (!_isCurrentSession(session)) return;
     final shown = _swipeView[msg.index] ?? initialSwipeIndex(msg);
     final text = swipeText(msg, shown);
     if (text.trim().isEmpty) {
@@ -1212,19 +1213,22 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     }
     try {
       await Clipboard.setData(ClipboardData(text: text));
-      if (!mounted) return;
+      if (!_isCurrentSession(session)) return;
       _showSnack('已复制第 ${msg.index + 1} 楼正文');
     } catch (_) {
-      if (!mounted) return;
+      if (!_isCurrentSession(session)) return;
       _showSnack('复制失败，请重试');
     }
   }
 
   Future<void> _openFloorActions(int index) async {
+    // 弹层/确认框可能停留较久：期间不可被切换账号撤走当前会话所代表的
+    // 正文或操作目标。所有 await 返回后都要确认仍是同一会话。
+    final session = ref.read(sessionProvider);
     final repo = ref.read(repositoryProvider);
     if (repo != null && _isWindowed) {
       final full = await _ensureFullMessages(repo);
-      if (full == null || !mounted) return;
+      if (full == null || !mounted || !_isCurrentSession(session)) return;
     }
     final messages = _messages;
     if (messages == null || index < 0 || index >= messages.length) return;
@@ -1271,9 +1275,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         ),
       ),
     );
-    if (kind == null || !mounted) return;
+    if (kind == null || !mounted || !_isCurrentSession(session)) return;
     if (kind == FloorActionKind.copy) {
-      await _copyFloorText(msg);
+      await _copyFloorText(msg, session);
       return;
     }
     if (kind == FloorActionKind.tag) {
@@ -1297,14 +1301,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
           ],
         ),
       );
-      if (ok != true || !mounted) return;
-      await _runFloorAction(kind, selectedRef);
+      if (ok != true || !mounted || !_isCurrentSession(session)) return;
+      await _runFloorAction(kind, selectedRef, session: session);
       return;
     }
     if (kind == FloorActionKind.edit) {
       final text = await _promptEdit(msg);
-      if (text == null || !mounted) return;
-      await _runFloorAction(kind, selectedRef, text: text);
+      if (text == null || !mounted || !_isCurrentSession(session)) return;
+      await _runFloorAction(kind, selectedRef, session: session, text: text);
     } else {
       final isDelete = kind == FloorActionKind.delete;
       final ok = await showDialog<bool>(
@@ -1326,8 +1330,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
           ],
         ),
       );
-      if (ok != true || !mounted) return;
-      await _runFloorAction(kind, selectedRef);
+      if (ok != true || !mounted || !_isCurrentSession(session)) return;
+      await _runFloorAction(kind, selectedRef, session: session);
     }
   }
 
@@ -1341,8 +1345,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   Future<void> _runFloorAction(
     FloorActionKind kind,
     FloorRef selectedRef, {
+    required SessionState session,
     String? text,
   }) async {
+    if (!_isCurrentSession(session)) return;
     if (_sending) return;
     if (!_guardUnresolvedPending()) return;
     final repo = ref.read(repositoryProvider);
@@ -1379,7 +1385,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     });
     try {
       final observe = await repo.client.remoteObserve(_target);
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentRepo(repo) || !_isCurrentSession(session)) return;
       _observe = observe;
       final view = describeRemoteStatus(observe);
       if (!view.canSend) {
@@ -1399,6 +1405,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         }
       }
       // observe 期间快照可能已被自动同步更新：入队前再用最新快照复核一次。
+      if (!_isCurrentRepo(repo) || !_isCurrentSession(session)) return;
       final latest = _messages;
       if (latest == null || !confirmFloorRef(latest, selectedRef, action)) {
         _showSnack('这一楼已经变了，已刷新，请重新选择');
@@ -1421,21 +1428,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         ref: selectedRef,
         serverVersion: observe.serverVersion,
       );
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentRepo(repo) || !_isCurrentSession(session)) return;
       setState(() {
         _pending = pending;
         _sendStatus = describePendingRequest(pending);
       });
       _coordinator?.trackPending(pending, initialObserve: observe);
     } on StException catch (e) {
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentRepo(repo) || !_isCurrentSession(session)) return;
       setState(() => _sendStatus = '${_labelOf(kind)}失败：${e.userMessage}');
       _showSnack(e.userMessage);
     } on Object catch (e) {
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentRepo(repo) || !_isCurrentSession(session)) return;
       setState(() => _sendStatus = '${_labelOf(kind)}失败：$e');
     } finally {
-      if (_isCurrentRepo(repo)) setState(() => _sending = false);
+      if (_isCurrentRepo(repo) && _isCurrentSession(session)) {
+        setState(() => _sending = false);
+      }
     }
   }
 

@@ -36,6 +36,9 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
   bool _pendingBusy = false;
   bool _switchBusy = false;
 
+  /// 核对/重新绑定会递增；更早发出的待确认列表读取晚到时必须丢弃。
+  int _pendingLoadSeq = 0;
+
   /// 每次切换目标/切换尝试递增；异步入队、等待回执与 finally 只认本次尝试，
   /// 防止用户已换目标或离开页面后旧任务再弹提示、改选择或清掉新任务的忙碌态。
   int _switchAttempt = 0;
@@ -78,6 +81,7 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
     _pendingRows = const [];
     _pendingBusy = false;
     _switchBusy = false;
+    _pendingLoadSeq++;
     _switchAttempt++;
     if (next != null) {
       _syncSub = next.events.listen((event) {
@@ -184,9 +188,10 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
   Future<void> _loadPending() async {
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
+    final seq = ++_pendingLoadSeq;
     try {
       final rows = await repo.listPendingServer();
-      if (!_isCurrentRepo(repo)) return;
+      if (!_isCurrentRepo(repo) || seq != _pendingLoadSeq) return;
       final filtered = rows.where(pendingNeedsAttention).toList();
       setState(() => _pendingRows = filtered);
     } on Object {
@@ -207,6 +212,7 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
       if (p.target == _watching) {
         _coordinator?.trackPending(resolved, initialObserve: observe);
       }
+      _pendingLoadSeq++;
       setState(() {
         _pendingRows = [
           for (final r in _pendingRows)

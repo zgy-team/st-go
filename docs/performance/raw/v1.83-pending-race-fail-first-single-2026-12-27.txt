@@ -1,0 +1,41 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TextWidgetFinder:<Found 1 widget with text "待确认请求（1）": [
+            Text("待确认请求（1）", debugLabel: (englishLike titleSmall 2021).merge((blackMountainView
+titleSmall).apply), inherit: false, color: Color(alpha: 1.0000, red: 0.1137, green: 0.1059, blue:
+0.1255, colorSpace: ColorSpace.sRGB), family: Roboto, size: 14.0, weight: 500, letterSpacing: 0.1,
+baseline: alphabetic, height: 1.4x, leadingDistribution: even, decoration: Color(alpha: 1.0000, red:
+0.1137, green: 0.1059, blue: 0.1255, colorSpace: ColorSpace.sRGB) TextDecoration.none, dependencies:
+[DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+          ]>
+   Which: means one was found but none were expected
+迟到的旧待确认列表不得覆盖已经核对掉的终态请求
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart:258:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart line 258
+The test description was:
+  核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示 [E]
+  Test failed. See exception logs above.
+  The test description was: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示

@@ -1,0 +1,6 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:01 +1: 核对非当前观察目标的旧列表晚到，也不得重新显示已解决请求
+00:01 +2: (tearDownAll)
+00:01 +2: All tests passed!

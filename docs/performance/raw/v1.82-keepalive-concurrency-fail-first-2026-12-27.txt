@@ -1,0 +1,42 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart
+00:00 +0: start → update → stop，相同文案不重复过通道
+00:00 +1: 5 分钟没有 touch 自动停服，touch 会续命
+00:00 +2: 通道缺失时静默忽略
+00:00 +3: start 通道拒绝不留下幽灵运行态，同文案可重试启动
+00:00 +4: update 通道失败保留旧通知，恢复后同文案可重试更新
+00:00 +5: start 失败时已有较新请求，继续对齐而不是停在幽灵状态
+00:00 +5 -1: start 失败时已有较新请求，继续对齐而不是停在幽灵状态 [E]
+  Expected: ['start', 'start']
+    Actual: MappedListIterable<MethodCall, String>:['start']
+     Which: at location [1] is MappedListIterable<MethodCall, String>:['start'] which shorter than expected
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\remote_keepalive_test.dart 138:7               main.<fn>
+  
+00:00 +5 -1: start 失败期间 release 后重新 acquire 同文案，仍会重试启动
+00:00 +5 -2: start 失败期间 release 后重新 acquire 同文案，仍会重试启动 [E]
+  Expected: true
+    Actual: <false>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\remote_keepalive_test.dart 166:7               main.<fn>
+  
+00:00 +5 -2: stop 失败期间出现新 acquire，继续更新到新文案
+00:00 +5 -3: stop 失败期间出现新 acquire，继续更新到新文案 [E]
+  Expected: ['start', 'stop', 'update']
+    Actual: MappedListIterable<MethodCall, String>:['start', 'stop']
+     Which: at location [2] is MappedListIterable<MethodCall, String>:['start', 'stop'] which shorter than expected
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\remote_keepalive_test.dart 197:7               main.<fn>
+  
+00:00 +5 -3: 通知文案：优先角色名，找不到退回头像名，聊天去掉 .jsonl
+00:00 +6 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: start 失败时已有较新请求，继续对齐而不是停在幽灵状态
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: start 失败期间 release 后重新 acquire 同文案，仍会重试启动
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: stop 失败期间出现新 acquire，继续更新到新文案

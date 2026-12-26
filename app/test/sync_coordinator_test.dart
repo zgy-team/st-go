@@ -119,16 +119,19 @@ class _KeepAlive {
   int acquire = 0;
   int touch = 0;
   int release = 0;
+  String labelText = 'ST-Go：alice.png';
+  final List<String> texts = [];
 
   SyncKeepAliveHooks get hooks => SyncKeepAliveHooks(
     acquire: (text, {String avatar = '', String chat = ''}) async {
       acquire++;
+      texts.add(text);
     },
     touch: () => touch++,
     release: () async {
       release++;
     },
-    label: (t) => 'ST-Go：${t.avatar}',
+    label: (t) => labelText,
   );
 }
 
@@ -340,7 +343,7 @@ void main() {
     coordinator.trackPending(pending);
     await _waitFor(() => hasSnapshot('v1', contains: '你好'), reason: '用户楼快照');
     expect(lastPending()!.pending!.state, PendingRequestState.sent);
-    expect(keep.acquire, 1);
+    expect(keep.texts, contains('ST-Go：alice.png'));
 
     // 电脑端接单并生成文字；版本继续变化。
     version = 'v2';
@@ -401,6 +404,47 @@ void main() {
     expect(keep.release, 1);
     expect(client.enqueueCalls, 1);
     expect(coordinator.pendingFor(_target)?.requestId, pending.requestId);
+  });
+
+  test('同一目标的待核对任务在角色名加载后刷新保活文案', () async {
+    final keep = _KeepAlive()..labelText = 'alice.png / chat1';
+    await open();
+    coordinator.dispose();
+    coordinator = SyncCoordinator(
+      repo: repo,
+      keepAlive: keep.hooks,
+      idleInterval: const Duration(milliseconds: 25),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    await sub.cancel();
+    events = [];
+    sub = coordinator.events.listen(events.add);
+    final job = _job('req-keep-1', RemoteJobStates.queued);
+    client.onObserve = (t) async => _obs(chatVersion: 'v0', jobs: [job]);
+    final pending = PendingRequest(
+      requestId: job.id,
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.sent,
+      text: '你好',
+      job: job,
+      account: 'alice',
+      serverVersion: '0.1.22',
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    coordinator.trackPending(pending);
+    await _waitFor(
+      () => keep.texts.contains('alice.png / chat1'),
+      reason: '角色资料未加载时的回退文案',
+    );
+    keep.labelText = '爱丽丝 / chat1';
+    await _waitFor(
+      () => keep.texts.contains('爱丽丝 / chat1'),
+      reason: '同一目标角色名加载后应刷新通知',
+    );
   });
 
   test('快照增量 diff：新增、修改、删除及无变化可区分', () async {

@@ -857,9 +857,10 @@ class SyncCoordinator {
       }
       return;
     }
-    if (_keepAliveTarget == owner.target) return;
     _keepAliveTarget = owner.target;
     final t = owner.target;
+    // 同一目标也可能遇到通道暂时失败或角色名稍后才加载：每次同步都交给
+    // RemoteKeepAlive 按文案与目标去重，而不是在目标未变时永久跳过重试。
     unawaited(
       keepAlive!.acquire(keepAlive!.label(t), avatar: t.avatar, chat: t.chat),
     );

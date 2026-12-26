@@ -1,0 +1,56 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: start → update → stop，相同文案不重复过通道
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: 5 分钟没有 touch 自动停服，touch 会续命
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: 通道缺失时静默忽略
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: start 通道拒绝不留下幽灵运行态，同文案可重试启动
+00:00 +3 -1: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: start 通道拒绝不留下幽灵运行态，同文案可重试启动 [E]
+  Expected: false
+    Actual: <true>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\remote_keepalive_test.dart 77:7                main.<fn>
+  
+00:00 +3 -1: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: update 通道失败保留旧通知，恢复后同文案可重试更新
+00:00 +3 -2: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: update 通道失败保留旧通知，恢复后同文案可重试更新 [E]
+  Expected: '旧名字 / chat'
+    Actual: '新名字 / chat'
+     Which: is different.
+            Expected: 旧名字 / chat ...
+              Actual: 新名字 / chat ...
+                      ^
+             Differ at offset 0
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\remote_keepalive_test.dart 104:7               main.<fn>
+  
+00:00 +3 -2: T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: 通知文案：优先角色名，找不到退回头像名，聊天去掉 .jsonl
+00:00 +4 -2: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (setUpAll)
+00:00 +4 -2: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+00:00 +5 -2: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案
+00:05 +5 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案 [E]
+  等待超时：同一目标角色名加载后应刷新通知
+  package:matcher                         fail
+  test\sync_coordinator_test.dart 226:31  _waitFor
+  
+00:05 +5 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+00:05 +6 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:05 +7 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:05 +8 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 进程重启后从未确认请求恢复核对：原 requestId 查到终态，不重发
+00:06 +9 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:06 +10 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 回前台时后台 observe 仍在飞：完成后立即补一轮，不等空闲定时器
+00:06 +11 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 失败保留错误并自动重试，恢复后清理错误且不丢缓存
+00:06 +12 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+00:06 +13 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账
+00:06 +14 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+00:06 +15 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:07 +16 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:07 +17 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:07 +18 -3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+00:07 +18 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: start 通道拒绝不留下幽灵运行态，同文案可重试启动
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart: update 通道失败保留旧通知，恢复后同文案可重试更新
+  T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案

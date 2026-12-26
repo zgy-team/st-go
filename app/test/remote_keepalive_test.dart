@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:st_go/core/remote_keepalive.dart';
@@ -58,6 +60,146 @@ void main() {
     expect(k.running, isTrue);
     await k.release();
     expect(k.running, isFalse);
+  });
+
+  test('start 通道拒绝不留下幽灵运行态，同文案可重试启动', () async {
+    var failStart = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'start' && failStart) {
+            failStart = false;
+            throw PlatformException(code: 'UNAVAILABLE', message: 'system');
+          }
+          return null;
+        });
+    final k = RemoteKeepAlive(idleTimeout: const Duration(seconds: 30));
+    try {
+      await k.acquire('角色 / chat');
+      expect(k.running, isFalse);
+      expect(k.label, isNull);
+      await k.acquire('角色 / chat');
+      expect(k.running, isTrue);
+      expect(k.label, '角色 / chat');
+      expect(calls.map((c) => c.method), ['start', 'start']);
+    } finally {
+      await k.release();
+    }
+  });
+
+  test('update 通道失败保留旧通知，恢复后同文案可重试更新', () async {
+    var failUpdate = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'update' && failUpdate) {
+            failUpdate = false;
+            throw PlatformException(code: 'UNAVAILABLE', message: 'system');
+          }
+          return null;
+        });
+    final k = RemoteKeepAlive(idleTimeout: const Duration(seconds: 30));
+    try {
+      await k.acquire('旧名字 / chat');
+      await k.acquire('新名字 / chat');
+      expect(k.running, isTrue);
+      expect(k.label, '旧名字 / chat');
+      await k.acquire('新名字 / chat');
+      expect(k.label, '新名字 / chat');
+      expect(calls.map((c) => c.method), ['start', 'update', 'update']);
+      expect((calls.last.arguments as Map)['text'], '新名字 / chat');
+    } finally {
+      await k.release();
+    }
+  });
+
+  test('start 失败时已有较新请求，继续对齐而不是停在幽灵状态', () async {
+    final started = Completer<void>();
+    final finishFirst = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'start' && calls.length == 1) {
+            started.complete();
+            await finishFirst.future;
+            throw PlatformException(code: 'UNAVAILABLE', message: 'system');
+          }
+          return null;
+        });
+    final k = RemoteKeepAlive(idleTimeout: const Duration(seconds: 30));
+    try {
+      final first = k.acquire('旧请求 / chat');
+      await started.future;
+      final second = k.acquire('新请求 / chat');
+      finishFirst.complete();
+      await Future.wait([first, second]);
+      expect(k.running, isTrue);
+      expect(k.label, '新请求 / chat');
+      expect(calls.map((c) => c.method), ['start', 'start']);
+      expect((calls.last.arguments as Map)['text'], '新请求 / chat');
+    } finally {
+      await k.release();
+    }
+  });
+
+  test('start 失败期间 release 后重新 acquire 同文案，仍会重试启动', () async {
+    final started = Completer<void>();
+    final finishFirst = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'start' && calls.length == 1) {
+            started.complete();
+            await finishFirst.future;
+            throw PlatformException(code: 'UNAVAILABLE', message: 'system');
+          }
+          return null;
+        });
+    final k = RemoteKeepAlive(idleTimeout: const Duration(seconds: 30));
+    try {
+      final first = k.acquire('角色 / chat');
+      await started.future;
+      final released = k.release();
+      final retried = k.acquire('角色 / chat');
+      finishFirst.complete();
+      await Future.wait([first, released, retried]);
+      expect(k.running, isTrue);
+      expect(k.label, '角色 / chat');
+      expect(calls.map((c) => c.method), ['start', 'start']);
+    } finally {
+      await k.release();
+    }
+  });
+
+  test('stop 失败期间出现新 acquire，继续更新到新文案', () async {
+    final stopStarted = Completer<void>();
+    final finishStop = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'stop' &&
+              calls.where((c) => c.method == 'stop').length == 1) {
+            stopStarted.complete();
+            await finishStop.future;
+            throw PlatformException(code: 'UNAVAILABLE', message: 'system');
+          }
+          return null;
+        });
+    final k = RemoteKeepAlive(idleTimeout: const Duration(seconds: 30));
+    try {
+      await k.acquire('角色 / chat');
+      final released = k.release();
+      await stopStarted.future;
+      final next = k.acquire('新角色 / chat');
+      finishStop.complete();
+      await Future.wait([released, next]);
+      expect(k.running, isTrue);
+      expect(k.label, '新角色 / chat');
+      expect(calls.map((c) => c.method), ['start', 'stop', 'update']);
+      expect((calls.last.arguments as Map)['text'], '新角色 / chat');
+    } finally {
+      await k.release();
+    }
   });
 
   test('通知文案：优先角色名，找不到退回头像名，聊天去掉 .jsonl', () {

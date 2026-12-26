@@ -62,6 +62,8 @@ class _GatedRepository extends StRepository {
 
   Completer<void>? gate;
   int cachedChatCalls = 0;
+  Completer<void>? windowGate;
+  int cachedWindowCalls = 0;
 
   @override
   Future<({List<ChatMessage> messages, int fetchedAt})?> cachedChat(
@@ -74,6 +76,24 @@ class _GatedRepository extends StRepository {
     // 读取旧缓存做 diff 的调用必须继续完成，才能模拟在线快照真的到达。
     if (cachedChatCalls == 1 && pending != null) await pending.future;
     return super.cachedChat(avatar, chat);
+  }
+
+  @override
+  Future<MessageWindow?> cachedChatWindow(
+    String avatar,
+    String chat, {
+    int? beforeIndex,
+    int limit = 80,
+  }) async {
+    cachedWindowCalls++;
+    final pending = windowGate;
+    if (pending != null) await pending.future;
+    return super.cachedChatWindow(
+      avatar,
+      chat,
+      beforeIndex: beforeIndex,
+      limit: limit,
+    );
   }
 }
 
@@ -240,7 +260,8 @@ void main() {
     final client = _FakeClient();
     final pending = Completer<List<ChatMessage>>();
     client.onChat = (_, _) => pending.future;
-    final repo = StRepository(client: client, db: db, account: 'alice');
+    final windowGate = Completer<void>();
+    final repo = _GatedRepository(client: client, db: db, account: 'alice');
     final coordinator = SyncCoordinator(
       repo: repo,
       idleInterval: const Duration(milliseconds: 25),
@@ -264,6 +285,8 @@ void main() {
         findsOneWidget,
       );
 
+      repo.windowGate = windowGate;
+      repo.cachedWindowCalls = 0;
       await tester.drag(
         find.byType(ScrollablePositionedList),
         const Offset(0, 220),
@@ -271,11 +294,26 @@ void main() {
       await tester.pump();
       await _pumpUntil(
         tester,
+        () => repo.cachedWindowCalls == 1,
+        reason: '发起更早页读取',
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      final keysBeforeOlder = state.debugRequestKeyComputations as int;
+      expect(state.debugLoadedFloorCount, 20);
+      windowGate.complete();
+      await _pumpUntil(
+        tester,
         () => state.debugLoadedFloorCount == 40 && state.debugWindowStart == 80,
         reason: '向上滚动加载更早一页',
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
+      final keysAfterOlder = state.debugRequestKeyComputations as int;
+      expect(
+        keysAfterOlder - keysBeforeOlder,
+        lessThanOrEqualTo(20),
+        reason: '新载入的 20 楼旧页可以计算请求，但已缓存的 20 楼尾部不应重算（旧实现会重算全部 40 楼）',
+      );
       final after = state.debugFirstVisibleFloor as int?;
       expect(after, isNotNull);
       expect(

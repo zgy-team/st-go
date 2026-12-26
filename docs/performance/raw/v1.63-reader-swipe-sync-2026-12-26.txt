@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

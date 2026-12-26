@@ -1,0 +1,10 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_window_bench_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 主机微基准：2000 楼全量读取与尾窗读取（非真机门禁）
+[bench] floorCount=2000 seed=0.16s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+[bench] loadSnapshot(full) p50=10.50ms p95=12.64ms p99=12.64ms
+[bench] loadSnapshotWindow(limit=20) p50=1.71ms p95=2.61ms p99=2.61ms
+[bench] loadSnapshotWindow(limit=80) p50=1.81ms p95=2.33ms p99=2.33ms
+[bench] loadSnapshotWindow(limit=160) p50=2.19ms p95=2.96ms p99=2.96ms
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!

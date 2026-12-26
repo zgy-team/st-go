@@ -380,6 +380,19 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     return true;
   }
 
+  /// 窗口前插/补齐后，只淘汰已不存在或正文请求输入变化的缓存条目。
+  /// 窗口态 `_messages` 的 `index` 不是从 0 开始，必须按消息下标查找，
+  /// 不能拿 `index` 直接当列表位置。
+  void _retainRequestsFor(List<ChatMessage> messages) {
+    final byIndex = <int, ChatMessage>{
+      for (final message in messages) message.index: message,
+    };
+    _requestCache.removeWhere((index, entry) {
+      final current = byIndex[index];
+      return current == null || !_sameRequestMessage(entry.message, current);
+    });
+  }
+
   /// 返回可跨列表重建/滚动通知复用的请求与 key；任何输入变化都会重算。
   _RequestCacheEntry _requestEntryFor(
     ChatMessage m,
@@ -959,7 +972,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       _loadingOlder = false;
       _windowFailed = false;
       _depthByIndex = _computeDepths(merged);
-      _requestCache.clear();
+      _retainRequestsFor(merged);
     });
     _restoreAnchor(anchor, minIndex: _windowStart);
   }

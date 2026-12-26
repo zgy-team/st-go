@@ -1,0 +1,16 @@
+00:00 +0: loading test/render_test.dart
+00:00 +0: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +0 -1: renderDisplay hides mixed-case bbi image prompts and leaves slot [E]
+  Expected: <2>
+    Actual: <0>
+  
+  package:matcher              expect
+  test\render_test.dart 442:7  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

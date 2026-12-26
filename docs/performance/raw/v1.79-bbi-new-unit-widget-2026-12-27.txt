@@ -1,0 +1,10 @@
+=== new unit test ===
+00:00 +0: loading test/render_test.dart
+00:00 +0: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +1: All tests passed!
+=== new widget test ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 阅读器：混合大小写配图标签仍隐藏 prompt 并保留配图槽位
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

@@ -564,11 +564,19 @@ void main() {
       // 长按窗口内最新页的楼层：应为操作补全全量缓存，仍能展示该楼操作。
       final tile = find.byKey(const ValueKey('reader-floor-100'));
       expect(tile, findsOneWidget);
+      final keysBeforeFull = state.debugRequestKeyComputations as int;
       await tester.longPress(tile);
       await _pumpUntil(
         tester,
         () => find.text('第 101 楼 · Alice').evaluate().isNotEmpty,
         reason: '长按打开楼层操作',
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      final keysAfterFull = state.debugRequestKeyComputations as int;
+      expect(
+        keysAfterFull - keysBeforeFull,
+        lessThanOrEqualTo(20),
+        reason: '补全全量缓存可以计算补入的更早楼层，但已缓存尾窗的 20 楼不应重算（旧实现会额外清空全部缓存）',
       );
       expect(state.debugWindowStart, 0);
       expect(state.debugLoadedFloorCount, 120);

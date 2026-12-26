@@ -1006,7 +1006,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     setState(() {
       _windowGeneration++;
       _messages = messages;
-      _requestCache.clear();
+      // 补全缓存是在同一快照前插更早楼层，已加载窗口的正文请求输入未变；
+      // 保留仍存在的缓存条目，避免读者在长按/搜索/导出返回时重算。
+      _retainRequestsFor(messages);
       _windowStart = 0;
       _totalCount = messages.length;
       _hasOlder = false;

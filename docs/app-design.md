@@ -201,6 +201,8 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 - v1.76.0+81 搜索显示正文（主机 L1/L2）：`searchMessages` 的 `displayText` 模式只按显示文本判空、匹配、摘要与高亮，原始消息 `mes` 不参与筛选，显示正则/投影/清洗新增原文没有的词可以命中，think/脚本/占位/隐藏正则结果不进搜索；阅读器按当前消息列表、标签、正则对象身份与 swipe 视图缓存每楼显示文本，查询词改变只重新过滤和截摘要，快照/规则/标签/swipe/切账号/内存压力/关闭或重开搜索时失效；显示投影仍在 UI isolate，未引入 QuickJS 沙箱或正则超时，列表容器级 diff 与真机性能门禁仍未通过。
 - v1.77.0+82 搜索查询空白分词（主机 L1/L2）：`searchMessages` 按查询空白拆词，词间要求至少一个空白且只含空白，允许显示正文中连续换行/制表符/多空格；命中区间与高亮长度取实际正文，标点等非空白间隔不匹配并继续寻找后续合法命中。raw 与 `displayText` 同步生效；旧码 unit fail-first `+10 -3`、真实 `ReaderPage` 搜索入口 `+0 -1`，新码 unit `+13`×3、widget `+1`×3、相关 49、app 303×3、各包 analyze 0、format 145 files 0 changed、lock 无 diff；代码提交 `0e0a795`、CI `51969351446` success。仅主机 L1/L2；未跑真机/模拟器、真实酒馆 L3、性能/省电，阶段门禁仍未通过。
 
+- v1.78.0+83 超长正文折叠预览按字素簇截断（主机 L1/L2）：`ReaderPage` 长 Markdown 折叠预览从 `full.substring(0, 200)` 改为 `full.characters.take(200)` 后追加省略号，按用户可见字素簇取完整前 200 个，避免代理对 emoji 或 ZWJ 家庭序列被切碎为 �/孤立连接符；折叠阈值、展开/收起、安全 Markdown、显示正则/标签、搜索摘要与渲染缓存语义不变。新增两项真实 Widget+SQLite FFI 回归，旧码 fail-first `+7 -2`，新码三轮 `+9`、相关 61、app 305×3；提交前及推送后实际 SHA `61f6d7e1037d9a0b8f0f6d067d225f7dc6d0c843` 均 `VALIDATION OK`，CI `51972380884` success。仅主机 L1/L2；未跑真机/模拟器、真实酒馆 L3、性能/省电，阶段门禁仍未通过。
+
 ## 7. 本地数据
 
 | 表 | 关键字段 | 说明 |
@@ -260,7 +262,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 - `renderKey = hash(mes, name, extra.type, swipeId, regexSettingsVersion, readerTagsVersion, rendererVersion)`；同 key 只算一次。阅读器内存 LRU 随设备档位（低档 80 / 标准 160 条窗口预算）；v1.73.0+78 起最近 20 个聊天的派生显示结果落 SQLite `render_cache`（按规范化服务器 + 已认证账号 + 聊天 + request key 隔离，每聊最多 300 条、每账号 8MiB UTF-8；冷启动在首次展示前恢复，正文/标签/正则/渲染器版本变化按 key 自然未命中）。
 - 只处理可视窗口 + 前向 20 条；滚动预取在 worker 队列里做，主线程只取结果。
-- 大消息保护：正文 >12k 字符默认折叠「展开全文」；代码块高亮限长；LaTeX 按可视懒渲染并缓存；图片按显示宽度 `cacheWidth` 降采样。
+- 大消息保护：正文 >12k 字符默认折叠「展开全文」，预览按完整字素簇取前 200 个再追加省略号（v1.78.0+83 起，避免切碎代理对 emoji/ZWJ 家庭序列）；代码块高亮限长；LaTeX 按可视懒渲染并缓存；图片按显示宽度 `cacheWidth` 降采样。
 - 滚动：不 reload 全表；窗口分页锚定；固定 key；输入框状态单独 provider，打字只重建输入区，不重建列表；仅图片区域考虑 RepaintBoundary，避免整列表加层。
 - 内存压力：`didHaveMemoryPressure` 时先清渲染缓存与图片缓存；低内存设备走更小窗口（100 条）与更小图片缓存。
 

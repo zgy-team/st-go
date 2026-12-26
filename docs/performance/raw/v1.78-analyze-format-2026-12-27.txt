@@ -1,0 +1,7 @@
+=== format ===
+Formatted 145 files (0 changed) in 0.61 seconds.
+FORMAT_EXIT=0
+=== analyze app ===
+Analyzing app...                                                
+No issues found! (ran in 3.0s)
+ANALYZE_EXIT=0

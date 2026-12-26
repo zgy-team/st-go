@@ -137,4 +137,23 @@ void main() {
     expect(hits.single.matchStart, 3);
     expect(hits.single.matchLength, 3);
   });
+
+  test('displayText 新增原文没有的词时仍按显示正文命中并高亮', () {
+    final messages = [
+      msg(0, '<content>原始代号 尾巴</content>'),
+      msg(1, '<content>另一段原文</content>'),
+    ];
+    final hits = searchMessages(
+      messages,
+      '公开词',
+      displayText: (m) => m.index == 0 ? '前缀 公开词 后缀' : '另一段显示正文',
+    );
+    expect(hits.map((h) => h.index), [0]);
+    final h = hits.single;
+    expect(h.snippet, '前缀 公开词 后缀');
+    expect(
+      h.snippet.substring(h.matchStart, h.matchStart + h.matchLength),
+      '公开词',
+    );
+  });
 }

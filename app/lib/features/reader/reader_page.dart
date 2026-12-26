@@ -122,6 +122,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   bool _jumpToFloorDialogOpen = false;
   final Map<int, int> _swipeView = {};
 
+  /// 搜索显示文本按楼层缓存：显示正则投影/清洗只在消息列表、标签、正则或
+  /// swipe 视图变化后重算一次，同一快照里改查询词只重新搜索与截取摘要。
+  List<ChatMessage>? _searchMemoMessages;
+  List<String>? _searchMemoTags;
+  DisplayRegexConfig? _searchMemoRegex;
+  Map<int, int> _searchMemoSwipes = const {};
+  final Map<int, String> _searchMemo = {};
+
   /// 缓存窗口：只常驻最新一页，[_windowStart] 指向最旧已加载楼层的下标。
   /// 在线快照仍全量替换；旧楼层只在用户向上滚动、搜索、导出或深链时按需补齐。
   int _windowStart = 0;
@@ -798,6 +806,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _olderPrefetchFromStart = null;
     _searchOpen = false;
     _search.clear();
+    _clearSearchMemo();
     _focusIndex = null;
     _floorJumped = false;
     _swipeView.clear();
@@ -925,6 +934,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       setState(() {
         _windowGeneration++;
         _messages = msgs;
+        _clearSearchMemo();
         // 快速滚动的未变化楼层仍可复用请求与 key；只丢弃已消失或正文请求
         // 输入变化的条目，避免旧载体在长列表中无限滞留。
         _requestCache.removeWhere(
@@ -1126,6 +1136,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       setState(() {
         _searchOpen = false;
         _search.clear();
+        _clearSearchMemo();
       });
       return;
     }
@@ -1135,7 +1146,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       final full = await _ensureFullMessages(repo);
       if (full == null || !mounted) return;
     }
-    setState(() => _searchOpen = true);
+    setState(() {
+      _searchOpen = true;
+      _clearSearchMemo();
+    });
   }
 
   /// 按 1-based 楼层号跳转。窗口化阅读先一次性补齐完整快照（与搜索、
@@ -1684,6 +1698,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     setState(() {
       _searchOpen = false;
       _search.clear();
+      _clearSearchMemo();
       _focusIndex = index;
     });
     // 搜索结果视图里没有消息列表：等这一帧重建出列表后再跳。
@@ -1698,6 +1713,31 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   }
 
   static final RegExp _searchHtmlTag = RegExp(r'<[^>]*>');
+
+  void _clearSearchMemo() {
+    _searchMemoMessages = null;
+    _searchMemoTags = null;
+    _searchMemoRegex = null;
+    _searchMemoSwipes = const {};
+    _searchMemo.clear();
+  }
+
+  bool _searchMemoMatches(
+    List<ChatMessage> messages,
+    List<String> tags,
+    DisplayRegexConfig regex,
+  ) {
+    if (!identical(_searchMemoMessages, messages) ||
+        !identical(_searchMemoTags, tags) ||
+        !identical(_searchMemoRegex, regex) ||
+        _searchMemoSwipes.length != _swipeView.length) {
+      return false;
+    }
+    for (final entry in _searchMemoSwipes.entries) {
+      if (_swipeView[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
 
   /// 搜索只读取当前楼层、当前 swipe、当前标签与显示正则生成的显示文本。
   /// 缺失正文返回空串：显示提示语不是聊楼内容，不能被搜索命中。
@@ -1727,10 +1767,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     List<String> tags,
     DisplayRegexConfig regex,
   ) {
+    if (!_searchMemoMatches(messages, tags, regex)) {
+      _searchMemoMessages = messages;
+      _searchMemoTags = tags;
+      _searchMemoRegex = regex;
+      _searchMemoSwipes = Map<int, int>.of(_swipeView);
+      _searchMemo.clear();
+    }
     final matches = searchMessages(
       messages,
       _search.text,
-      displayText: (m) => _searchDisplayText(m, tags, regex),
+      displayText: (m) {
+        final cached = _searchMemo[m.index];
+        if (cached != null) return cached;
+        final text = _searchDisplayText(m, tags, regex);
+        _searchMemo[m.index] = text;
+        return text;
+      },
     );
     if (matches.isEmpty) {
       return const EmptyHint('本地快照里没有找到这个词');
@@ -1842,6 +1895,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       _renderCache.clear();
       _tileCache.clear();
       _requestCache.clear();
+      _clearSearchMemo();
     });
     final title = widget.chat.endsWith('.jsonl')
         ? widget.chat.substring(0, widget.chat.length - 6)
@@ -1877,6 +1931,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       _renderCache.clear();
       _tileCache.clear();
       _requestCache.clear();
+      _clearSearchMemo();
     }
     // AsyncLoading/AsyncError 会保留上一次的 value；账号切换后新配置尚未
     // 成功返回时，hasValue 仍为真，绝不能把上一账号的显示正则套到当前正文。

@@ -18,10 +18,38 @@ import 'package:st_go/features/reader/chat_image.dart';
 import 'package:st_go/features/reader/reader_page.dart';
 import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
+import 'package:st_render_assets/st_render_assets.dart';
 
 final Uint8List _pngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
 );
+
+DisplayRegexConfig _searchRenameRule(String replacement) => DisplayRegexConfig(
+  scripts: [
+    DisplayRegexScript(
+      id: 'rename',
+      name: 'rename',
+      findRegex: '/原始代号/g',
+      replaceString: replacement,
+      placement: [regexPlacementAiOutput],
+      markdownOnly: true,
+    ),
+  ],
+);
+
+class _SearchRegexNotifier extends Notifier<DisplayRegexConfig> {
+  @override
+  DisplayRegexConfig build() => _searchRenameRule('公开词');
+
+  void rename(String replacement) {
+    state = _searchRenameRule(replacement);
+  }
+}
+
+final _searchRegexProvider =
+    NotifierProvider<_SearchRegexNotifier, DisplayRegexConfig>(
+      _SearchRegexNotifier.new,
+    );
 
 class _FakeNetwork implements NetworkStatusSource {
   bool online = true;
@@ -2283,6 +2311,96 @@ void main() {
         snippets.where((t) => t.contains('<think>') || t.contains('<script>')),
         isEmpty,
       );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('搜索命中显示正则新增词，正则更新后失效旧摘要', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-reader-search-regex-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    client.onChat = (a, c) async => _msgs(['原始代号 尾巴']);
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+            displayRegexProvider.overrideWith(
+              (ref) => ref.watch(_searchRegexProvider),
+            ),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('公开词 尾巴', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '显示正则改写后的首屏正文',
+      );
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pump();
+      final searchBox = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
+      );
+      expect(searchBox, findsOneWidget);
+
+      await tester.enterText(searchBox, '公开词');
+      await tester.pump();
+      expect(find.text('本地快照里没有找到这个词'), findsNothing);
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.textContaining('公开词 尾巴', findRichText: true), findsWidgets);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ReaderPage)),
+      );
+      container.read(_searchRegexProvider.notifier).rename('更新词');
+      await _pumpUntil(
+        tester,
+        () => find.text('本地快照里没有找到这个词').evaluate().isNotEmpty,
+        reason: '正则更新后旧的“公开词”命中与摘要必须失效',
+      );
+      await tester.enterText(searchBox, '更新词');
+      await tester.pump();
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.textContaining('更新词 尾巴', findRichText: true), findsWidgets);
+      expect(find.textContaining('公开词', findRichText: true), findsNothing);
     } finally {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();

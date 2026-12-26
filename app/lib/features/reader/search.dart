@@ -56,10 +56,10 @@ int _alignEnd(String text, int end, int matchEnd) {
 ///
 /// 空查询返回空表；一条消息只报第一次命中；摘要里的换行压成空格，前后截断用「…」标出。
 ///
-/// 提供 [displayText] 时，原始 `mes` 只用于预筛候选楼层；是否命中、摘要和高亮
-/// 位置都只取自回调返回的当前显示文本。回调返回 null（例如缺失正文）时跳过该楼。
-/// 这样搜索不会重新暴露思考、脚本、代码示例或被显示正则隐藏的内容。
-/// 为避免每次按键都投影整个聊天，显示正则“新增”且原文中不存在的词不在预筛范围。
+/// 提供 [displayText] 时，原始 `mes` 不参与筛选；是否命中、摘要和高亮位置都只
+/// 取自回调返回的当前显示文本。回调返回 null（例如缺失正文）时跳过该楼。
+/// 这样显示正则改写的正文、投影或清洗后新增的词都能命中，搜索也不会重新暴露
+/// 思考、脚本、代码示例或被显示正则隐藏的内容。
 List<MessageMatch> searchMessages(
   List<ChatMessage> messages,
   String query, {
@@ -72,16 +72,14 @@ List<MessageMatch> searchMessages(
   final results = <MessageMatch>[];
   for (var i = 0; i < messages.length; i++) {
     final m = messages[i];
-    if (m.mes.isEmpty) continue;
-    // 换行等空白一律变成单个空格：长度不变，命中下标仍对得上。
-    final rawFlat = m.mes.replaceAll(whitespace, ' ');
-    final rawAt = rawFlat.toLowerCase().indexOf(lower);
-    if (rawAt < 0) continue;
     final String flat;
     final int at;
     if (displayText == null) {
-      flat = rawFlat;
-      at = rawAt;
+      if (m.mes.isEmpty) continue;
+      // 换行等空白一律变成单个空格：长度不变，命中下标仍对得上。
+      flat = m.mes.replaceAll(whitespace, ' ');
+      at = flat.toLowerCase().indexOf(lower);
+      if (at < 0) continue;
     } else {
       final shown = displayText(m);
       if (shown == null || shown.isEmpty) continue;

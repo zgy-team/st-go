@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

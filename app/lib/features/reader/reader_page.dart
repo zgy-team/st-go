@@ -152,6 +152,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   Timer? _draftTimer;
   bool _draftLoaded = false;
+  bool _draftEditedWhileLoading = false;
   StRepository? _repoRef;
   String _draftSeenText = '';
 
@@ -193,7 +194,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _tileCache.clear();
     _depthByIndex = const {};
     _input.removeListener(_onInputChanged);
-    if (_draftLoaded) unawaited(_persistDraft(_input.text));
+    if (_draftLoaded || _draftEditedWhileLoading) {
+      unawaited(_persistDraft(_input.text));
+    }
     _input.dispose();
     _search.dispose();
     super.dispose();
@@ -237,20 +240,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     }
     // 迟到结果只能在仍是同一账号/同一仓库且页面未销毁时应用。
     if (!mounted || !identical(ref.read(repositoryProvider), repo)) return;
-    if (loaded != null && loaded.isNotEmpty && _input.text.isEmpty) {
-      _input.text = loaded;
-      _input.selection = TextSelection.collapsed(offset: _input.text.length);
-    }
+    final editedWhileLoading = _draftEditedWhileLoading;
+    _draftEditedWhileLoading = false;
     final onDisk = loaded ?? '';
     _draftLoaded = true;
     _draftSeenText = onDisk;
-    // 加载完成前已有输入时，旧代码把 seen 直接记为当前文本，导致之后没有
-    // 新按键就不会安排保存。这里以磁盘内容为基准，差异交给输入防抖落库。
+    // 用户在加载窗口内已经输入、清空或发送过时，输入框以用户操作为准；
+    // 迟到的旧草稿不能把刚清空的输入框重新填满。
+    if (!editedWhileLoading &&
+        loaded != null &&
+        loaded.isNotEmpty &&
+        _input.text.isEmpty) {
+      _input.text = loaded;
+      _input.selection = TextSelection.collapsed(offset: _input.text.length);
+    }
+    // 以磁盘内容为基准，加载窗口内的修改（包括清空）交给输入防抖落库。
     if (_input.text != onDisk) _onInputChanged();
   }
 
   void _onInputChanged() {
-    if (!_draftLoaded) return;
+    if (!_draftLoaded) {
+      _draftEditedWhileLoading = true;
+      return;
+    }
     final repo = _repoRef;
     if (repo == null) return;
     // 光标/选区变动也会通知，内容没变不重复落盘。
@@ -648,7 +660,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     // 切换账号/协调器会重置输入与草稿状态；先把仍在防抖期或尚未落库的
     // 旧草稿写回原仓库，避免刚输入的内容丢失或已清空的草稿下次复活。
     final oldRepo = _repoRef;
-    if (oldRepo != null && (_draftLoaded || _input.text.isNotEmpty)) {
+    if (oldRepo != null &&
+        (_draftLoaded || _draftEditedWhileLoading || _input.text.isNotEmpty)) {
       unawaited(_persistDraft(_input.text, repo: oldRepo));
     }
     _draftTimer?.cancel();
@@ -657,6 +670,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _repoRef = null;
     _draftSeenText = '';
     if (_input.text.isNotEmpty) _input.clear();
+    _draftEditedWhileLoading = false;
     if (next == null) return;
     _syncSub = next.events.listen((event) {
       if (!identical(_coordinator, next)) return;

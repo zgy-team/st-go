@@ -1384,6 +1384,183 @@ void main() {
     }
   });
 
+  testWidgets('草稿加载完成前清空输入，迟到的旧草稿不得复活', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-draft-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = _DelayedDraftRepository(
+      client: client,
+      db: db,
+      account: 'alice',
+    );
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 40),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+
+    try {
+      await tester.runAsync(() => repo.saveDraft('alice.png', 'chat1', '旧草稿'));
+      final draftGate = Completer<void>();
+      repo.draftGate = draftGate;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () => composer.evaluate().isNotEmpty,
+        reason: '阅读器输入框',
+      );
+      expect(
+        tester.widget<TextField>(composer).controller?.text,
+        isEmpty,
+        reason: '旧草稿仍在异步读取中',
+      );
+
+      // 用户在读取完成前输入又删除：不能因为读到空输入而把旧草稿写回来。
+      await tester.enterText(composer, '临时修改');
+      await tester.pump();
+      await tester.enterText(composer, '');
+      await tester.pump();
+
+      draftGate.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.widget<TextField>(composer).controller?.text,
+        isEmpty,
+        reason: '加载窗口内已清空输入，迟到的旧草稿不得回填',
+      );
+
+      await tester.pump(const Duration(milliseconds: 450));
+      final saved = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(saved, isNull, reason: '加载窗口内清空草稿后应在防抖后删除旧草稿');
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('草稿读取挂起时清空输入并退出，旧草稿必须删除', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-draft-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = _DelayedDraftRepository(
+      client: client,
+      db: db,
+      account: 'alice',
+    );
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 40),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+
+    try {
+      await tester.runAsync(() => repo.saveDraft('alice.png', 'chat1', '旧草稿'));
+      final draftGate = Completer<void>();
+      repo.draftGate = draftGate;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () => composer.evaluate().isNotEmpty,
+        reason: '阅读器输入框',
+      );
+
+      // 读取挂起时输入又清空，还没等到读取返回就退出阅读器。
+      await tester.enterText(composer, '临时修改');
+      await tester.pump();
+      await tester.enterText(composer, '');
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 500));
+      draftGate.complete();
+      await tester.pump();
+
+      final saved = await tester.runAsync(
+        () => repo.loadDraft('alice.png', 'chat1'),
+      );
+      expect(saved, isNull, reason: '读取挂起时清空并退出，旧草稿不能在退出时被回写');
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

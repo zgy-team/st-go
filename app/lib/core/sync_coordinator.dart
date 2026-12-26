@@ -495,11 +495,7 @@ class SyncCoordinator {
         s.refreshQueued = false;
         final force = s.forceSnapshotNext;
         s.forceSnapshotNext = false;
-        final observe = await _observeOnce(s, gen);
-        if (_valid(s, gen) && force && observe != null) {
-          s.snapshotForce = true;
-          if (s.readerAttached) unawaited(_runSnapshot(s));
-        }
+        final observe = await _observeOnce(s, gen, forceSnapshot: force);
         _completeWaiters(s, observe);
         if (s.refreshQueued && _valid(s, gen)) {
           continue;
@@ -530,7 +526,11 @@ class SyncCoordinator {
     }
   }
 
-  Future<RemoteObserve?> _observeOnce(_Session s, int gen) async {
+  Future<RemoteObserve?> _observeOnce(
+    _Session s,
+    int gen, {
+    bool forceSnapshot = false,
+  }) async {
     // 已知离线时直接结算等待者，不发起注定失败的网络请求；由网络恢复事件
     // 负责下一轮强制对账，避免手动刷新在离线期间长时间悬挂或重复打网络。
     if (!_online) {
@@ -572,6 +572,9 @@ class SyncCoordinator {
         s.hasSeenVersion = true;
         s.seenVersion = observe.chatVersion;
       }
+      // 手动强制刷新与“版本已变化”可能需要同一份最新快照；在发起读取前
+      // 合并两个原因，避免本轮 observe 后再补设 snapshotForce 造成二次拉取。
+      if (forceSnapshot) s.snapshotForce = true;
       if (s.readerAttached && (versionChanged || s.snapshotForce)) {
         unawaited(_runSnapshot(s));
       }

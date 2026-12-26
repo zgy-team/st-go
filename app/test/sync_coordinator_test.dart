@@ -239,7 +239,10 @@ void main() {
   late StreamSubscription<SyncEvent> sub;
   late Directory tempDir;
 
-  Future<void> open({NetworkStatusSource? network}) async {
+  Future<void> open({
+    NetworkStatusSource? network,
+    Duration? idleInterval,
+  }) async {
     tempDir = await Directory.systemTemp.createTemp('stgo-sync-test-');
     db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
     client = _FakeClient();
@@ -247,7 +250,7 @@ void main() {
     coordinator = SyncCoordinator(
       repo: repo,
       network: network,
-      idleInterval: const Duration(milliseconds: 25),
+      idleInterval: idleInterval ?? const Duration(milliseconds: 25),
       backgroundInterval: const Duration(milliseconds: 20),
       queuePollInterval: const Duration(milliseconds: 15),
       repliedPollInterval: const Duration(milliseconds: 15),
@@ -992,6 +995,33 @@ void main() {
     );
     expect(coordinator.latestError(_target), isNull);
     await network.close();
+    await close();
+  });
+
+  test('手动强制刷新在版本变化时只拉取并推送一次快照', () async {
+    var version = 'v1';
+    var current = _msgs(const ['A']);
+    await open(idleInterval: const Duration(seconds: 10));
+    client.onObserve = (t) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => current;
+    coordinator.attachReader(_target);
+    await _waitFor(() => hasSnapshot('v1'), reason: '首屏快照');
+
+    version = 'v2';
+    current = _msgs(const ['A2']);
+    final chatsBefore = client.chatCalls;
+    final snapshotsBefore = events.whereType<SyncSnapshotEvent>().length;
+    final observed = await coordinator.refreshNow(_target, forceSnapshot: true);
+    expect(observed?.chatVersion, 'v2');
+    await _waitFor(() => hasSnapshot('v2', contains: 'A2'), reason: '手动刷新快照');
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(client.chatCalls - chatsBefore, 1, reason: '一次手动强制刷新在版本变化后只能拉取一份快照');
+    expect(
+      events.whereType<SyncSnapshotEvent>().length - snapshotsBefore,
+      1,
+      reason: '一次手动强制刷新不能推送重复的快照事件',
+    );
+    expect(lastSnapshot().chatVersion, 'v2');
     await close();
   });
 

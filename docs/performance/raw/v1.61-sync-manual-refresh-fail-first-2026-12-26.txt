@@ -1,0 +1,17 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:00 +0 -1: 手动强制刷新在版本变化时只拉取并推送一次快照 [E]
+  Expected: <1>
+    Actual: <2>
+  一次手动强制刷新在版本变化后只能拉取一份快照
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\sync_coordinator_test.dart 1018:5              main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照

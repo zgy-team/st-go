@@ -118,5 +118,60 @@ void main() {
       expect(cache.render(b).text, 'B');
       expect(cache.misses, 3);
     });
+
+    test('seed restores persisted results on hit statistics without blocking misses', () {
+      final cache = RenderCache(capacity: 8);
+      final key = computeRequestKey(request('<content>恢复正文</content>'));
+      const restored = DisplayResult(
+        text: '恢复正文',
+        mode: DisplayRenderMode.markdown,
+        cacheKey: 'persisted-key',
+      );
+      expect(cache.seed(key, restored), isTrue);
+      expect(cache.length, 1);
+      expect(cache.hits, 0);
+      expect(cache.misses, 0);
+
+      final first = cache.renderWithKey(
+        request('<content>恢复正文</content>'),
+        key,
+      );
+      expect(identical(first, restored), isTrue);
+      expect(cache.hits, 1);
+      expect(cache.misses, 0);
+
+      const replacement = DisplayResult(
+        text: '不应覆盖',
+        mode: DisplayRenderMode.html,
+        cacheKey: 'other-key',
+      );
+      expect(cache.seed(key, replacement), isFalse);
+      expect(identical(cache.peek(key), restored), isTrue);
+    });
+
+    test('seed evicts oldest persisted entries above capacity without touching new ones', () {
+      final cache = RenderCache(capacity: 2);
+      final a = request('<content>A</content>', name: 'a');
+      final b = request('<content>B</content>', name: 'b');
+      final c = request('<content>C</content>', name: 'c');
+      final keyA = computeRequestKey(a);
+      final keyB = computeRequestKey(b);
+      final keyC = computeRequestKey(c);
+      DisplayResult result(String text) => DisplayResult(
+        text: text,
+        mode: DisplayRenderMode.markdown,
+        cacheKey: 'k$text',
+      );
+
+      expect(cache.seed(keyA, result('A')), isTrue);
+      expect(cache.seed(keyB, result('B')), isTrue);
+      expect(cache.seed(keyC, result('C')), isTrue);
+      expect(cache.length, 2);
+      expect(cache.peek(keyA), isNull);
+      expect(cache.peek(keyB)?.text, 'B');
+      expect(cache.peek(keyC)?.text, 'C');
+      expect(cache.hits, 0);
+      expect(cache.misses, 0);
+    });
   });
 }

@@ -8,13 +8,19 @@ import 'package:st_protocol/st_protocol.dart';
 /// 本地库（快照 / 消息 / 键值缓存 / 草稿 / 待定请求）。
 ///
 /// v4 起所有缓存行都带已认证账号 `account`；v3 及更早升级上来的旧行
-/// 标记为空串，永不自动归属给后来登录的账号。
+/// 标记为空串，永不自动归属给后来登录的账号。v5 增加按账号/聊天隔离的
+/// `render_cache`，让最近打开过的聊天在重启后也能复用显示投影结果。
 class AppDb {
   AppDb._(this._db);
 
   final Database _db;
 
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
+
+  /// 持久渲染缓存只保留最近使用的聊天；其它聊天重新解析即可恢复。
+  static const int renderCacheMaxChats = 20;
+  static const int renderCacheMaxEntriesPerChat = 300;
+  static const int renderCacheMaxBytesPerAccount = 8 * 1024 * 1024;
 
   static Future<AppDb> open({String? path}) async {
     final dbPath =
@@ -38,50 +44,68 @@ class AppDb {
         await _createPendingTableV4(db);
         await _createDraftTableV4(db);
         await db.execute('ALTER TABLE draft_v4 RENAME TO draft');
+        await _ensureRenderCacheTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        if (oldVersion < 2 || !await _tableExists(db, 'pending_request')) {
+        // 旧结构迁移只针对 v3 及更早（或缺失待定请求表的半截旧库）。v4
+        // 已经带有账号列，4→5 绝不能重跑这些重建，否则会把真实账号的
+        // 快照/KV/草稿搬进空账号桶，造成已登录用户看到空数据或串号。
+        if (oldVersion < 4) {
+          if (oldVersion < 2 || !await _tableExists(db, 'pending_request')) {
+            await _createPendingTableV4(db);
+          } else {
+            await _addColumnIfMissing(
+              db,
+              'pending_request',
+              'account',
+              "TEXT NOT NULL DEFAULT ''",
+            );
+            await _addColumnIfMissing(
+              db,
+              'pending_request',
+              'ref_json',
+              'TEXT',
+            );
+            await _addColumnIfMissing(
+              db,
+              'pending_request',
+              'destination_json',
+              'TEXT',
+            );
+            await _addColumnIfMissing(
+              db,
+              'pending_request',
+              'server_version',
+              "TEXT NOT NULL DEFAULT ''",
+            );
+            await db.execute(
+              'CREATE INDEX IF NOT EXISTS idx_pending_scope '
+              'ON pending_request(base_url, account, avatar, chat)',
+            );
+          }
+          if (oldVersion < 3) {
+            // v2 还没有草稿表，直接建空的新表，不能从旧表搬运。
+            await _ensureDraftTable(db);
+          } else {
+            await _rebuildDraftV4(db);
+          }
+          await db.execute('''
+            CREATE TABLE IF NOT EXISTS messages(
+              snapshot_id INTEGER NOT NULL,
+              idx INTEGER NOT NULL,
+              payload TEXT NOT NULL,
+              PRIMARY KEY(snapshot_id, idx)
+            )''');
+          await _rebuildSnapshotsV4(db);
+          await _rebuildKvV4(db);
+        } else if (!await _tableExists(db, 'pending_request')) {
+          // v4 正常库必有待定请求表；若早期预览库缺表，只补建空表，不能
+          // 触发下面会重建账号快照/草稿的旧版本迁移。
           await _createPendingTableV4(db);
-        } else {
-          await _addColumnIfMissing(
-            db,
-            'pending_request',
-            'account',
-            "TEXT NOT NULL DEFAULT ''",
-          );
-          await _addColumnIfMissing(db, 'pending_request', 'ref_json', 'TEXT');
-          await _addColumnIfMissing(
-            db,
-            'pending_request',
-            'destination_json',
-            'TEXT',
-          );
-          await _addColumnIfMissing(
-            db,
-            'pending_request',
-            'server_version',
-            "TEXT NOT NULL DEFAULT ''",
-          );
-          await db.execute(
-            'CREATE INDEX IF NOT EXISTS idx_pending_scope '
-            'ON pending_request(base_url, account, avatar, chat)',
-          );
         }
-        if (oldVersion < 3) {
-          // v2 还没有草稿表，直接建空的新表，不能从旧表搬运。
-          await _ensureDraftTable(db);
-        } else {
-          await _rebuildDraftV4(db);
+        if (newVersion >= 5) {
+          await _ensureRenderCacheTable(db);
         }
-        await db.execute('''
-          CREATE TABLE IF NOT EXISTS messages(
-            snapshot_id INTEGER NOT NULL,
-            idx INTEGER NOT NULL,
-            payload TEXT NOT NULL,
-            PRIMARY KEY(snapshot_id, idx)
-          )''');
-        await _rebuildSnapshotsV4(db);
-        await _rebuildKvV4(db);
       },
     );
     try {
@@ -169,6 +193,30 @@ class AppDb {
         updated_at INTEGER NOT NULL,
         PRIMARY KEY(base_url, account, avatar, chat)
       )''');
+  }
+
+  /// v5：按服务器 + 已认证账号 + 聊天 + 渲染请求 key 隔离的持久显示结果。
+  /// `message` 原文/标签/正则/渲染器版本等都已折叠进 request_key；这里只保存
+  /// 可重建的派生结果，不存凭据，也不参与写回服务器。
+  static Future<void> _ensureRenderCacheTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS render_cache(
+        base_url TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
+        chat_key TEXT NOT NULL,
+        request_key TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        output TEXT NOT NULL,
+        missing_body INTEGER NOT NULL DEFAULT 0,
+        cache_key TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        hit_at INTEGER NOT NULL,
+        PRIMARY KEY(base_url, account, chat_key, request_key)
+      )''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_render_cache_chat '
+      'ON render_cache(base_url, account, chat_key, hit_at)',
+    );
   }
 
   /// 保证最终表名是 `draft`：正常库不动；旧升级漏掉改名的库原地改名；
@@ -638,6 +686,161 @@ class AppDb {
     );
   }
 
+  // ---- 渲染结果缓存（派生数据；按最近使用的聊天做有界清理） ----
+
+  /// 批量写入/覆盖本聊天的渲染结果，并清理过期聊天、超额条目与字节预算。
+  ///
+  /// `now` 仅供测试注入确定性时间；生产路径使用当前毫秒时间戳。清理只在
+  /// 同一服务器 + 账号内进行，绝不会跨账号淘汰或读取别的账号的缓存。
+  Future<void> saveRenderCache(
+    String baseUrl,
+    String account,
+    String chatKey,
+    List<RenderCacheRow> rows, {
+    int? now,
+  }) async {
+    if (rows.isEmpty) return;
+    final timestamp = now ?? DateTime.now().millisecondsSinceEpoch;
+    final unique = <String, RenderCacheRow>{
+      for (final row in rows) row.requestKey: row,
+    };
+    await _db.transaction((txn) async {
+      final insertBatch = txn.batch();
+      for (final row in unique.values) {
+        // 单条就超出账号预算的结果没有复用价值，直接不落盘。
+        if (utf8.encode(row.output).length > renderCacheMaxBytesPerAccount) {
+          continue;
+        }
+        insertBatch.insert('render_cache', {
+          'base_url': baseUrl,
+          'account': account,
+          'chat_key': chatKey,
+          'request_key': row.requestKey,
+          'kind': row.kind,
+          'output': row.output,
+          'missing_body': row.missingBody ? 1 : 0,
+          'cache_key': row.cacheKey,
+          'created_at': timestamp,
+          'hit_at': timestamp,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await insertBatch.commit(noResult: true);
+      await txn.rawDelete(
+        'DELETE FROM render_cache '
+        'WHERE base_url = ? AND account = ? AND chat_key = ? AND rowid NOT IN ('
+        '  SELECT rowid FROM render_cache '
+        '  WHERE base_url = ? AND account = ? AND chat_key = ? '
+        '  ORDER BY hit_at DESC, created_at DESC, rowid DESC LIMIT ?'
+        ')',
+        [
+          baseUrl,
+          account,
+          chatKey,
+          baseUrl,
+          account,
+          chatKey,
+          renderCacheMaxEntriesPerChat,
+        ],
+      );
+      await txn.rawDelete(
+        'DELETE FROM render_cache '
+        'WHERE base_url = ? AND account = ? AND chat_key NOT IN ('
+        '  SELECT chat_key FROM render_cache '
+        '  WHERE base_url = ? AND account = ? GROUP BY chat_key '
+        '  ORDER BY MAX(hit_at) DESC, MAX(created_at) DESC LIMIT ?'
+        ')',
+        [baseUrl, account, baseUrl, account, renderCacheMaxChats],
+      );
+      // 最后再按账号总字节数裁剪最久未用的行；与聊天数量/条目数上限一起
+      // 保证磁盘占用有界。SQLite 的 LENGTH(text) 是字符数，需按 UTF-8 字节
+      // 计算，避免中文正文被低估约三倍。
+      final sized = await txn.rawQuery(
+        'SELECT rowid, LENGTH(CAST(output AS BLOB)) AS bytes '
+        'FROM render_cache WHERE base_url = ? AND account = ? '
+        'ORDER BY hit_at DESC, created_at DESC, rowid DESC',
+        [baseUrl, account],
+      );
+      var used = 0;
+      final remove = <int>[];
+      for (final row in sized) {
+        final bytes = row['bytes'] is int ? row['bytes']! as int : 0;
+        if (used + bytes > renderCacheMaxBytesPerAccount) {
+          final id = row['rowid'];
+          if (id is int) remove.add(id);
+        } else {
+          used += bytes;
+        }
+      }
+      if (remove.isNotEmpty) {
+        final deleteBatch = txn.batch();
+        for (final id in remove) {
+          deleteBatch.delete(
+            'render_cache',
+            where: 'rowid = ?',
+            whereArgs: [id],
+          );
+        }
+        await deleteBatch.commit(noResult: true);
+      }
+    });
+  }
+
+  /// 读取某聊天的持久渲染结果（按最近使用排序）并刷新该聊天的 LRU 时间。
+  Future<List<RenderCacheRow>> loadRenderCache(
+    String baseUrl,
+    String account,
+    String chatKey, {
+    int limit = 300,
+    int? now,
+  }) async {
+    if (limit <= 0) return const [];
+    final timestamp = now ?? DateTime.now().millisecondsSinceEpoch;
+    return _db.transaction((txn) async {
+      final rows = await txn.query(
+        'render_cache',
+        columns: ['request_key', 'kind', 'output', 'missing_body', 'cache_key'],
+        where: 'base_url = ? AND account = ? AND chat_key = ?',
+        whereArgs: [baseUrl, account, chatKey],
+        orderBy: 'hit_at DESC, created_at DESC, rowid DESC',
+        limit: limit,
+      );
+      if (rows.isNotEmpty) {
+        await txn.update(
+          'render_cache',
+          {'hit_at': timestamp},
+          where: 'base_url = ? AND account = ? AND chat_key = ?',
+          whereArgs: [baseUrl, account, chatKey],
+        );
+      }
+      final result = <RenderCacheRow>[];
+      for (final row in rows) {
+        final requestKey = row['request_key'];
+        final kind = row['kind'];
+        final output = row['output'];
+        final cacheKey = row['cache_key'];
+        if (requestKey is! String ||
+            kind is! String ||
+            output is! String ||
+            cacheKey is! String) {
+          // 损坏/被截断的派生缓存按未命中处理，不能影响阅读。
+          continue;
+        }
+        result.add(
+          RenderCacheRow(
+            requestKey: requestKey,
+            kind: kind,
+            output: output,
+            missingBody: (row['missing_body'] is int)
+                ? (row['missing_body']! as int) != 0
+                : false,
+            cacheKey: cacheKey,
+          ),
+        );
+      }
+      return result;
+    });
+  }
+
   // ---- 键值缓存（角色列表 / 设置） ----
 
   Future<void> saveKv(String key, Object? value, {String account = ''}) async {
@@ -702,6 +905,23 @@ class MessageWindow {
 
   /// 同一快照内的楼层总数，用于窗口化列表的虚拟下标空间。
   final int totalCount;
+}
+
+/// 持久渲染缓存的一行原始数据；由仓库层转换为 `DisplayResult`。
+class RenderCacheRow {
+  const RenderCacheRow({
+    required this.requestKey,
+    required this.kind,
+    required this.output,
+    required this.missingBody,
+    required this.cacheKey,
+  });
+
+  final String requestKey;
+  final String kind;
+  final String output;
+  final bool missingBody;
+  final String cacheKey;
 }
 
 /// 本地库计数（诊断用）。

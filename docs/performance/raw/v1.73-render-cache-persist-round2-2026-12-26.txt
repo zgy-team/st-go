@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

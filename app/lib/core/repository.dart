@@ -145,6 +145,61 @@ class StRepository {
   Future<void> deleteDraft(String avatar, String chat) =>
       db.deleteDraft(baseUrl, account, avatar, _stripJsonl(chat));
 
+  // ---- 持久渲染缓存（派生数据；按 requestKey 校验，账号隔离） ----
+
+  /// 写入派生显示结果。`chatKey` 与阅读器的 `DisplayRequest.chatKey` 相同
+  /// （`avatar|chat`），`requestKey` 已包含正文、标签、正则、swipe、深度与
+  /// 渲染器版本；不是当前输入的旧结果永远不会被误命中。
+  Future<void> saveRenderCache(
+    String chatKey,
+    Map<String, DisplayResult> results,
+  ) {
+    if (results.isEmpty) return Future<void>.value();
+    return db.saveRenderCache(baseUrl, account, chatKey, [
+      for (final entry in results.entries)
+        RenderCacheRow(
+          requestKey: entry.key,
+          kind: entry.value.mode.name,
+          output: entry.value.text,
+          missingBody: entry.value.missingBody,
+          cacheKey: entry.value.cacheKey,
+        ),
+    ]);
+  }
+
+  /// 恢复最近使用的渲染结果；未知 kind（未来版本/损坏行）按未命中跳过。
+  Future<List<({String requestKey, DisplayResult result})>> loadRenderCache(
+    String chatKey, {
+    int limit = 300,
+  }) async {
+    final rows = await db.loadRenderCache(
+      baseUrl,
+      account,
+      chatKey,
+      limit: limit,
+    );
+    return [
+      for (final row in rows)
+        if (_displayMode(row.kind) case final mode?)
+          (
+            requestKey: row.requestKey,
+            result: DisplayResult(
+              text: row.output,
+              mode: mode,
+              cacheKey: row.cacheKey,
+              missingBody: row.missingBody,
+            ),
+          ),
+    ];
+  }
+
+  static DisplayRenderMode? _displayMode(String kind) {
+    for (final mode in DisplayRenderMode.values) {
+      if (mode.name == kind) return mode;
+    }
+    return null;
+  }
+
   // ---- 待定请求 ----
 
   Future<void> _pendingTail = Future<void>.value();

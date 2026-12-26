@@ -1,0 +1,9 @@
+00:00 +0: loading test/render_cache_test.dart
+00:00 +0: RenderCache hit returns the same rendered result without recomputing
+00:00 +1: RenderCache renderWithKey reuses caller-provided request key without rehashing
+00:00 +2: RenderCache evicts least recently used entries above capacity
+00:00 +3: RenderCache input changes produce distinct entries and fresh results
+00:00 +4: RenderCache retainOnly drops off-window floors and keeps visible ones
+00:00 +5: RenderCache seed restores persisted results on hit statistics without blocking misses
+00:00 +6: RenderCache seed evicts oldest persisted entries above capacity without touching new ones
+00:00 +7: All tests passed!

@@ -1,0 +1,17 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 持久缓存按服务器、账号、聊天、请求 key 隔离，覆盖写入并保留缺失正文标记
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一聊天最多保留最近 300 条，超出后淘汰最旧请求
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v1 旧库升级后草稿表可用，旧快照/KV 仍隔离在空账号桶
+00:01 +4: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+00:01 +5: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+00:01 +6: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+00:01 +7: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+00:02 +8: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+00:02 +9: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 仓库层映射 markdown/html/缺失正文并跳过未来未知 kind
+00:02 +10: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: (tearDownAll)
+00:03 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: (setUpAll)
+00:03 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:04 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: (tearDownAll)
+00:05 +11: All tests passed!

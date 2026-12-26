@@ -157,6 +157,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   bool _draftEditedWhileLoading = false;
   StRepository? _repoRef;
   String _draftSeenText = '';
+  Timer? _renderPersistTimer;
+  final Map<String, DisplayResult> _pendingRenderPersist = {};
+  final Set<String> _queuedRenderPersistKeys = {};
+  StRepository? _renderRepo;
+  Future<void>? _renderHydration;
+  int _persistedRenderCacheEntries = 0;
   SessionState? _imageGuardSession;
   bool Function()? _imageCanSave;
   final ValueNotifier<int> _imageInvalidation = ValueNotifier<int>(0);
@@ -194,6 +200,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _coordinator = null;
     _windowGeneration++;
     _draftTimer?.cancel();
+    _flushPendingRenderCache();
+    _renderHydration = null;
     _itemPositions.itemPositions.removeListener(_onVisiblePositionsChanged);
     _renderCache.clear();
     _tileCache.clear();
@@ -339,6 +347,75 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       swipeIndex: shown,
       chatKey: '${widget.avatar}|${widget.chat}',
     );
+  }
+
+  String get _renderCacheChatKey => '${widget.avatar}|${widget.chat}';
+
+  /// 首次展示消息前恢复持久渲染结果；同一页面/协调器只需读一次库。
+  Future<void> _ensureRenderCacheHydrated(StRepository? repo) {
+    if (repo == null) return Future<void>.value();
+    final existing = _renderHydration;
+    if (existing != null) return existing;
+    final future = _hydrateRenderCache(repo);
+    _renderHydration = future;
+    return future;
+  }
+
+  Future<void> _hydrateRenderCache(StRepository repo) async {
+    List<({String requestKey, DisplayResult result})> rows;
+    try {
+      rows = await repo.loadRenderCache(
+        _renderCacheChatKey,
+        limit: _renderCache.capacity,
+      );
+    } on Object {
+      // 派生缓存损坏或读取失败只按未命中处理，不阻塞消息展示。
+      return;
+    }
+    if (!mounted || !identical(_renderRepo, repo)) return;
+    // 库按最近使用倒序返回；先注入较旧的，超容量时留下较新的在 LRU 尾部。
+    var added = 0;
+    for (final row in rows.reversed) {
+      if (_renderCache.seed(row.requestKey, row.result)) added++;
+    }
+    _persistedRenderCacheEntries = added;
+    if (added > 0 && mounted) setState(() {});
+  }
+
+  void _queueRenderCachePersist(String requestKey, DisplayResult result) {
+    final repo = _renderRepo;
+    if (repo == null) return;
+    if (!_queuedRenderPersistKeys.add(requestKey)) return;
+    _pendingRenderPersist[requestKey] = result;
+    _renderPersistTimer ??= Timer(const Duration(milliseconds: 400), () {
+      _flushPendingRenderCache(repo: repo);
+    });
+  }
+
+  /// 把已算出的派生结果批量写回当前账号的仓库；切换账号/退出时先写回旧
+  /// 仓库再清空待写队列，避免把上一账号的正文串到下一账号。
+  void _flushPendingRenderCache({StRepository? repo, String? chatKey}) {
+    _renderPersistTimer?.cancel();
+    _renderPersistTimer = null;
+    final target = repo ?? _renderRepo;
+    final entries = Map<String, DisplayResult>.of(_pendingRenderPersist);
+    _pendingRenderPersist.clear();
+    _queuedRenderPersistKeys.clear();
+    if (target == null || entries.isEmpty) return;
+    final key = chatKey ?? _renderCacheChatKey;
+    unawaited(_persistRenderCacheEntries(target, key, entries));
+  }
+
+  Future<void> _persistRenderCacheEntries(
+    StRepository repo,
+    String chatKey,
+    Map<String, DisplayResult> entries,
+  ) async {
+    try {
+      await repo.saveRenderCache(chatKey, entries);
+    } on Object {
+      // 持久化派生缓存失败不影响阅读；下次重新渲染可以再写入。
+    }
   }
 
   static bool _sameTags(List<String> a, List<String> b) {
@@ -554,6 +631,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   /// 供回归测试确认 depth 顺移不会让未变化楼层重新投影/清洗。
   int get debugRenderCacheMisses => _renderCache.misses;
 
+  /// 供回归测试确认内层重建与持久缓存还原都真正命中并刷新了 LRU。
+  int get debugRenderCacheHits => _renderCache.hits;
+
   /// 供回归测试确认重复构建/滚动不会重新哈希未变化楼层的整段正文。
   int get debugRequestKeyComputations => _requestKeyComputations;
 
@@ -565,6 +645,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   /// 供回归测试确认只加载了一页缓存，以及按需补齐后的窗口范围。
   int get debugLoadedFloorCount => _messages?.length ?? 0;
+  int get debugPersistedRenderCacheEntries => _persistedRenderCacheEntries;
   int get debugWindowStart => _windowStart;
   int get debugTotalFloorCount => _totalCount;
   int get debugOlderPrefetchCount => _olderPrefetchCount;
@@ -691,6 +772,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _coordinator = next;
     _online = next?.isOnline ?? true;
     _windowGeneration++;
+    // 先把旧账号/旧协调器尚未落盘的渲染结果写回旧仓库，再清空内存。
+    _flushPendingRenderCache(repo: _renderRepo, chatKey: _renderCacheChatKey);
+    _renderRepo = null;
+    _renderHydration = null;
+    _persistedRenderCacheEntries = 0;
     _messages = null;
     _depthByIndex = const {};
     _renderCache.clear();
@@ -748,12 +834,24 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     });
     scheduleMicrotask(_loadDraft);
     final repo = ref.read(repositoryProvider);
+    _renderRepo = repo;
+    final hydration = _ensureRenderCacheHydrated(repo);
     if (repo != null) unawaited(_loadCache(repo));
-    if (!_covered) next.attachReader(_target);
+    if (!_covered) {
+      // 首次挂接同步协调器前先恢复本聊天的持久渲染缓存，确保首帧就能命中，
+      // 不会先按未命中渲染一遍再被迟到结果覆盖。
+      unawaited(
+        hydration.whenComplete(() {
+          if (!mounted || !identical(_coordinator, next) || _covered) return;
+          next.attachReader(_target);
+        }),
+      );
+    }
   }
 
   /// 先展示本地缓存；协调器随后推送的新快照会无缝替换，不打断滚动。
   Future<void> _loadCache(StRepository repo) async {
+    final hydration = _ensureRenderCacheHydrated(repo);
     MessageWindow? cached;
     try {
       cached = await repo.cachedChatWindow(
@@ -764,6 +862,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     } on Object {
       cached = null;
     }
+    await hydration;
     if (!mounted ||
         !identical(ref.read(repositoryProvider), repo) ||
         _messages != null) {
@@ -1925,10 +2024,22 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
                                       tags,
                                       regex,
                                     );
+                                    // 始终通过 renderWithKey 取结果：命中时它负责
+                                    // 刷新 LRU 与命中计数；peek 只用来判断是否为
+                                    // 新渲染，决定是否需要排队落盘。
+                                    final hadCached =
+                                        _renderCache.peek(requestEntry.key) !=
+                                        null;
                                     final result = _renderCache.renderWithKey(
                                       requestEntry.request,
                                       requestEntry.key,
                                     );
+                                    if (!hadCached) {
+                                      _queueRenderCachePersist(
+                                        requestEntry.key,
+                                        result,
+                                      );
+                                    }
                                     final imagePaths = result.missingBody
                                         ? const <String>[]
                                         : chatImagePaths(

@@ -52,6 +52,19 @@ class RenderCache {
 
   DisplayResult? peek(String requestKey) => _entries[requestKey];
 
+  /// 注入已经由持久缓存恢复的结果。
+  ///
+  /// 只填充缺失的 key，不覆盖本进程刚算出的结果，也不计入 [hits]/[misses]
+  /// （它们描述渲染次数，恢复缓存不是一次渲染）。超容量时按 LRU 淘汰。
+  bool seed(String requestKey, DisplayResult result) {
+    if (_entries.containsKey(requestKey)) return false;
+    _entries[requestKey] = result;
+    while (_entries.length > capacity) {
+      _entries.remove(_entries.keys.first);
+    }
+    return true;
+  }
+
   /// 只保留落在窗口内的 key（例如可见楼层 + 上下缓冲），其余立即释放。
   void retainOnly(Set<String> keep) {
     _entries.removeWhere((key, _) => !keep.contains(key));

@@ -448,4 +448,136 @@ void main() {
     expect(await db.loadPending(_base, '', 'alice-req'), isNull);
     await db.close();
   });
+
+  test('v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建', () async {
+    final path = await _newPath('v4_to_v5');
+    await _createDb(path, 4, (db) async {
+      await _createSnapshotTables(db, v4: true);
+      await db.execute('''
+        CREATE TABLE pending_request(
+          request_id TEXT PRIMARY KEY,
+          base_url TEXT NOT NULL,
+          account TEXT NOT NULL DEFAULT '',
+          avatar TEXT NOT NULL,
+          chat TEXT NOT NULL,
+          action TEXT NOT NULL,
+          text TEXT NOT NULL,
+          epoch TEXT NOT NULL,
+          state TEXT NOT NULL,
+          job_json TEXT,
+          error TEXT NOT NULL DEFAULT '',
+          ref_json TEXT,
+          destination_json TEXT,
+          server_version TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )''');
+      await db.execute('''
+        CREATE TABLE draft(
+          base_url TEXT NOT NULL,
+          account TEXT NOT NULL DEFAULT '',
+          avatar TEXT NOT NULL,
+          chat TEXT NOT NULL,
+          text TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY(base_url, account, avatar, chat)
+        )''');
+      final sid = await db.insert('snapshots', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat_file': _chat,
+        'fetched_at': 10,
+      });
+      await db.insert('messages', {
+        'snapshot_id': sid,
+        'idx': 0,
+        'payload': jsonEncode({
+          'name': 'Alice',
+          'is_user': false,
+          'send_date': 'd',
+          'mes': '升级前 alice 的聊天',
+          'swipe_id': 0,
+        }),
+      });
+      await db.insert('kv', {
+        'key': 'alice-key',
+        'account': 'alice',
+        'json': jsonEncode('升级前 alice 缓存'),
+        'fetched_at': 10,
+      });
+      await db.insert('pending_request', {
+        'request_id': 'alice-req',
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat': _chat,
+        'action': 'send',
+        'text': '升级前 alice 请求',
+        'epoch': 'ep',
+        'state': 'queued',
+        'error': '',
+        'server_version': '',
+        'created_at': 1,
+        'updated_at': 2,
+      });
+      await db.insert('draft', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat': _chat,
+        'text': '升级前 alice 草稿',
+        'updated_at': 1,
+      });
+    });
+
+    final db = await AppDb.open(path: path);
+    expect(
+      (await db.loadDraft(_base, 'alice', _avatar, _chat))?.text,
+      '升级前 alice 草稿',
+    );
+    expect(await db.loadDraft(_base, '', _avatar, _chat), isNull);
+    expect(
+      (await db.loadSnapshot(
+        _base,
+        'alice',
+        _avatar,
+        _chat,
+      ))?.messages.single.raw['mes'],
+      '升级前 alice 的聊天',
+    );
+    expect(await db.loadSnapshot(_base, '', _avatar, _chat), isNull);
+    expect(
+      (await db.loadKv('alice-key', account: 'alice'))?.value,
+      '升级前 alice 缓存',
+    );
+    expect(await db.loadKv('alice-key', account: ''), isNull);
+    expect(
+      (await db.loadPending(_base, 'alice', 'alice-req'))?.text,
+      '升级前 alice 请求',
+    );
+    expect(await db.loadPending(_base, '', 'alice-req'), isNull);
+
+    await db.saveRenderCache(_base, 'alice', 'alice.png|chat1', const [
+      RenderCacheRow(
+        requestKey: 'v4-upgrade',
+        kind: 'markdown',
+        output: '升级后写入',
+        missingBody: false,
+        cacheKey: 'ck',
+      ),
+    ]);
+    final restored = await db.loadRenderCache(
+      _base,
+      'alice',
+      'alice.png|chat1',
+    );
+    expect(restored.single.output, '升级后写入');
+    await db.close();
+
+    final tables = await _tableNames(path);
+    expect(tables, contains('render_cache'));
+    expect(tables, contains('draft'));
+    expect(tables, isNot(contains('draft_v4')));
+  });
 }

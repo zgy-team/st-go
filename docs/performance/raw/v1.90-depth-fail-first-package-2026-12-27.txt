@@ -1,0 +1,22 @@
+00:00 +0: loading test/render_test.dart
+00:00 +0: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +0 -1: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys [E]
+  Expected: 'adfa991c99177ea1'
+    Actual: '36649a0d93b5cb18'
+     Which: is different.
+            Expected: adfa991c99 ...
+              Actual: 36649a0d93 ...
+                      ^
+             Differ at offset 0
+  minDepth=0 对所有楼层输出相同，depth 不得进入请求 key
+  
+  package:matcher               expect
+  test\render_test.dart 782:11  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

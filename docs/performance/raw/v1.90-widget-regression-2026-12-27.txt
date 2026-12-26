@@ -1,0 +1,6 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+00:01 +1: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:01 +2: (tearDownAll)
+00:01 +2: All tests passed!

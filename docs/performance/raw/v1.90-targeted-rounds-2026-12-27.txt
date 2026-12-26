@@ -1,0 +1,253 @@
+=== render_test round 1 ===
+00:00 +0: loading test/render_test.dart
+00:00 +0: parseReaderTags accepts common separators and angle brackets
+00:00 +1: parseReaderTags rejects empty, dangerous and malformed names
+00:00 +2: projectReaderText projects selected tags and drops thought blocks
+00:00 +3: projectReaderText keeps scaffold only at top level for thought tags
+00:00 +4: projectReaderText returns null when selected body is missing or empty
+00:00 +5: projectReaderText ignores tags inside fenced code, inline code and comments
+00:00 +6: projectReaderText supports nested selected tags and custom tags
+00:00 +7: projectReaderText drops script/style/iframe raw content
+00:00 +8: projectReaderText unwraps tags and separates adjacent selected tags
+00:00 +9: projectReaderText handles unclosed selected tag at end of input
+00:00 +10: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:00 +11: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +12: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +13: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +14: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +15: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +16: DisplayRegexConfig invalid regex is skipped safely
+00:00 +17: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +18: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +19: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +20: HTML sanitizer drops dangerous containers including nested content
+00:00 +21: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +22: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +23: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +24: renderDisplay user messages are not body-projected
+00:00 +25: renderDisplay hides bbi image prompts and leaves slot
+00:00 +26: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +27: renderDisplay renders HTML message safely and drops script
+00:00 +28: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +29: renderDisplay markdown without HTML keeps formatting
+00:00 +30: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +31: renderDisplay computes depths only for non-system messages
+00:00 +32: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +33: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +34: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +35: All tests passed!
+=== reader_live_update round 1 ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 应用路由挂载阅读器路由观察者
+00:00 +1: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:02 +2: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+00:02 +3: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:03 +4: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:03 +5: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:03 +6: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:03 +7: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:03 +8: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+00:04 +9: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:04 +10: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:04 +11: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:04 +12: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:04 +13: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:05 +14: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:05 +15: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:05 +16: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:05 +17: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:06 +18: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:06 +19: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:06 +20: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:06 +21: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:06 +22: (tearDownAll)
+00:06 +22: All tests passed!
+=== render_test round 2 ===
+00:00 +0: loading test/render_test.dart
+00:00 +0: parseReaderTags accepts common separators and angle brackets
+00:00 +1: parseReaderTags rejects empty, dangerous and malformed names
+00:00 +2: projectReaderText projects selected tags and drops thought blocks
+00:00 +3: projectReaderText keeps scaffold only at top level for thought tags
+00:00 +4: projectReaderText returns null when selected body is missing or empty
+00:00 +5: projectReaderText ignores tags inside fenced code, inline code and comments
+00:00 +6: projectReaderText supports nested selected tags and custom tags
+00:00 +7: projectReaderText drops script/style/iframe raw content
+00:00 +8: projectReaderText unwraps tags and separates adjacent selected tags
+00:00 +9: projectReaderText handles unclosed selected tag at end of input
+00:00 +10: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:00 +11: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +12: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +13: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +14: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +15: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +16: DisplayRegexConfig invalid regex is skipped safely
+00:00 +17: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +18: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +19: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +20: HTML sanitizer drops dangerous containers including nested content
+00:00 +21: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +22: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +23: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +24: renderDisplay user messages are not body-projected
+00:00 +25: renderDisplay hides bbi image prompts and leaves slot
+00:00 +26: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +27: renderDisplay renders HTML message safely and drops script
+00:00 +28: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +29: renderDisplay markdown without HTML keeps formatting
+00:00 +30: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +31: renderDisplay computes depths only for non-system messages
+00:00 +32: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +33: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +34: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +35: All tests passed!
+=== reader_live_update round 2 ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 应用路由挂载阅读器路由观察者
+00:00 +1: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:02 +2: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+00:02 +3: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:02 +4: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:02 +5: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:02 +6: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:03 +7: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:03 +8: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+00:03 +9: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:03 +10: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:04 +11: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:04 +12: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:04 +13: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:04 +14: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:05 +15: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:05 +16: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:05 +17: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:06 +18: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:06 +19: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:06 +20: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:06 +21: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:07 +22: (tearDownAll)
+00:07 +22: All tests passed!
+=== render_test round 3 ===
+00:00 +0: loading test/render_test.dart
+00:00 +0: parseReaderTags accepts common separators and angle brackets
+00:00 +1: parseReaderTags rejects empty, dangerous and malformed names
+00:00 +2: projectReaderText projects selected tags and drops thought blocks
+00:00 +3: projectReaderText keeps scaffold only at top level for thought tags
+00:00 +4: projectReaderText returns null when selected body is missing or empty
+00:00 +5: projectReaderText ignores tags inside fenced code, inline code and comments
+00:00 +6: projectReaderText supports nested selected tags and custom tags
+00:00 +7: projectReaderText drops script/style/iframe raw content
+00:00 +8: projectReaderText unwraps tags and separates adjacent selected tags
+00:00 +9: projectReaderText handles unclosed selected tag at end of input
+00:00 +10: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:00 +11: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +12: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +13: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +14: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +15: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +16: DisplayRegexConfig invalid regex is skipped safely
+00:00 +17: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +18: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +19: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +20: HTML sanitizer drops dangerous containers including nested content
+00:00 +21: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +22: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +23: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +24: renderDisplay user messages are not body-projected
+00:00 +25: renderDisplay hides bbi image prompts and leaves slot
+00:00 +26: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +27: renderDisplay renders HTML message safely and drops script
+00:00 +28: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +29: renderDisplay markdown without HTML keeps formatting
+00:00 +30: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +31: renderDisplay computes depths only for non-system messages
+00:00 +32: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +33: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +34: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +35: All tests passed!
+=== reader_live_update round 3 ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 应用路由挂载阅读器路由观察者
+00:00 +1: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:02 +2: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+00:02 +3: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:02 +4: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:02 +5: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:02 +6: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:03 +7: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:03 +8: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+00:03 +9: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:03 +10: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:04 +11: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:04 +12: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:04 +13: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:04 +14: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:04 +15: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:04 +16: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:05 +17: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:05 +18: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:05 +19: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:05 +20: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:06 +21: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:06 +22: (tearDownAll)
+00:06 +22: All tests passed!
+=== related app reader tests ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:02 +2: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:03 +3: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:03 +4: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:03 +5: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+00:03 +6: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+00:03 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:03 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:04 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:04 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:04 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:04 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:04 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:05 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:05 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+00:06 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+00:06 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+00:06 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+00:06 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+00:06 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+00:06 +21: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:06 +22: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:07 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:07 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:08 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:08 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:08 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 超长正文折叠并可展开全文
+00:08 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:08 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:08 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +31: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +35: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +36: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +37: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:09 +38: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:10 +39: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:10 +40: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:11 +41: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态旧楼深链先补全缓存再跳到目标楼层并高亮
+00:11 +42: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态旧楼深链先补全缓存再跳到目标楼层并高亮
+00:11 +43: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:11 +44: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 旧页迟到且快照已更新时拒绝混入，保留当前窗口并可重试/等待新快照
+00:11 +45: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 旧页迟到且快照已更新时拒绝混入，保留当前窗口并可重试/等待新快照
+00:12 +46: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:12 +47: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+00:12 +48: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+00:14 +49: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 弹窗期间在线快照缩短：确认越界目标提示当前总楼数且不跳转
+00:14 +50: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+00:14 +51: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+00:15 +52: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: (tearDownAll)
+00:15 +52: All tests passed!
+TARGETED_FAIL=0

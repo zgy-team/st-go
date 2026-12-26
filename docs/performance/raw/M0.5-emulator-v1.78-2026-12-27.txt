@@ -1,0 +1,48 @@
+M0.5 Android 模拟器登录页冒烟（v1.78.0+83，非真机）
+日期（主机 UTC+8）：2026-12-27
+仓库基线：a21366e docs(perf): record v1.78 folded preview validation and CI
+应用版本：1.78.0+83
+
+一、环境
+- Host：Windows（x86_64），Flutter 3.50.4 / Dart 3.14.4，JDK 17.0.20.1（Microsoft OpenJDK）。
+- 设备：Pixel9_API36 AVD，x86_64，Android 16 / API 36，1080x2424，420dpi，2560MB RAM；
+  emulator.exe -avd Pixel9_API36 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot-save。
+- adb devices -l: emulator-5554 device product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64。
+- sys.boot_completed=1；ro.build.version.release=16；wm size=1080x2424；wm density=420。
+- 这是软件渲染的无窗口 Android 模拟器，不是参考真机 A/B；不能替代真机 L3、耗电、后台或包体积门禁。
+
+二、构建当前 main 的 x86_64 release split APK
+- 失败尝试 1（保留教训）：`flutter build apk --release --target-platform android-x64 --split-per-abi` 在 pub get 后卡在 Gradle 下载 20+ 分钟；jcmd 线程栈显示 included builds 阻塞在下载 socket，job 被取消；pub get 对 pubspec.lock 的 113 个镜像解析差异与 app/android/.kotlin 生成物已还原/清理。
+- 失败尝试 2：直接 `./gradlew assembleRelease --offline ...` 报 `No cached version available for offline mode`（io.flutter:x86_64_release:1.0.0-9cd60c2018612c4602571f959abc20236181c996 的 jar 未在离线索引命中）。
+- 失败尝试 3：经本地 HTTP 代理在线构建第一次在 `:share_plus:compileReleaseKotlin` 报旧 Kotlin 增量缓存关闭失败（`Could not close incremental caches ... class-fq-name-to-source.tab, source-to-classes.tab, internal-name-to-source.tab`）。
+- 成功命令（仅清理生成目录 app/build/share_plus/kotlin/compileReleaseKotlin 并使用已构建好的依赖缓存，未改仓库配置）：
+  export FLUTTER_ROOT="D:/tools/flutter-sdk/flutter"
+  export GRADLE_OPTS="-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=10808"
+  cd app/android
+  ./gradlew assembleRelease --console=plain -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=10808 -Pkotlin.incremental=false -Ptarget-platform=android-x64 -Ptarget=lib/main.dart -Ptrack-widget-creation=false -Ptree-shake-icons=true -Pfast-start=false -Psplit-per-abi=true
+  （实际命令中 http/https 两项均设置；输出 BUILD SUCCESSFUL in 1m39s，303 actionable tasks: 83 executed, 1 from cache, 219 up-to-date。）
+- 产物：app/build/app/outputs/flutter-apk/app-x86_64-release.apk
+  size = 14,097,960 bytes（13.45 MiB）
+  sha256 = bc63f3a777393a908eb7630f9f4898162b9512afbcaabfd56fa0de05cbb32e48
+  mtime = 2026-12-27 01:00 (+08)
+- aapt2 dump badging：package name='com.zgyteam.st_go' versionCode='4083' versionName='1.78.0' compileSdkVersion='36' native-code='x86_64'。
+- 说明：app/android/app/build.gradle.kts 当前 release buildType 仍使用 debug signingConfig（未改），此包不是正式发布签名发行包。
+
+三、安装与运行
+- 干净安装：adb -s emulator-5554 uninstall com.zgyteam.st_go -> Success；
+  adb -s emulator-5554 install app/build/app/outputs/flutter-apk/app-x86_64-release.apk -> Performing Streamed Install / Success。
+- dumpsys package：versionCode=4083、versionName=1.78.0、firstInstallTime=lastUpdateTime=2026-12-26 17:03:02（设备内部时间）。
+- 每次冷启动前 am force-stop，等待 2 秒后执行：
+  adb -s emulator-5554 shell am start -W -n com.zgyteam.st_go/.MainActivity
+- 三次实测（干净安装后）：
+  round 1: Status ok, LaunchState COLD, TotalTime=4012ms, WaitTime=4021ms, 空闲 TOTAL PSS=104454KB, TOTAL RSS=203516KB（Native Heap 25312KB / Java Heap 2100KB）
+  round 2: Status ok, LaunchState COLD, TotalTime=2043ms, WaitTime=2056ms, 空闲 TOTAL PSS=100357KB, TOTAL RSS=198092KB（Native Heap 24316KB / Java Heap 1916KB）
+  round 3: Status ok, LaunchState COLD, TotalTime=1858ms, WaitTime=1888ms, 空闲 TOTAL PSS=100856KB, TOTAL RSS=198552KB（Native Heap 24504KB / Java Heap 1916KB）
+- 启动后截图：登录页完整显示 st-go 标识、服务器地址/账号/密码输入框、登录按钮与凭据说明；1080x2424，无溢出条、无错误 dialog；截图见 M0.5-emulator-v1.78-login.png。
+- logcat -c 后三轮启动采集：grep `FATAL EXCEPTION|AndroidRuntime|MissingPluginException|UnsatisfiedLinkError` 无匹配（空）。
+- 补充（升级安装对照，非最终采用）：先 adb install -r 覆盖旧包后曾测 TotalTime=3329/2709/2092ms、TOTAL PSS=101680/101836/101827KB；随后 uninstall+干净 install 重测，以上第三节为干净安装数据。
+
+四、仅完成的验收范围
+- 已验证：当前 main 基线可产出 x86_64 release split APK；Android 16 x86_64 模拟器干净安装成功；登录空壳页三轮 COLD 成功启动、空闲 PSS 与截图人工检查通过；无致命 logcat。
+- 未验证（M0.5 仍在阻塞）：真实 Android 真机 A/B profile/release；生产 ReaderPage 的 2000 楼真实 DB/图片窗口/输入性能；普通/快速滑动、超长正文、图片内存缓存；后台省电/Battery Historian；真实 SillyTavern 1.19.0 + st-remote 0.1.22 L3 登录/生成/迟到图片/断线恢复；正式发布签名；arm64 split ≤25MB 重新构建（本轮只构建 x86_64）。
+- 因此 M0.5 门禁仍不通过；本节只为 M0.5 模拟器日志页冒烟补充新基线证据，不提升应用版本，不改变阶段门禁。

@@ -573,6 +573,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   Future<void> _openReaderTagEditor() async {
     final avatar = widget.avatar;
+    final session = ref.read(sessionProvider);
     final override = ref.read(readerCharacterTagsProvider(avatar));
     final global = ref.read(readerTagsProvider);
     final result =
@@ -584,15 +585,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
             hasOverride: override != null,
           ),
         );
-    if (result == null || !mounted) return;
+    // 弹窗期间切换账号/退出时，旧会话的标签输入不能落到新账号。
+    if (result == null || !_isCurrentSession(session)) return;
     if (result.reset) {
       if (result.forCharacter) {
         await ref.read(readerCharacterTagsProvider(avatar).notifier).clear();
-        if (!mounted) return;
+        if (!_isCurrentSession(session)) return;
         _showSnack('已恢复为全局默认标签');
       } else {
         await ref.read(readerTagsProvider.notifier).reset();
-        if (!mounted) return;
+        if (!_isCurrentSession(session)) return;
         _showSnack('已恢复默认正文标签');
       }
       return;
@@ -603,12 +605,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
               .read(readerCharacterTagsProvider(avatar).notifier)
               .setTags(raw)
         : await ref.read(readerTagsProvider.notifier).setTags(raw);
-    if (!mounted) return;
+    if (!_isCurrentSession(session)) return;
     if (!ok) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('标签无效，未应用')));
     }
   }
+
+  bool _isCurrentSession(SessionState session) =>
+      mounted && identical(ref.read(sessionProvider), session);
 
   bool _isCurrentRepo(StRepository repo) =>
       mounted && identical(ref.read(repositoryProvider), repo);

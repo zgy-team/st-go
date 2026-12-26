@@ -11,7 +11,6 @@ import 'package:st_go/state/providers.dart';
 
 const _base = 'https://st.test';
 const _handle = 'alice';
-const _styleKey = 'setting|reader_style';
 
 /// 只实现阅读样式所需的 KV 子集；加载可以卡在 gate 上，复现旧值晚到。
 class _DelayedStyleDb implements AppDb {
@@ -59,7 +58,7 @@ ProviderContainer _container(_DelayedStyleDb db) => ProviderContainer.test(
 
 _DelayedStyleDb _dbWithOldStyle() {
   final db = _DelayedStyleDb();
-  db.rows['$_handle|$_styleKey'] = (
+  db.rows['$_handle|${readerStyleKvKey(_base)}'] = (
     value: <String, Object?>{'font': 20.0, 'line': 1.8},
     fetchedAt: 1,
   );
@@ -88,7 +87,10 @@ void main() {
       const ReaderStyle(fontSize: 22, lineHeight: 1.45),
       reason: '旧加载结果晚到不能覆盖刚调整的字号',
     );
-    expect(db.rows['$_handle|$_styleKey']!.value, {'font': 22.0, 'line': 1.45});
+    expect(db.rows['$_handle|${readerStyleKvKey(_base)}']!.value, {
+      'font': 22.0,
+      'line': 1.45,
+    });
   });
 
   test('阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去', () async {
@@ -107,7 +109,10 @@ void main() {
       const ReaderStyle(),
       reason: '旧加载结果晚到不能覆盖用户刚恢复的默认样式',
     );
-    expect(db.rows['$_handle|$_styleKey']!.value, {'font': 15.0, 'line': 1.45});
+    expect(db.rows['$_handle|${readerStyleKvKey(_base)}']!.value, {
+      'font': 15.0,
+      'line': 1.45,
+    });
   });
 
   testWidgets('设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择', (tester) async {
@@ -139,7 +144,10 @@ void main() {
     await tester.tapAt(Offset(rect.right - 24, rect.center.dy));
     await tester.pump();
     expect(tester.widget<Slider>(find.byType(Slider).first).value, 24);
-    expect(db.rows['$_handle|$_styleKey']!.value, {'font': 24.0, 'line': 1.45});
+    expect(db.rows['$_handle|${readerStyleKvKey(_base)}']!.value, {
+      'font': 24.0,
+      'line': 1.45,
+    });
 
     // 旧样式加载随后返回：页面预览、滑杆值都不能被旧值覆盖。
     db.gate.complete();

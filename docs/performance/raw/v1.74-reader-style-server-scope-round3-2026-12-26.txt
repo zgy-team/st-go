@@ -1,0 +1,6 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+00:00 +1: 阅读样式：服务器身份不明的旧键保留但不自动认领
+00:00 +2: (tearDownAll)
+00:00 +2: All tests passed!

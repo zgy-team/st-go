@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/repository.dart';
+import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 Future<String> _newPath(String name) async {
@@ -58,8 +59,9 @@ void main() {
   test('损坏 KV JSON 按缓存未命中处理，健康键与其他账号不受影响且写入可自愈', () async {
     final path = await _newPath('decode');
     final db = await AppDb.open(path: path);
+    final styleKey = readerStyleKvKey('https://chat.example');
     await db.saveKv('setting|theme_mode', 'dark');
-    await db.saveKv('setting|reader_style', {
+    await db.saveKv(styleKey, {
       'fontSize': 22.0,
       'lineHeight': 1.5,
     }, account: 'alice');
@@ -89,10 +91,10 @@ void main() {
       isNull,
     );
     // 其他健康行、其他账号的缓存不受损坏行影响。
-    expect(
-      (await reopened.loadKv('setting|reader_style', account: 'alice'))?.value,
-      {'fontSize': 22.0, 'lineHeight': 1.5},
-    );
+    expect((await reopened.loadKv(styleKey, account: 'alice'))?.value, {
+      'fontSize': 22.0,
+      'lineHeight': 1.5,
+    });
     expect(await reopened.loadKv('chars|https://chat.example|alice'), isNull);
 
     // 下一次成功写入直接覆盖坏值，不需要手工删库。

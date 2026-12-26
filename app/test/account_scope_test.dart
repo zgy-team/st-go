@@ -697,7 +697,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(cb.read(readerStyleProvider), const ReaderStyle());
     await cb.read(readerStyleProvider.notifier).setFontSize(16);
-    expect(await db.loadKv('setting|reader_style', account: 'b'), isNotNull);
+    expect(await db.loadKv(readerStyleKvKey(base), account: 'b'), isNotNull);
     // 账号 b 的首选项不覆盖 a。
     final caAgain = containerFor('a');
     caAgain.listen(readerStyleProvider, (_, _) {});

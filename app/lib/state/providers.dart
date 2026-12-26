@@ -279,10 +279,16 @@ String? _readerScope(SessionState s) {
   return '${s.baseUrl}|${s.handle}';
 }
 
+/// 阅读样式的本地键：内嵌规范化服务器地址，账号列仍隔离已认证账号。
+/// 旧的无服务器键 `setting|reader_style` 无法证明归属哪个服务器，不自动认领。
+String readerStyleKvKey(String baseUrl) =>
+    'setting|reader_style|${jsonEncode([baseUrl])}';
+
 /// 阅读器正文字号 / 行高：按服务器 + 已认证账号隔离，改完立刻生效并落 kv。
 class ReaderStyleNotifier extends Notifier<ReaderStyle> {
   String? _scope;
   String? _account;
+  String? _baseUrl;
   int _revision = 0;
 
   @override
@@ -291,6 +297,7 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
     final scope = _readerScope(session);
     _scope = scope;
     _account = scope == null ? null : session.handle;
+    _baseUrl = scope == null ? null : session.baseUrl;
     if (scope != null) {
       Future.microtask(() => _load(scope));
     }
@@ -301,14 +308,15 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
   Future<void> _load(String scope) async {
     if (_scope != scope) return;
     final account = _account;
-    if (account == null) return;
+    final baseUrl = _baseUrl;
+    if (account == null || baseUrl == null) return;
     final revision = _revision;
     final Object? value;
     try {
       value =
           (await ref
                   .read(appDbProvider)
-                  .loadKv('setting|reader_style', account: account))
+                  .loadKv(readerStyleKvKey(baseUrl), account: account))
               ?.value;
     } on Object {
       return;
@@ -338,10 +346,11 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
 
   Future<void> _save() async {
     final account = _account;
-    if (_scope == null || account == null) return;
+    final baseUrl = _baseUrl;
+    if (_scope == null || account == null || baseUrl == null) return;
     await ref
         .read(appDbProvider)
-        .saveKv('setting|reader_style', state.toJson(), account: account);
+        .saveKv(readerStyleKvKey(baseUrl), state.toJson(), account: account);
   }
 }
 

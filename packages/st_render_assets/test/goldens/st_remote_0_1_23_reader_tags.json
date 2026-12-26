@@ -485,6 +485,66 @@
         "closings": 1,
         "unwrapped": "通过"
       }
+    },
+    {
+      "name": "reference_fence_close_lone_cr_before_text",
+      "raw": "```\n<content>OK</content>\n```\rTEXT<content>REAL</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>REAL</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "REAL"
+      }
+    },
+    {
+      "name": "reference_fence_close_lone_cr_line_start",
+      "raw": "```\n<content>OK</content>\r```\rTEXT<content>REAL</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>REAL</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "REAL"
+      }
+    },
+    {
+      "name": "reference_fence_close_u2028_before_text",
+      "raw": "```\n<content>OK</content>\n```\u2028TEXT<content>REAL</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>REAL</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "REAL"
+      }
+    },
+    {
+      "name": "reference_fence_close_u2029_line_start",
+      "raw": "```\n<content>OK</content>\u2029```\u2029TEXT<content>REAL</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>REAL</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "REAL"
+      }
     }
   ],
   "parseCases": [

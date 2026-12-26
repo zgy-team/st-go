@@ -158,4 +158,47 @@ void main() {
       expect(rendererVersion, 'm1.6.0');
     });
   });
+
+  group('围栏闭合行结束符与 st-remote 0.1.23 参考一致', () {
+    test('孤立 CR、LS、PS 可结束闭合围栏，围栏后的真实正文不被吞', () {
+      const samples = <String, String>{
+        '孤立 CR 后还有正文':
+            '```\n<content>OK</content>\n```\rTEXT<content>REAL</content>',
+        '孤立 CR 作为闭合行起点':
+            '```\n<content>OK</content>\r```\rTEXT<content>REAL</content>',
+        'U+2028 后还有正文':
+            '```\n<content>OK</content>\n```\u2028TEXT<content>REAL</content>',
+        'U+2029 作为闭合行起点': '```\n<content>OK</content>\u2029```\u2029TEXT<content>REAL</content>',
+      };
+      for (final entry in samples.entries) {
+        final raw = entry.value;
+        final inspection = inspectReaderText(raw, tags: const ['content']);
+        expect(inspection.text, '<content>REAL</content>', reason: entry.key);
+        expect(inspection.state.name, 'ready', reason: entry.key);
+        expect(inspection.reason, isNull, reason: entry.key);
+        expect(inspection.openings, 1, reason: entry.key);
+        expect(inspection.closings, 1, reason: entry.key);
+        expect(
+          projectReaderText(raw, tags: const ['content']),
+          '<content>REAL</content>',
+          reason: entry.key,
+        );
+        final rendered = renderDisplay(_request(raw, tags: const ['content']));
+        expect(rendered.missingBody, isFalse, reason: entry.key);
+        expect(rendered.text, contains('REAL'), reason: entry.key);
+        expect(rendered.text, isNot(contains('OK')), reason: entry.key);
+        expect(rendered.text, isNot(contains('TEXT')), reason: entry.key);
+      }
+    });
+
+    test('CRLF 闭合行与围栏外文本过滤保持原有行为', () {
+      const raw =
+          '```\n<content>OK</content>\r\n```\r\nTEXT<content>REAL</content>';
+      final inspection = inspectReaderText(raw, tags: const ['content']);
+      expect(inspection.text, '<content>REAL</content>');
+      expect(inspection.state.name, 'ready');
+      expect(inspection.openings, 1);
+      expect(inspection.closings, 1);
+    });
+  });
 }

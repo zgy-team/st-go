@@ -1,0 +1,111 @@
+00:00 +0: loading test/reader_tags_regression_test.dart
+00:00 +0: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +1: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +2: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:00 +3: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 金样包含 9 个 Issue 场景与完整边界集
+00:00 +4: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 金样包含 9 个 Issue 场景与完整边界集
+00:00 +4 -1: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 示例和真实标签混合时只输出真实正文
+00:00 +5 -1: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整嵌套标签与正常思考外壳保持兼容，未闭合正文仍拒绝
+00:00 +6 -1: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 raw style 内的伪闭合标签不提前结束正文，且 style 仍按既有契约过滤
+00:00 +7 -1: test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 不同选中标签相邻时保留正文分隔，代码里的标记不被移除
+00:00 +8 -1: test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 默认缺失提示保持兼容，自定义标签提示不回显原正文或默认标签
+00:00 +9 -1: test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 缺失原因按当前标签区分为未闭合、示例隐藏与空正文
+00:00 +10 -1: test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 标签投影语义变化递增 rendererVersion
+00:00 +11 -1: test/reader_tags_regression_test.dart: 围栏闭合行结束符与 st-remote 0.1.23 参考一致 孤立 CR、LS、PS 可结束闭合围栏，围栏后的真实正文不被吞
+00:00 +11 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 金样包含 9 个 Issue 场景与完整边界集 [E]
+  Expected: <30>
+    Actual: <34>
+  
+  package:matcher                         expect
+  test\reader_tags_golden_test.dart 33:7  main.<fn>.<fn>
+  
+00:00 +11 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:00 +12 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_inline_example
+00:00 +12 -2: test/reader_tags_regression_test.dart: 围栏闭合行结束符与 st-remote 0.1.23 参考一致 孤立 CR、LS、PS 可结束闭合围栏，围栏后的真实正文不被吞 [E]
+  Expected: '<content>REAL</content>'
+    Actual: <null>
+     Which: not an <Instance of 'String'>
+  孤立 CR 后还有正文
+  
+  package:matcher                              expect
+  test\reader_tags_regression_test.dart 173:9  main.<fn>.<fn>
+  
+00:00 +13 -2: test/reader_tags_regression_test.dart: 围栏闭合行结束符与 st-remote 0.1.23 参考一致 CRLF 闭合行与围栏外文本过滤保持原有行为
+00:00 +14 -2: test/reader_tags_regression_test.dart: 围栏闭合行结束符与 st-remote 0.1.23 参考一致 CRLF 闭合行与围栏外文本过滤保持原有行为
+00:00 +15 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_escaped_example
+00:00 +16 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_long_fence_example
+00:00 +17 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_mixed_example_and_real
+00:00 +18 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_normal_nested
+00:00 +19 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_unclosed_body
+00:00 +20 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_hidden_example
+00:00 +21 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_prex_scaffold
+00:00 +22 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_tilde_fence_example
+00:00 +23 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_comment_example
+00:00 +24 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_script_example
+00:00 +25 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_style_example
+00:00 +26 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_custom_style_body
+00:00 +27 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_adjacent_body_tags
+00:00 +28 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_nested_custom_body
+00:00 +29 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_long_fence_nested
+00:00 +30 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_raw_script_unclosed_inline
+00:00 +31 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_style_fake_close
+00:00 +32 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_outer_with_unclosed_sibling
+00:00 +33 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_empty_after_hidden
+00:00 +34 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_unclosed_inline_prev_paragraph
+00:00 +35 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_unwrap_preserve_code_marks
+00:00 +36 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_closed_attrs_case
+00:00 +37 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_img_only
+00:00 +38 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_hr_only
+00:00 +39 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_self_closing_selected
+00:00 +40 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_unclosed_inline_then_tilde_fence
+00:00 +41 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_malformed_nested_hidden
+00:00 +42 -2: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_before_text
+00:00 +42 -3: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_before_text [E]
+  Expected: '<content>REAL</content>'
+    Actual: <null>
+     Which: not an <Instance of 'String'>
+  
+  package:matcher                         expect
+  test\reader_tags_golden_test.dart 59:9  main.<fn>.<fn>
+  
+00:00 +42 -3: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_line_start
+00:00 +42 -4: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_line_start [E]
+  Expected: '<content>REAL</content>'
+    Actual: <null>
+     Which: not an <Instance of 'String'>
+  
+  package:matcher                         expect
+  test\reader_tags_golden_test.dart 59:9  main.<fn>.<fn>
+  
+00:00 +42 -4: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2028_before_text
+00:00 +42 -5: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2028_before_text [E]
+  Expected: '<content>REAL</content>'
+    Actual: <null>
+     Which: not an <Instance of 'String'>
+  
+  package:matcher                         expect
+  test\reader_tags_golden_test.dart 59:9  main.<fn>.<fn>
+  
+00:00 +42 -5: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2029_line_start
+00:00 +42 -6: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2029_line_start [E]
+  Expected: '<content>REAL</content>'
+    Actual: <null>
+     Which: not an <Instance of 'String'>
+  
+  package:matcher                         expect
+  test\reader_tags_golden_test.dart 59:9  main.<fn>.<fn>
+  
+00:00 +42 -6: test/reader_tags_golden_test.dart: 标签清单解析保持兼容 解析 "<story-body>, SCENE:TEXT, story-body"
+00:00 +43 -6: test/reader_tags_golden_test.dart: 标签清单解析保持兼容 解析 "content, game、maintext"
+00:00 +44 -6: test/reader_tags_golden_test.dart: 标签清单解析保持兼容 解析 ""
+00:00 +45 -6: Some tests failed.
+
+Failing tests:
+  test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_before_text
+  test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_line_start
+  test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2028_before_text
+  test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2029_line_start
+  ... and 2 more
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

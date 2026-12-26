@@ -65,6 +65,10 @@ const cases = [
   {name: 'reference_self_closing_selected', raw: '<content/>正文', tags: d},
   {name: 'reference_unclosed_inline_then_tilde_fence', raw: '草稿 `无闭合\n~~~\n<content>示例</content>\n~~~', tags: d},
   {name: 'reference_malformed_nested_hidden', raw: '<thinking>HID<think><game>FAKE</game></think></thinking><maintext>通过</maintext>', tags: multi},
+  {name: 'reference_fence_close_lone_cr_before_text', raw: '```\n<content>OK</content>\n```\rTEXT<content>REAL</content>', tags: d},
+  {name: 'reference_fence_close_lone_cr_line_start', raw: '```\n<content>OK</content>\r```\rTEXT<content>REAL</content>', tags: d},
+  {name: 'reference_fence_close_u2028_before_text', raw: '```\n<content>OK</content>\n```\u2028TEXT<content>REAL</content>', tags: d},
+  {name: 'reference_fence_close_u2029_line_start', raw: '```\n<content>OK</content>\u2029```\u2029TEXT<content>REAL</content>', tags: d},
 ];
 
 const expected = cases.map(({name, raw, tags}) => {
@@ -117,5 +121,8 @@ for (const item of golden.parseCases) {
   delete item.actual;
 }
 
-writeFileSync(outPath, `${JSON.stringify(golden, null, 2)}\n`, 'utf8');
+const serialized = JSON.stringify(golden, null, 2)
+  .replace(/\u2028/g, '\\u2028')
+  .replace(/\u2029/g, '\\u2029');
+writeFileSync(outPath, `${serialized}\n`, 'utf8');
 console.log(`wrote ${cases.length} cases and ${parseCases.length} parse cases -> ${outPath}`);

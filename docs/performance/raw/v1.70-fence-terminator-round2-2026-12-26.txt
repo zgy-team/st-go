@@ -1,0 +1,53 @@
+00:00 +0: loading test/reader_tags_regression_test.dart
+00:00 +0: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +1: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:00 +2: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +3: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +4: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +5: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +6: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +7: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +8: test/reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +9: test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 缺失原因按当前标签区分为未闭合、示例隐藏与空正文
+00:00 +10: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 金样包含 9 个 Issue 场景与完整边界集
+00:00 +11: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 金样包含 9 个 Issue 场景与完整边界集
+00:00 +12: test/reader_tags_regression_test.dart: 围栏闭合行结束符与 st-remote 0.1.23 参考一致 孤立 CR、LS、PS 可结束闭合围栏，围栏后的真实正文不被吞
+00:00 +13: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:00 +14: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:00 +15: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_inline_example
+00:00 +16: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_code_fence_example
+00:00 +17: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_escaped_example
+00:00 +18: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_long_fence_example
+00:00 +19: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_mixed_example_and_real
+00:00 +20: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_normal_nested
+00:00 +21: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_unclosed_body
+00:00 +22: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_hidden_example
+00:00 +23: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_prex_scaffold
+00:00 +24: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_tilde_fence_example
+00:00 +25: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_comment_example
+00:00 +26: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_script_example
+00:00 +27: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_style_example
+00:00 +28: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_custom_style_body
+00:00 +29: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_adjacent_body_tags
+00:00 +30: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_nested_custom_body
+00:00 +31: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_long_fence_nested
+00:00 +32: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_raw_script_unclosed_inline
+00:00 +33: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_style_fake_close
+00:00 +34: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_outer_with_unclosed_sibling
+00:00 +35: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_empty_after_hidden
+00:00 +36: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_unclosed_inline_prev_paragraph
+00:00 +37: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_unwrap_preserve_code_marks
+00:00 +38: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_closed_attrs_case
+00:00 +39: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_img_only
+00:00 +40: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_hr_only
+00:00 +41: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_self_closing_selected
+00:00 +42: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_unclosed_inline_then_tilde_fence
+00:00 +43: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_malformed_nested_hidden
+00:00 +44: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_before_text
+00:00 +45: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_lone_cr_line_start
+00:00 +46: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2028_before_text
+00:00 +47: test/reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_fence_close_u2029_line_start
+00:00 +48: test/reader_tags_golden_test.dart: 标签清单解析保持兼容 解析 "<story-body>, SCENE:TEXT, story-body"
+00:00 +49: test/reader_tags_golden_test.dart: 标签清单解析保持兼容 解析 "content, game、maintext"
+00:00 +50: test/reader_tags_golden_test.dart: 标签清单解析保持兼容 解析 ""
+00:00 +51: All tests passed!

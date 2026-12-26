@@ -30,7 +30,7 @@ void main() {
   group('正文标签投影与 st-remote 0.1.23 跨语言金样一致', () {
     final cases = (golden['cases'] as List).cast<Map<String, dynamic>>();
     test('金样包含 9 个 Issue 场景与完整边界集', () {
-      expect(cases.length, 30);
+      expect(cases.length, 34);
       for (final name in [
         'issue_broken_child',
         'issue_inline_example',
@@ -41,6 +41,10 @@ void main() {
         'issue_normal_nested',
         'issue_unclosed_body',
         'issue_hidden_example',
+        'reference_fence_close_lone_cr_before_text',
+        'reference_fence_close_lone_cr_line_start',
+        'reference_fence_close_u2028_before_text',
+        'reference_fence_close_u2029_line_start',
       ]) {
         expect(cases.map((c) => c['name']), contains(name));
       }

@@ -229,6 +229,10 @@ int? _findInlineCloseEnd(String source, int from, int runLength) {
 
 /// 找围栏闭合行（同字符、长度不少于开始围栏、行首 0–3 空格、仅空白尾随）。
 /// 返回值与 JS 参考实现一致：闭合行尾随空白之后、`\r?\n` 之前的位置。
+///
+/// JS 参考的 `^ … (?=\r?$) gm` 把孤立 `\r`、U+2028、U+2029 也视为行终止符，
+/// 既允许这些字符结束闭合行，也允许它们开启下一条闭合候选行。这里保持与参考
+/// 相同；开始围栏的 info/行首判断仍与参考一致，只按 `\n` 定位。
 int? _findFenceCloseEnd(String source, int from, int marker, int minCount) {
   final n = source.length;
   var lineStart = from;
@@ -252,15 +256,23 @@ int? _findFenceCloseEnd(String source, int from, int marker, int minCount) {
         }
         if (p == n) return p;
         final c = source.codeUnitAt(p);
-        if (c == 10) return p;
-        if (c == 13 && (p + 1 == n || source.codeUnitAt(p + 1) == 10)) {
+        if (c == 10 || c == 13 || c == 0x2028 || c == 0x2029) {
           return p;
         }
       }
     }
-    final nextNewline = source.indexOf('\n', lineStart);
-    if (nextNewline < 0) break;
-    lineStart = nextNewline + 1;
+    var next = lineStart;
+    while (next < n) {
+      final c = source.codeUnitAt(next);
+      if (c == 10 || c == 13 || c == 0x2028 || c == 0x2029) break;
+      next++;
+    }
+    if (next >= n) break;
+    final isCrLf =
+        source.codeUnitAt(next) == 13 &&
+        next + 1 < n &&
+        source.codeUnitAt(next + 1) == 10;
+    lineStart = next + (isCrLf ? 2 : 1);
   }
   return null;
 }

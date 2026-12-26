@@ -1,0 +1,17 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: 同一头像只取一次，null 与失败不缓存，空头像不请求
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: 超过 limit 丢最旧的，clear 后重新取
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/filters_test.dart: 空查询原样返回，查询前后空白忽略
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/filters_test.dart: 角色按名字、标签、作者筛选，大小写不敏感
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/filters_test.dart: 对话按角色名或聊天文件名筛选
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: txt 带发送者与时间，空时间不显示
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: md 加标题，includeDates=false 不带时间
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: json 可解析，字段齐全，可选去掉 send_date
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: includeDates=false 时 JSON 不含导出时间和消息时间
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: includeDates=false 的文件名不含导出时间戳
+00:00 +10: T:/Github/SillyTavern/APP/st-go/app/test/export_test.dart: 文件名去掉非法字符并截断
+00:02 +11: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget avatar 与 chat 都非空才成立
+00:02 +12: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget floor 只接受非负整数（数字或字符串），其余丢弃
+00:02 +13: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: NotificationTarget.path 编码成 /chat 查询参数，floor 可选
+00:02 +14: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: 没有原生宿主时 takePending 静默返回 null
+00:02 +15: All tests passed!

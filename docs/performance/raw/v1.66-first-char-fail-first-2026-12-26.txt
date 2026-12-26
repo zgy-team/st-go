@@ -1,0 +1,325 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart
+00:00 +0: firstChar keeps existing empty and plain text behavior
+00:00 +1: firstChar does not split an emoji surrogate pair
+00:00 +1 -1: firstChar does not split an emoji surrogate pair [E]
+  Expected: '😀'
+    Actual: '�'
+     Which: is different. Both strings start the same, but the actual value is missing the following trailing characters: �
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\first_char_test.dart 21:7                      main.<fn>.<fn>
+  
+00:00 +1 -1: firstChar keeps a complete combining sequence
+00:00 +1 -2: firstChar keeps a complete combining sequence [E]
+  Expected: 'é'
+    Actual: 'e'
+     Which: is different. Both strings start the same, but the actual value is missing the following trailing characters: ́
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\first_char_test.dart 26:7                      main.<fn>.<fn>
+  
+00:00 +1 -2: firstChar takes the first grapheme cluster for flags and ZWJ emoji
+00:00 +1 -3: firstChar takes the first grapheme cluster for flags and ZWJ emoji [E]
+  Expected: '🇨🇳'
+    Actual: '�'
+     Which: is different. Both strings start the same, but the actual value is missing the following trailing characters: �🇳
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\first_char_test.dart 30:7                      main.<fn>.<fn>
+  
+00:00 +1 -3: CharacterAvatar fallback renders a complete emoji initial
+══╡ EXCEPTION CAUGHT BY PAINTING LIBRARY ╞══════════════════════════════════════════════════════════
+The following ArgumentError was thrown while building a TextSpan:
+Invalid argument(s): string is not well-formed UTF-16
+
+When the exception was thrown, this was the stack:
+#0      _NativeParagraphBuilder.addText (dart:ui/text.dart:3751:7)
+#1      TextSpan.build (package:flutter/src/painting/text_span.dart:298:17)
+#2      TextPainter._createParagraph (package:flutter/src/painting/text_painter.dart:1252:10)
+#3      TextPainter.layout (package:flutter/src/painting/text_painter.dart:1313:64)
+#4      RenderParagraph._layoutTextWithConstraints (package:flutter/src/rendering/paragraph.dart:919:9)
+#5      RenderParagraph.performLayout (package:flutter/src/rendering/paragraph.dart:982:5)
+#6      RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#7      RenderPositionedBox.performLayout (package:flutter/src/rendering/shifted_box.dart:478:14)
+#8      RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#9      RenderPadding.performLayout (package:flutter/src/rendering/shifted_box.dart:258:12)
+#10     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#11     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#12     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#13     RenderConstrainedBox.performLayout (package:flutter/src/rendering/proxy_box.dart:310:14)
+#14     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#15     MultiChildLayoutDelegate.layoutChild (package:flutter/src/rendering/custom_layout.dart:180:12)
+#16     _ScaffoldLayout.performLayout (package:material_ui/src/scaffold.dart:1217:7)
+#17     MultiChildLayoutDelegate._callPerformLayout (package:flutter/src/rendering/custom_layout.dart:246:7)
+#18     RenderCustomMultiChildLayoutBox.performLayout (package:flutter/src/rendering/custom_layout.dart:414:14)
+#19     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#20     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#21     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#22     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#23     _RenderCustomClip.performLayout (package:flutter/src/rendering/proxy_box.dart:1554:11)
+#24     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#25     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#26     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#27     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#28     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#29     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#30     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#31     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#32     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#33     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#34     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#35     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#36     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#37     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#38     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#39     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#40     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#41     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#42     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#43     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#44     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#45     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#46     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#47     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#48     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#49     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#50     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#51     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#52     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#53     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#54     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#55     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#56     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#57     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#58     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#59     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#60     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#61     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#62     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#63     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#64     RenderOffstage.performLayout (package:flutter/src/rendering/proxy_box.dart:3860:13)
+#65     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#66     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#67     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#68     _RenderTheaterMixin.layoutChild (package:flutter/src/widgets/overlay.dart:1125:13)
+#69     _RenderTheater.performLayout (package:flutter/src/widgets/overlay.dart:1490:9)
+#70     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#71     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#72     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#73     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#74     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#75     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#76     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#77     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#78     RenderCustomPaint.performLayout (package:flutter/src/rendering/custom_paint.dart:571:11)
+#79     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#80     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#81     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#82     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#83     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#84     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#85     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#86     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#87     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#88     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#89     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#90     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#91     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#92     RenderView.performLayout (package:flutter/src/rendering/view.dart:291:12)
+#93     RenderObject._layoutWithoutResize (package:flutter/src/rendering/object.dart:2777:7)
+#94     PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1175:18)
+#95     PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1188:15)
+#96     AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:2542:27)
+#97     RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:558:5)
+#98     SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1433:15)
+#99     SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1348:9)
+#100    AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:2369:9)
+#102    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#103    AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:2358:27)
+#104    WidgetTester.pumpWidget.<anonymous closure> (package:flutter_test/src/widget_tester.dart:598:22)
+#106    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#107    WidgetTester.pumpWidget (package:flutter_test/src/widget_tester.dart:595:27)
+#108    main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart:38:18)
+#109    testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:29)
+<asynchronous suspension>
+#110    TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 3 frames from dart:async and package:stack_trace)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: '😀'
+  Actual: '�'
+   Which: is different. Both strings start the same, but the actual value is missing the following
+trailing characters: �
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart:57:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart line 57
+The test description was:
+  CharacterAvatar fallback renders a complete emoji initial
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following message was thrown:
+Multiple exceptions (2) were detected during the running of the current test, and at least one was
+unexpected.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:00 +1 -4: CharacterAvatar fallback renders a complete emoji initial [E]
+  Test failed. See exception logs above.
+  The test description was: CharacterAvatar fallback renders a complete emoji initial
+  
+00:00 +1 -4: ChatsPage list tile keeps an emoji name initial intact
+══╡ EXCEPTION CAUGHT BY PAINTING LIBRARY ╞══════════════════════════════════════════════════════════
+The following ArgumentError was thrown while building a TextSpan:
+Invalid argument(s): string is not well-formed UTF-16
+
+When the exception was thrown, this was the stack:
+#0      _NativeParagraphBuilder.addText (dart:ui/text.dart:3751:7)
+#1      TextSpan.build (package:flutter/src/painting/text_span.dart:298:17)
+#2      TextPainter._createParagraph (package:flutter/src/painting/text_painter.dart:1252:10)
+#3      TextPainter.layout (package:flutter/src/painting/text_painter.dart:1313:64)
+#4      RenderParagraph._layoutTextWithConstraints (package:flutter/src/rendering/paragraph.dart:919:9)
+#5      RenderParagraph.performLayout (package:flutter/src/rendering/paragraph.dart:982:5)
+#6      RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#7      RenderPositionedBox.performLayout (package:flutter/src/rendering/shifted_box.dart:478:14)
+#8      RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#9      RenderPadding.performLayout (package:flutter/src/rendering/shifted_box.dart:258:12)
+#10     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#11     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#12     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#13     RenderConstrainedBox.performLayout (package:flutter/src/rendering/proxy_box.dart:310:14)
+#14     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#15     ChildLayoutHelper.layoutChild (package:flutter/src/rendering/layout_helper.dart:65:11)
+#16     _RenderListTile._computeSizes (package:material_ui/src/list_tile.dart:1569:63)
+#17     _RenderListTile.performLayout (package:material_ui/src/list_tile.dart:1721:27)
+#18     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#19     RenderPadding.performLayout (package:flutter/src/rendering/shifted_box.dart:258:12)
+#20     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#21     RenderPadding.performLayout (package:flutter/src/rendering/shifted_box.dart:258:12)
+#22     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#23     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#24     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#25     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#26     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#27     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#28     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#29     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#30     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#31     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#32     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#33     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#34     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#35     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#36     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#37     RenderSliverList.performLayout (package:flutter/src/rendering/sliver_list.dart:209:28)
+#38     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#39     RenderSliverEdgeInsetsPadding.performLayout (package:flutter/src/rendering/sliver_padding.dart:133:12)
+#40     RenderSliverPadding.performLayout (package:flutter/src/rendering/sliver_padding.dart:367:11)
+#41     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#42     RenderViewportBase.layoutChildSequence (package:flutter/src/rendering/viewport.dart:818:13)
+#43     RenderViewport._attemptLayout (package:flutter/src/rendering/viewport.dart:1829:12)
+#44     RenderViewport.performLayout (package:flutter/src/rendering/viewport.dart:1722:20)
+#45     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#46     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#47     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#48     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#49     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#50     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#51     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#52     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#53     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#54     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#55     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#56     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#57     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#58     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#59     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#60     RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:116:18)
+#61     _RenderCustomClip.performLayout (package:flutter/src/rendering/proxy_box.dart:1554:11)
+#62     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#63     ChildLayoutHelper.layoutChild (package:flutter/src/rendering/layout_helper.dart:65:11)
+#64     RenderStack._computeSize (package:flutter/src/rendering/stack.dart:644:43)
+#65     RenderStack.performLayout (package:flutter/src/rendering/stack.dart:679:12)
+#66     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#67     ChildLayoutHelper.layoutChild (package:flutter/src/rendering/layout_helper.dart:65:11)
+#68     RenderFlex._computeSizes (package:flutter/src/rendering/flex.dart:1267:26)
+#69     RenderFlex.performLayout (package:flutter/src/rendering/flex.dart:1321:32)
+#70     RenderObject.layout (package:flutter/src/rendering/object.dart:2929:7)
+#71     MultiChildLayoutDelegate.layoutChild (package:flutter/src/rendering/custom_layout.dart:180:12)
+#72     _ScaffoldLayout.performLayout (package:material_ui/src/scaffold.dart:1217:7)
+#73     MultiChildLayoutDelegate._callPerformLayout (package:flutter/src/rendering/custom_layout.dart:246:7)
+#74     RenderCustomMultiChildLayoutBox.performLayout (package:flutter/src/rendering/custom_layout.dart:414:14)
+#75     RenderObject._layoutWithoutResize (package:flutter/src/rendering/object.dart:2777:7)
+#76     PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1175:18)
+#77     PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1188:15)
+#78     AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:2542:27)
+#79     RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:558:5)
+#80     SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1433:15)
+#81     SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1348:9)
+#82     AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:2369:9)
+#84     TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#85     AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:2358:27)
+#86     WidgetTester.pumpAndSettle.<anonymous closure> (package:flutter_test/src/widget_tester.dart:719:23)
+#88     TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)
+#89     WidgetTester.pumpAndSettle (package:flutter_test/src/widget_tester.dart:712:27)
+#90     main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart:75:18)
+<asynchronous suspension>
+#91     testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#92     TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 3 frames from dart:async and package:stack_trace)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: '😀'
+  Actual: '�'
+   Which: is different. Both strings start the same, but the actual value is missing the following
+trailing characters: �
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart:82:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart line 82
+The test description was:
+  ChatsPage list tile keeps an emoji name initial intact
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following message was thrown:
+Multiple exceptions (2) were detected during the running of the current test, and at least one was
+unexpected.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +1 -5: ChatsPage list tile keeps an emoji name initial intact [E]
+  Test failed. See exception logs above.
+  The test description was: ChatsPage list tile keeps an emoji name initial intact
+  
+00:01 +1 -5: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: CharacterAvatar fallback renders a complete emoji initial
+  T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: ChatsPage list tile keeps an emoji name initial intact
+  T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: firstChar does not split an emoji surrogate pair
+  T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: firstChar keeps a complete combining sequence
+  T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: firstChar takes the first grapheme cluster for flags and ZWJ emoji

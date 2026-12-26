@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 只读切换 swipe：写操作入口禁用并说明原因，复制仍取当前显示版本；切回原文恢复
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

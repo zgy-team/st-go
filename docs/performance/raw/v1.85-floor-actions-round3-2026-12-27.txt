@@ -1,0 +1,14 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/floor_actions_test.dart
+00:00 +0: availableFloorActions 对应设计稿 §6.3 最后一楼是角色楼：复制、编辑、删除、重 roll、手动 tag
+00:00 +1: availableFloorActions 对应设计稿 §6.3 非最后一楼：不给重 roll；用户楼：只给编辑
+00:00 +2: availableFloorActions 对应设计稿 §6.3 已有 bbi_image 标签（含大小写/闭合/带属性）的助手楼不给手动 tag
+00:00 +3: availableFloorActions 对应设计稿 §6.3 手动 tag 的可用性跟随 observe（能力门只禁用 tag，不影响其他操作）
+00:00 +4: availableFloorActions 对应设计稿 §6.3 系统楼 / 缺时间戳 / 同一 send_date 重复：没有操作
+00:00 +5: availableFloorActions 对应设计稿 §6.3 越界下标：没有操作
+00:00 +6: availableFloorActions 对应设计稿 §6.3 复制正文是纯本地操作：不依赖柏宝绘状态且不属于远端 action
+00:00 +7: availableFloorActions 对应设计稿 §6.3 只读候选 swipe：只开放复制，编辑/删除/重 roll/tag 均禁用并说明原因
+00:00 +8: availableFloorActions 对应设计稿 §6.3 只读候选 swipe：用户楼的编辑也禁用，复制仍可用
+00:00 +9: availableFloorActions 对应设计稿 §6.3 未指定或等于服务器当前 swipe：写动作保持原有可用状态
+00:00 +10: confirmFloorRef：操作前复核 快照没变 → 通过；内容改了或删了一楼 → 拒绝
+00:00 +11: canTagFloor 与插件 manual-tag.js 对齐 仅非空、非用户、非系统的无 tag 助手楼可生成
+00:00 +12: All tests passed!

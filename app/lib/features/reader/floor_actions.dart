@@ -1,6 +1,7 @@
 import 'package:st_protocol/st_protocol.dart';
 
 import '../remote/remote_status.dart';
+import 'swipe.dart';
 
 /// 阅读器里对某一楼可用的操作（设计稿 §6.3）。
 enum FloorActionKind { copy, edit, delete, roll, tag }
@@ -48,27 +49,48 @@ List<Map<String, Object?>> snapshotRows(List<ChatMessage> messages) => [
 /// - `roll` 只给最后一楼，且用户楼不给
 /// - `delete` 不给用户楼
 /// - `tag` 只给尚无 tag 的助手楼；带给 [observe] 时按协议门禁用并附原因
+/// - 正在查看非当前 swipe 的只读版本时，仅 [FloorActionKind.copy] 可用，
+///   其他动作禁用并说明需切回原文版本
 List<FloorActionOption> availableFloorActions(
   List<ChatMessage> messages,
   int index, {
   RemoteObserve? observe,
+  int? viewedSwipe,
 }) {
   if (index < 0 || index >= messages.length) return const [];
   final rows = snapshotRows(messages);
   final ref = floorRef(rows, index);
   if (ref == null) return const [];
+  final readOnly = isReadOnlySwipeView(messages[index], viewedSwipe);
   final isLast = index == messages.length - 1;
   final tagHint = observe == null
       ? '正在确认电脑端柏宝绘状态'
       : (tagBlockReason(observe) ?? '');
   return [
     const FloorActionOption(FloorActionKind.copy, '复制正文'),
-    const FloorActionOption(FloorActionKind.edit, '编辑'),
-    if (!ref.isUser) const FloorActionOption(FloorActionKind.delete, '删除'),
+    FloorActionOption(
+      FloorActionKind.edit,
+      '编辑',
+      hint: readOnly ? readOnlySwipeHint : '',
+    ),
+    if (!ref.isUser)
+      FloorActionOption(
+        FloorActionKind.delete,
+        '删除',
+        hint: readOnly ? readOnlySwipeHint : '',
+      ),
     if (isLast && !ref.isUser)
-      const FloorActionOption(FloorActionKind.roll, '重 roll'),
+      FloorActionOption(
+        FloorActionKind.roll,
+        '重 roll',
+        hint: readOnly ? readOnlySwipeHint : '',
+      ),
     if (!ref.isUser && canTagFloor(messages, index))
-      FloorActionOption(FloorActionKind.tag, '柏宝绘 tag', hint: tagHint),
+      FloorActionOption(
+        FloorActionKind.tag,
+        '柏宝绘 tag',
+        hint: readOnly ? readOnlySwipeHint : tagHint,
+      ),
   ];
 }
 

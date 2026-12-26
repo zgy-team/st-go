@@ -1439,14 +1439,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     }
     final messages = _messages;
     if (messages == null || index < 0 || index >= messages.length) return;
-    final options = availableFloorActions(messages, index, observe: _observe);
+    final msg = messages[index];
+    final shownSwipe = _swipeView[msg.index] ?? initialSwipeIndex(msg);
+    final options = availableFloorActions(
+      messages,
+      index,
+      observe: _observe,
+      viewedSwipe: shownSwipe,
+    );
     if (options.isEmpty) {
       _showSnack('这一楼不能操作（缺少时间戳、重复或被系统隐藏）');
       return;
     }
     final selectedRef = floorRef(snapshotRows(messages), index);
     if (selectedRef == null) return;
-    final msg = messages[index];
     final who = msg.name.isEmpty ? (msg.isUser ? '用户' : '角色') : msg.name;
     final kind = await showModalBottomSheet<FloorActionKind>(
       context: context,
@@ -1483,6 +1489,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       ),
     );
     if (kind == null || !mounted || !_isCurrentSession(session)) return;
+    if (kind != FloorActionKind.copy &&
+        _isViewingReadOnlySwipe(_messages ?? messages, index)) {
+      _showSnack(readOnlySwipeHint);
+      return;
+    }
     if (kind == FloorActionKind.copy) {
       // 弹层打开期间自动同步可能已改写、替换或删除了这一楼。复制只允许
       // 使用当前快照里仍与选中 ref 一致的正文，不能把菜单创建时捕获的
@@ -1621,6 +1632,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       await _refresh(manual: true);
       return;
     }
+    if (kind != FloorActionKind.copy &&
+        _isViewingReadOnlySwipe(messages, selectedRef.index)) {
+      _showSnack(readOnlySwipeHint);
+      return;
+    }
     if (kind == FloorActionKind.tag &&
         !canTagFloor(messages, selectedRef.index)) {
       _showSnack('这楼已有 tag、不是助手回复或已编辑，不能生成');
@@ -1658,6 +1674,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         _showSnack('这一楼已经变了，已刷新，请重新选择');
         if (mounted) setState(() => _sending = false);
         await _refresh(manual: true);
+        return;
+      }
+      if (kind != FloorActionKind.copy &&
+          _isViewingReadOnlySwipe(latest, selectedRef.index)) {
+        _showSnack(readOnlySwipeHint);
         return;
       }
       if (kind == FloorActionKind.tag &&
@@ -1702,6 +1723,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     final next = shiftSwipe(m, shown, delta);
     if (next == shown) return;
     setState(() => _swipeView[m.index] = next);
+  }
+
+  /// 指定楼层当前是否显示服务器当前 swipe 之外的只读候选版本。
+  bool _isViewingReadOnlySwipe(List<ChatMessage> messages, int index) {
+    if (index < 0 || index >= messages.length) return false;
+    final m = messages[index];
+    final shown = _swipeView[m.index] ?? initialSwipeIndex(m);
+    return isReadOnlySwipeView(m, shown);
   }
 
   void _jumpToFloor(int index) {

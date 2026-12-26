@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:st_go/features/reader/floor_actions.dart';
+import 'package:st_go/features/reader/swipe.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 ChatMessage _msg(
@@ -18,6 +19,18 @@ ChatMessage _msg(
   'is_system': system,
   'extra': <String, Object?>{},
 }, index: index);
+
+ChatMessage _swipeMsg(int index, {bool isUser = false, int swipeId = 0}) =>
+    ChatMessage.fromJson({
+      'name': isUser ? 'user' : 'Alice',
+      'is_user': isUser,
+      'send_date': '2025-12-24T12:00:0$index',
+      'mes': '当前原文',
+      'swipe_id': swipeId,
+      'swipes': ['当前原文', '只读候选正文'],
+      'is_system': false,
+      'extra': <String, Object?>{},
+    }, index: index);
 
 List<FloorActionKind> _kinds(List<ChatMessage> m, int i) => [
   for (final o in availableFloorActions(m, i)) o.kind,
@@ -161,6 +174,65 @@ void main() {
       expect(copy.enabled, isTrue);
       expect(copy.action, 'copy');
       expect(RemoteActions.all, isNot(contains(copy.action)));
+    });
+
+    test('只读候选 swipe：只开放复制，编辑/删除/重 roll/tag 均禁用并说明原因', () {
+      final msgs = [_swipeMsg(0)];
+      final options = availableFloorActions(
+        msgs,
+        0,
+        observe: _tagObserve(),
+        viewedSwipe: 1,
+      );
+      final copy = options.singleWhere((o) => o.kind == FloorActionKind.copy);
+      expect(copy.enabled, isTrue);
+      for (final kind in [
+        FloorActionKind.edit,
+        FloorActionKind.delete,
+        FloorActionKind.roll,
+        FloorActionKind.tag,
+      ]) {
+        final option = options.singleWhere((o) => o.kind == kind);
+        expect(option.enabled, isFalse, reason: '$kind');
+        expect(option.hint, readOnlySwipeHint, reason: '$kind');
+      }
+      expect(isReadOnlySwipeView(msgs[0], 1), isTrue);
+      expect(isReadOnlySwipeView(msgs[0], 0), isFalse);
+      expect(isReadOnlySwipeView(msgs[0], null), isFalse);
+    });
+
+    test('只读候选 swipe：用户楼的编辑也禁用，复制仍可用', () {
+      final msgs = [_swipeMsg(0, isUser: true)];
+      final options = availableFloorActions(msgs, 0, viewedSwipe: 1);
+      expect(options.map((o) => o.kind), const [
+        FloorActionKind.copy,
+        FloorActionKind.edit,
+      ]);
+      expect(options.first.enabled, isTrue);
+      expect(options.last.enabled, isFalse);
+      expect(options.last.hint, readOnlySwipeHint);
+    });
+
+    test('未指定或等于服务器当前 swipe：写动作保持原有可用状态', () {
+      final msgs = [_swipeMsg(0, swipeId: 1)];
+      for (final viewedSwipe in [null, 1]) {
+        final options = availableFloorActions(
+          msgs,
+          0,
+          observe: _tagObserve(),
+          viewedSwipe: viewedSwipe,
+        );
+        for (final kind in [
+          FloorActionKind.edit,
+          FloorActionKind.delete,
+          FloorActionKind.roll,
+          FloorActionKind.tag,
+        ]) {
+          final option = options.singleWhere((o) => o.kind == kind);
+          expect(option.enabled, isTrue, reason: '$viewedSwipe $kind');
+          expect(option.hint, isEmpty, reason: '$viewedSwipe $kind');
+        }
+      }
     });
   });
 

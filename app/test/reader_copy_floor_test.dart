@@ -322,4 +322,66 @@ void main() {
       expect(client.enqueueCalls, 0);
     });
   });
+
+  testWidgets('只读切换 swipe：写操作入口禁用并说明原因，复制仍取当前显示版本；切回原文恢复', (tester) async {
+    const readOnlyHint = '当前查看的是只读版本，切回原文版本后才能操作';
+    final copied = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = (call.arguments as Map).cast<String, dynamic>();
+            final text = args['text'];
+            if (text is String) copied.add(text);
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final client = _FakeClient();
+    await _withReader(tester, client, () async {
+      ListTile tileOf(String label) => tester.widget<ListTile>(
+        find
+            .ancestor(of: find.text(label), matching: find.byType(ListTile))
+            .first,
+      );
+
+      await tester.tap(find.byTooltip('下一版（只读）'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('第二版正文', findRichText: true), findsWidgets);
+      await tester.longPress(
+        find.textContaining('第二版正文', findRichText: true).first,
+      );
+      await tester.pumpAndSettle();
+      expect(tileOf('复制正文').enabled, isTrue);
+      for (final label in ['编辑', '删除', '重 roll', '柏宝绘 tag']) {
+        final tile = tileOf(label);
+        expect(tile.enabled, isFalse, reason: '只读 swipe 不应启用 $label');
+        expect(tile.onTap, isNull, reason: '只读 swipe 的 $label 不得可点');
+      }
+      expect(find.text(readOnlyHint), findsNWidgets(4));
+      await tester.tap(find.text('复制正文'));
+      await tester.pumpAndSettle();
+      expect(copied, ['<content>第二版正文</content>']);
+      expect(client.enqueueCalls, 0);
+
+      await tester.tap(find.byTooltip('上一版（只读）'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('第一版正文', findRichText: true), findsWidgets);
+      await tester.longPress(
+        find.textContaining('第一版正文', findRichText: true).first,
+      );
+      await tester.pumpAndSettle();
+      for (final label in ['编辑', '删除', '重 roll', '柏宝绘 tag']) {
+        expect(
+          tileOf(label).enabled,
+          isTrue,
+          reason: '切回服务器当前 swipe 后应恢复 $label',
+        );
+      }
+      expect(find.text(readOnlyHint), findsNothing);
+      expect(client.enqueueCalls, 0);
+    });
+  });
 }

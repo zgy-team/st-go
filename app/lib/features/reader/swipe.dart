@@ -37,6 +37,16 @@ String swipeText(ChatMessage m, int index) {
   return texts[index];
 }
 
+/// 只读候选版本下，楼层写操作的统一禁用提示。
+const readOnlySwipeHint = '当前查看的是只读版本，切回原文版本后才能操作';
+
+/// 当前显示的是否不是服务器 `swipe_id` 指向的当前版本。
+///
+/// `viewedSwipe == null` 表示沿用服务器当前版本；任何与当前版本不同的
+/// 下标都只是本地浏览的只读候选，不能把写动作套到服务器当前 swipe 上。
+bool isReadOnlySwipeView(ChatMessage m, int? viewedSwipe) =>
+    viewedSwipe != null && viewedSwipe != initialSwipeIndex(m);
+
 /// 快照替换后把只读 swipe 选择迁到同一楼的新下标。
 ///
 /// 楼层没有协议级唯一 ID；这里只做可证明的一对一匹配，宁可不保留本地

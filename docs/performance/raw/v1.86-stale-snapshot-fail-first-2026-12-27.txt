@@ -1,0 +1,22 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存
+00:00 +0 -1: 落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存 [E]
+  Expected: 'A1 基线'
+    Actual: 'A2 中间版本'
+     Which: is different.
+            Expected: A1 基线
+              Actual: A2 中间版本
+                       ^
+             Differ at offset 1
+  已观察到 v3 时，v2 的迟到落盘必须回滚，不能污染缓存
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\sync_coordinator_test.dart 594:5               main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存

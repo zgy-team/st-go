@@ -315,4 +315,33 @@ void main() {
       expect(healed.messages[i].isSystem, isFalse);
     }
   });
+
+  test('快照落盘最终版本门失败时回滚整个事务，不影响已有缓存', () async {
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    addTearDown(db.close);
+    const base = 'https://st.test';
+    const avatar = 'a.png';
+    const chat = 'chat1';
+    await db.saveSnapshot(base, 'alice', avatar, chat, [
+      _msg(0, text: 'A1 基线'),
+    ]);
+
+    var checks = 0;
+    final saved = await db.saveSnapshot(base, 'alice', avatar, chat, [
+      _msg(0, text: 'A2 陈旧'),
+      _msg(1, text: 'A2 新增楼层'),
+    ], stillCurrent: () => ++checks < 2);
+    expect(checks, 2, reason: '事务开始与提交前都必须检查版本门');
+    expect(saved, isFalse, reason: '版本门在写入后失败必须回滚并返回 false');
+    final rolledBack = await db.loadSnapshot(base, 'alice', avatar, chat);
+    expect(rolledBack!.messages.single.mes, 'A1 基线');
+    expect(rolledBack.messages, hasLength(1));
+
+    final accepted = await db.saveSnapshot(base, 'alice', avatar, chat, [
+      _msg(0, text: 'A3 最新'),
+    ], stillCurrent: () => true);
+    expect(accepted, isTrue);
+    final updated = await db.loadSnapshot(base, 'alice', avatar, chat);
+    expect(updated!.messages.single.mes, 'A3 最新');
+  });
 }

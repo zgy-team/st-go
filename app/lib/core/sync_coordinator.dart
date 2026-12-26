@@ -745,19 +745,25 @@ class SyncCoordinator {
             continue;
           }
           final fetchedAt = DateTime.now().millisecondsSinceEpoch;
-          await repo.db.saveSnapshot(
+          final saved = await repo.db.saveSnapshot(
             repo.baseUrl,
             repo.account,
             s.target.avatar,
             _stripChat(s.target.chat),
             messages,
+            stillCurrent: () =>
+                _valid(s, gen) &&
+                s.snapshotGeneration == snapGen &&
+                s.readerAttached &&
+                s.seenVersion == requestedVersion,
           );
           if (!_valid(s, gen) ||
               s.snapshotGeneration != snapGen ||
               !s.readerAttached) {
             break;
           }
-          // 落盘期间版本又前进了：不把旧内容推给界面，立即重取新版本。
+          // 落盘期间版本又前进了：数据库已回滚旧快照，立即重取新版本。
+          if (!saved) continue;
           if (s.seenVersion != requestedVersion) continue;
           s.fetchedVersion = requestedVersion;
           s.hasFetchedSnapshot = true;

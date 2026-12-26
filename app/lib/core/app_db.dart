@@ -5,6 +5,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:st_protocol/st_protocol.dart';
 
+class _SnapshotStale implements Exception {
+  const _SnapshotStale();
+}
+
 /// 本地库（快照 / 消息 / 键值缓存 / 草稿 / 待定请求）。
 ///
 /// v4 起所有缓存行都带已认证账号 `account`；v3 及更早升级上来的旧行
@@ -302,75 +306,95 @@ class AppDb {
 
   // ---- 快照 / 消息（baseUrl + account + avatar + chatFile） ----
 
-  Future<void> saveSnapshot(
+  /// 测试用：在快照写入事务开始前触发，生产环境保持 null。
+  ///
+  /// 用来确定性地放慢落盘窗口，验证版本推进时迟到快照不会污染本地缓存。
+  Future<void> Function()? debugBeforeSnapshotCommit;
+
+  Future<bool> saveSnapshot(
     String baseUrl,
     String account,
     String avatar,
     String chatFile,
-    List<ChatMessage> messages,
-  ) async {
+    List<ChatMessage> messages, {
+    bool Function()? stillCurrent,
+  }) async {
+    final hook = debugBeforeSnapshotCommit;
+    if (hook != null) await hook();
     final now = DateTime.now().millisecondsSinceEpoch;
-    await _db.transaction((txn) async {
-      final rows = await txn.query(
-        'snapshots',
-        columns: ['id'],
-        where: 'base_url = ? AND account = ? AND avatar = ? AND chat_file = ?',
-        whereArgs: [baseUrl, account, avatar, chatFile],
-      );
-      int id;
-      Map<int, String> previous = const {};
-      if (rows.isEmpty) {
-        id = await txn.insert('snapshots', {
-          'base_url': baseUrl,
-          'account': account,
-          'avatar': avatar,
-          'chat_file': chatFile,
-          'fetched_at': now,
-        });
-      } else {
-        id = rows.first['id']! as int;
-        final oldRows = await txn.query(
-          'messages',
-          columns: ['idx', 'payload'],
-          where: 'snapshot_id = ?',
-          whereArgs: [id],
-        );
-        previous = {
-          for (final r in oldRows)
-            if (r['idx'] is int && r['payload'] is String)
-              r['idx']! as int: r['payload']! as String,
-        };
-        await txn.update(
+    try {
+      return await _db.transaction<bool>((txn) async {
+        // 进入事务时先检查一次；真正写入/提交前再检查一次，若版本已推进
+        // 则抛出让 SQLite 回滚，旧快照不得覆盖已观察到的更新版本。
+        if (stillCurrent != null && !stillCurrent()) return false;
+        final rows = await txn.query(
           'snapshots',
-          {'fetched_at': now},
-          where: 'id = ?',
-          whereArgs: [id],
+          columns: ['id'],
+          where:
+              'base_url = ? AND account = ? AND avatar = ? AND chat_file = ?',
+          whereArgs: [baseUrl, account, avatar, chatFile],
         );
-      }
-      final batch = txn.batch();
-      final nextIndexes = <int>{};
-      for (final m in messages) {
-        final payload = jsonEncode(m.raw);
-        nextIndexes.add(m.index);
-        if (previous[m.index] == payload) continue;
-        batch.insert('messages', {
-          'snapshot_id': id,
-          'idx': m.index,
-          'payload': payload,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-      // 删除已不存在的旧楼层（idx 由 parseSnapshot 保证连续；仍按集合兜底）。
-      for (final idx in previous.keys) {
-        if (!nextIndexes.contains(idx)) {
-          batch.delete(
+        int id;
+        Map<int, String> previous = const {};
+        if (rows.isEmpty) {
+          id = await txn.insert('snapshots', {
+            'base_url': baseUrl,
+            'account': account,
+            'avatar': avatar,
+            'chat_file': chatFile,
+            'fetched_at': now,
+          });
+        } else {
+          id = rows.first['id']! as int;
+          final oldRows = await txn.query(
             'messages',
-            where: 'snapshot_id = ? AND idx = ?',
-            whereArgs: [id, idx],
+            columns: ['idx', 'payload'],
+            where: 'snapshot_id = ?',
+            whereArgs: [id],
+          );
+          previous = {
+            for (final r in oldRows)
+              if (r['idx'] is int && r['payload'] is String)
+                r['idx']! as int: r['payload']! as String,
+          };
+          await txn.update(
+            'snapshots',
+            {'fetched_at': now},
+            where: 'id = ?',
+            whereArgs: [id],
           );
         }
-      }
-      await batch.commit(noResult: true);
-    });
+        final batch = txn.batch();
+        final nextIndexes = <int>{};
+        for (final m in messages) {
+          final payload = jsonEncode(m.raw);
+          nextIndexes.add(m.index);
+          if (previous[m.index] == payload) continue;
+          batch.insert('messages', {
+            'snapshot_id': id,
+            'idx': m.index,
+            'payload': payload,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+        // 删除已不存在的旧楼层（idx 由 parseSnapshot 保证连续；仍按集合兜底）。
+        for (final idx in previous.keys) {
+          if (!nextIndexes.contains(idx)) {
+            batch.delete(
+              'messages',
+              where: 'snapshot_id = ? AND idx = ?',
+              whereArgs: [id, idx],
+            );
+          }
+        }
+        await batch.commit(noResult: true);
+        if (stillCurrent != null && !stillCurrent()) {
+          throw const _SnapshotStale();
+        }
+        return true;
+      });
+    } on _SnapshotStale {
+      return false;
+    }
   }
 
   Future<({List<ChatMessage> messages, int fetchedAt})?> loadSnapshot(

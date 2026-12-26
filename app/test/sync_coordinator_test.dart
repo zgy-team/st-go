@@ -540,6 +540,75 @@ void main() {
     await close();
   });
 
+  test('落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存', () async {
+    var version = 'v1';
+    var current = _msgs(const ['A1 基线']);
+    var failChat = false;
+    await open();
+    client.onObserve = (t) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async {
+      if (failChat) {
+        throw StException(
+          StChannel.protocol,
+          'BAD_RESPONSE',
+          detail: '模拟 v3 快照重取失败',
+        );
+      }
+      return current;
+    };
+
+    coordinator.attachReader(_target);
+    await _waitFor(() => hasSnapshot('v1'));
+    expect(
+      (await repo.cachedChat(
+        _target.avatar,
+        _target.chat,
+      ))!.messages.single.mes,
+      'A1 基线',
+    );
+
+    var hookCalls = 0;
+    db.debugBeforeSnapshotCommit = () async {
+      hookCalls++;
+      if (hookCalls > 1) return;
+      // 在 v2 已通过前置版本检查、尚未写库的窗口内，observe 已推进到 v3。
+      version = 'v3';
+      current = _msgs(const ['A3 最新']);
+      failChat = true;
+      final refreshed = await coordinator.refreshNow(_target);
+      expect(refreshed?.chatVersion, 'v3');
+    };
+    version = 'v2';
+    current = _msgs(const ['A2 中间版本']);
+    final refreshed = await coordinator.refreshNow(_target);
+    expect(refreshed?.chatVersion, 'v2');
+    await _waitFor(() => hookCalls >= 1, reason: 'v2 快照进入落盘窗口');
+    await _waitFor(
+      () => events.whereType<SyncSnapshotErrorEvent>().isNotEmpty,
+      reason: 'v3 重取失败已上报',
+    );
+    db.debugBeforeSnapshotCommit = null;
+
+    expect(hasSnapshot('v2'), isFalse, reason: '旧版本不得推给界面');
+    final cached = await repo.cachedChat(_target.avatar, _target.chat);
+    expect(
+      cached!.messages.single.mes,
+      'A1 基线',
+      reason: '已观察到 v3 时，v2 的迟到落盘必须回滚，不能污染缓存',
+    );
+
+    // 重取成功后才能更新缓存与界面。
+    failChat = false;
+    version = 'v4';
+    current = _msgs(const ['A4 恢复']);
+    final recovered = await coordinator.refreshNow(_target);
+    expect(recovered?.chatVersion, 'v4');
+    await _waitFor(() => hasSnapshot('v4'), reason: '恢复后的最新快照');
+    final healed = await repo.cachedChat(_target.avatar, _target.chat);
+    expect(healed!.messages.single.mes, 'A4 恢复');
+    await close();
+  });
+
   test('前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求', () async {
     var version = 'v1';
     var current = _msgs(const ['第一版']);

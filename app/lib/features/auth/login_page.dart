@@ -26,6 +26,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _gatewayCode = TextEditingController();
   bool _busy = false;
   bool _gatewayRequired = false;
+  bool _gatewayAuthed = false;
   String? _totpPending;
   String? _error;
   List<String> _recentServers = const [];
@@ -50,6 +51,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
   }
 
+  void _pickServer(String server) {
+    if (_busy) return;
+    setState(() {
+      _server.text = server;
+      // 站点会话与服务器绑定：换地址后必须为新服务器重新过站点登录。
+      if (_gatewayAuthed) _gatewayAuthed = false;
+    });
+  }
+
+  void _onGatewayIdentityChanged(String _) {
+    if (!_gatewayAuthed) return;
+    setState(() => _gatewayAuthed = false);
+  }
+
   @override
   void dispose() {
     _server.dispose();
@@ -62,9 +77,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    if (_gatewayRequired) {
+    final gatewayPending = _gatewayRequired && !_gatewayAuthed;
+    if (gatewayPending) {
       if (_gatewayUser.text.trim().isEmpty) {
         setState(() => _error = '填站点账号');
         return;
@@ -78,39 +95,54 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         return;
       }
     }
+    // 本轮请求使用同一组输入；站点认证成功后的重试只走 ST 登录，
+    // 不能把站点凭据或两步验证码再次提交给首页网关。
+    final baseUrl = _server.text;
+    final handle = _handle.text.trim();
+    final password = _password.text;
+    final gatewayUser = _gatewayUser.text.trim();
+    final gatewayPassword = _gatewayPassword.text;
+    final gatewayCode = _gatewayCode.text.trim();
+    final pending = _totpPending;
     setState(() {
       _busy = true;
       _error = null;
     });
     final notifier = ref.read(sessionProvider.notifier);
     try {
-      if (_gatewayRequired) {
+      if (gatewayPending) {
         await notifier.loginGateway(
-          baseUrl: _server.text,
-          user: _gatewayUser.text.trim(),
-          password: _gatewayPassword.text,
-          code: _totpPending == null ? null : _gatewayCode.text.trim(),
-          pending: _totpPending,
+          baseUrl: baseUrl,
+          user: gatewayUser,
+          password: gatewayPassword,
+          code: pending == null ? null : gatewayCode,
+          pending: pending,
         );
+        if (!mounted) return;
         // 站点这步已过：清掉一次性 pending，之后重试只重走 ST 登录，
         // 不会拿已消费的 pending/旧验证码再打一次 2FA 接口。
         _totpPending = null;
         _gatewayCode.clear();
+        setState(() => _gatewayAuthed = true);
       }
       await notifier.login(
-        baseUrl: _server.text,
-        handle: _handle.text.trim(),
-        password: _password.text,
+        baseUrl: baseUrl,
+        handle: handle,
+        password: password,
       );
     } on StException catch (e) {
       if (!mounted) return;
       setState(() {
+        if (e.code == 'GATEWAY_REQUIRED') {
+          // 已通过的站点会话被服务器拒绝：下一次确需重新过站点登录。
+          _gatewayAuthed = false;
+        }
         if (e.code == 'GATEWAY_REQUIRED' ||
             e.code == 'GATEWAY_INVALID_CREDENTIALS' ||
             e.code == 'GATEWAY_FORBIDDEN') {
           _gatewayRequired = true;
           if (_gatewayUser.text.isEmpty) {
-            _gatewayUser.text = _handle.text.trim();
+            _gatewayUser.text = handle;
           }
         }
         if (e.code == 'GATEWAY_TOTP_REQUIRED') {
@@ -162,8 +194,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     TextFormField(
                       key: const ValueKey('login-server'),
                       controller: _server,
+                      enabled: !_busy,
                       keyboardType: TextInputType.url,
                       autocorrect: false,
+                      onChanged: _onGatewayIdentityChanged,
                       decoration: const InputDecoration(
                         labelText: '服务器地址',
                         hintText: 'https://<your-host>:8443',
@@ -202,9 +236,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               ),
                               onPressed: _busy
                                   ? null
-                                  : () => setState(() {
-                                      _server.text = server;
-                                    }),
+                                  : () => _pickServer(server),
                             ),
                         ],
                       ),
@@ -212,6 +244,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _handle,
+                      enabled: !_busy,
                       autocorrect: false,
                       decoration: const InputDecoration(
                         labelText: '账号（SillyTavern）',
@@ -224,6 +257,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _password,
+                      enabled: !_busy,
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText: '密码（SillyTavern）',
@@ -241,7 +275,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '这个地址前面还有一层站点登录，先填它的账号密码，再登 SillyTavern。',
+                        _gatewayAuthed
+                            ? '站点登录已完成；修正 SillyTavern 账号密码后可直接重试，无需重新验证站点。'
+                            : '这个地址前面还有一层站点登录，先填它的账号密码，再登 SillyTavern。',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.outline,
                         ),
@@ -249,7 +285,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _gatewayUser,
+                        enabled: !_busy,
                         autocorrect: false,
+                        onChanged: _onGatewayIdentityChanged,
                         decoration: const InputDecoration(
                           labelText: '站点账号',
                           prefixIcon: Icon(Icons.badge_outlined),
@@ -259,7 +297,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _gatewayPassword,
+                        enabled: !_busy,
                         obscureText: true,
+                        onChanged: _onGatewayIdentityChanged,
                         decoration: const InputDecoration(
                           labelText: '站点密码',
                           prefixIcon: Icon(Icons.key_outlined),
@@ -271,6 +311,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _gatewayCode,
+                          enabled: !_busy,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
                             labelText: '两步验证码（6 位）',
@@ -301,7 +342,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : Text(_gatewayRequired ? '登录站点并继续' : '登录'),
+                            : Text(
+                                _gatewayRequired
+                                    ? (_gatewayAuthed
+                                          ? '登录 SillyTavern'
+                                          : '登录站点并继续')
+                                    : '登录',
+                              ),
                       ),
                     ),
                     const SizedBox(height: 12),

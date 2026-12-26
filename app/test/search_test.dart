@@ -64,4 +64,28 @@ void main() {
     final hits = searchMessages(messages, 'a.b');
     expect(hits.map((h) => h.index), [0]);
   });
+
+  test('摘要字素簇边界不切碎 ZWJ 表情（命中在表情后）', () {
+    final family = '👨‍👩‍👧';
+    final body = '$family${'b' * 17}KEY';
+    final h = searchMessages([msg(0, body)], 'KEY').single;
+    expect(h.snippet, '…${'b' * 17}KEY');
+    expect(h.snippet.contains('\u200d'), isFalse);
+    expect(
+      h.snippet.substring(h.matchStart, h.matchStart + h.matchLength),
+      'KEY',
+    );
+  });
+
+  test('摘要字素簇边界不切碎 ZWJ 表情（命中在表情前）', () {
+    final family = '👨‍👩‍👧';
+    final body = 'KEY${'b' * 22}$family${'z' * 30}';
+    final h = searchMessages([msg(0, body)], 'KEY').single;
+    expect(h.snippet, 'KEY${'b' * 22}…');
+    expect(h.snippet.contains('\u200d'), isFalse);
+    expect(
+      h.snippet.substring(h.matchStart, h.matchStart + h.matchLength),
+      'KEY',
+    );
+  });
 }

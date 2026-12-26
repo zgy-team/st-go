@@ -2083,4 +2083,79 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-search-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final family = '👨‍👩‍👧';
+    final body = '$family${'b' * 17}KEY';
+    client.onChat = (a, c) async => _msgs(['初始文字', body]);
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('初始文字', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏快照',
+      );
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pump();
+      final searchBox = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
+      );
+      expect(searchBox, findsOneWidget);
+      await tester.enterText(searchBox, 'KEY');
+      await tester.pump();
+
+      // 命中在家庭表情后：摘要从完整字簇之后开始，不能留下孤立 ZWJ/半个表情。
+      expect(find.text('…${'b' * 17}KEY', findRichText: true), findsOneWidget);
+      final richTexts = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .map((w) => w.text.toPlainText());
+      expect(richTexts.where((t) => t.contains('\u200d')), isEmpty);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

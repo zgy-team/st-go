@@ -226,4 +226,56 @@ void main() {
     expect(session.gatewayPendings, [null, null]);
     expect(find.text('两步验证码（6 位）'), findsNothing);
   });
+
+  testWidgets('站点两步验证待定时修改站点账号，放弃旧账号挑战', (tester) async {
+    final session = _LoginFlowSession()
+      ..loginErrors.addAll(['GATEWAY_REQUIRED', null])
+      ..gatewayErrors.addAll(['GATEWAY_TOTP_REQUIRED', null]);
+    await _startWithGatewayRequired(tester, session, 'https://a.test');
+
+    await _enter(tester, 4, 'gw');
+    await _submit(tester);
+    expect(session.gatewayCalls, 1);
+    expect(session.gatewayUsers, ['u']);
+    expect(session.gatewayPendings, [null]);
+    expect(find.text('两步验证码（6 位）'), findsOneWidget);
+
+    // 旧实现只在站点认证已通过时重置；待验证码期间改站点账号，
+    // 仍保留旧 pending 并把新账号凭据配上旧挑战提交。
+    await _enter(tester, 3, 'other');
+    expect(find.text('两步验证码（6 位）'), findsNothing);
+    await _submit(tester);
+
+    expect(session.gatewayCalls, 2);
+    expect(session.gatewayUsers, ['u', 'other']);
+    expect(session.gatewayPasswords, ['gw', 'gw']);
+    expect(session.gatewayCodes, [null, null]);
+    expect(session.gatewayPendings, [null, null]);
+    expect(find.text('两步验证码（6 位）'), findsNothing);
+    expect(session.loginCalls, 2);
+  });
+
+  testWidgets('站点两步验证待定时修改站点密码，不沿用旧验证码', (tester) async {
+    final session = _LoginFlowSession()
+      ..loginErrors.addAll(['GATEWAY_REQUIRED', null])
+      ..gatewayErrors.addAll(['GATEWAY_TOTP_REQUIRED', null]);
+    await _startWithGatewayRequired(tester, session, 'https://a.test');
+
+    await _enter(tester, 4, 'gw');
+    await _submit(tester);
+    expect(find.text('两步验证码（6 位）'), findsOneWidget);
+
+    await _enter(tester, 5, '123456');
+    await _enter(tester, 4, 'newpw');
+    expect(find.text('两步验证码（6 位）'), findsNothing);
+    await _submit(tester);
+
+    expect(session.gatewayCalls, 2);
+    expect(session.gatewayUsers, ['u', 'u']);
+    expect(session.gatewayPasswords, ['gw', 'newpw']);
+    expect(session.gatewayCodes, [null, null]);
+    expect(session.gatewayPendings, [null, null]);
+    expect(find.text('两步验证码（6 位）'), findsNothing);
+    expect(session.loginCalls, 2);
+  });
 }

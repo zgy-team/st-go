@@ -57,14 +57,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _server.text = server;
       // 站点会话与服务器绑定：换地址后必须为新服务器重新过站点登录。
       if (_gatewayAuthed || _totpPending != null) {
-        _resetGatewayForServerChange();
+        _resetGatewayAuthState();
       }
     });
   }
 
-  /// 站点登录挑战（尤其是两步验证 pending/验证码）只属于发起它的服务器。
-  /// 修改服务器地址后继续显示旧挑战，会把旧服务器的 pending 提交给新服务器。
-  void _resetGatewayForServerChange() {
+  /// 站点登录状态（已认证会话或两步验证 pending/验证码）只属于发起它的
+  /// 服务器与站点账号；换服务器或改站点身份后必须放弃旧挑战。
+  void _resetGatewayAuthState() {
     _gatewayAuthed = false;
     _totpPending = null;
     _gatewayCode.clear();
@@ -72,12 +72,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   void _onServerChanged(String _) {
     if (!_gatewayAuthed && _totpPending == null) return;
-    setState(_resetGatewayForServerChange);
+    setState(_resetGatewayAuthState);
   }
 
   void _onGatewayIdentityChanged(String _) {
-    if (!_gatewayAuthed) return;
-    setState(() => _gatewayAuthed = false);
+    if (!_gatewayAuthed && _totpPending == null) return;
+    setState(_resetGatewayAuthState);
   }
 
   @override

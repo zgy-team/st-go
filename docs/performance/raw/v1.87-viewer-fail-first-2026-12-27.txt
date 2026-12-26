@@ -1,0 +1,41 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:01 +1: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:02 +2: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+00:02 +3: 读取保存目录期间注销，迟到保存不得落盘且查看器收尾关闭
+00:03 +4: 改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: empty
+  Actual: [
+            _File:File:
+'C:\Users\Administrator\AppData\Local\Temp\stgo-image-viewer-post-rename-902bc84d\chat_images\alice-secret.png'
+          ]
+改名落盘后才发现会话失效，旧账号的新图片必须被撤销
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart:494:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart line 494
+The test description was:
+  改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +4 -1: 改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功 [E]
+  Test failed. See exception logs above.
+  The test description was: 改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功
+  
+00:04 +4 -1: 同一会话仍可正常保存配图并提示路径
+00:05 +5 -1: (tearDownAll)
+00:05 +5 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功

@@ -1,0 +1,12 @@
+=== ROUND 1 ===
+00:05 +38: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 同一会话仍可正常保存配图并提示路径
+00:06 +39: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: (tearDownAll)
+00:06 +39: All tests passed!
+=== ROUND 2 ===
+00:05 +38: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 同一会话仍可正常保存配图并提示路径
+00:06 +39: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: (tearDownAll)
+00:06 +39: All tests passed!
+=== ROUND 3 ===
+00:05 +38: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 同一会话仍可正常保存配图并提示路径
+00:06 +39: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: (tearDownAll)
+00:06 +39: All tests passed!

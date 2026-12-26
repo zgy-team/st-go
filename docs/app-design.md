@@ -129,7 +129,7 @@ docs/
 | UI | Flutter（stable）、Material 3、go_router | 共享界面和平台适配；以本项目真机验收为准 |
 | 状态 | flutter_riverpod，手写 Notifier | 减少代码生成依赖 |
 | 网络 | dio + 自管 Cookie 存储 + CSRF 拦截器 | Cookie 加密落盘、可控重试 |
-| 本地 | sqlite3（WAL）、flutter_secure_storage | 快照/草稿/待定请求/偏好/凭据分离；缓存与偏好按服务器身份 + 已认证账号隔离（schema v4） |
+| 本地 | sqlite3（WAL）、flutter_secure_storage | 快照/草稿/待定请求/偏好/凭据分离；缓存与偏好按服务器身份 + 已认证账号隔离（schema v5，v1.73.0+78） |
 | 渲染 | 后台 isolate（QuickJS 正则 + 原生 Markdown/HTML 组件）；webview_flutter 仅内嵌 Web 兜底 | 性能优先，同时对齐显示语义 |
 | 图片 | 复用网络栈的自定义缓存加载 | 必须带会话 cookie |
 | 后台 | Android 原生前台服务 + 本地通知；MethodChannel/EventChannel | 秒级轮询不交给 WorkManager |
@@ -212,8 +212,8 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 | `render_cache` | base_url, account, chat_key, request_key, kind(md/html), output, missing_body, cache_key, created_at, hit_at | 按规范化服务器 + 已认证账号 + 聊天隔离的派生显示结果；最近 20 个聊天、每聊 300 条、账号 8MiB UTF-8 上限，按 LRU 清理（schema v5，v1.73.0+78） |
 | `draft` | base_url, account, avatar, chat, text, updated_at | 按服务器 + 账号 + 聊天隔离，退出不清 |
 | `pending_request` | request_id, base_url, account, avatar, chat, action, text, epoch, state, job_json, error, ref_json, destination_json, server_version, created_at, updated_at | 幂等与恢复；状态含待提交、已发送、结果未确认、明确拒绝、等待核对/unknown 与终态 |
-| `kv` / `reader_pref` | key/account/json/fetched_at；正文标签（全局与角色键内嵌服务器身份） | 角色/聊天列表缓存与主题/字号/阅读偏好按账号隔离（v4 起）；v1.12.0+16 起正文标签键含规范化服务器，角色覆盖键再含 avatar；v1.74.0+79 起阅读样式键为 `readerStyleKvKey(baseUrl)`（`setting|reader_style|` + 规范化服务器 JSON 数组，与正文标签键同模式），旧 `setting|reader_style` 无服务器身份键保留但不自动认领；KV 均为可恢复缓存，非法 JSON 按未命中处理且不改写健康账号行（v1.45.0+50） |
-| `local_pref` | key, value | 主题/字号/行高/置顶/最近/语言 |
+| `kv` / `reader_pref` | key/account/json/fetched_at；正文标签（全局与角色键内嵌服务器身份） | 角色/聊天列表缓存与主题/字号/阅读偏好按账号隔离（v4 起）；v1.12.0+16 起正文标签键含规范化服务器，角色覆盖键再含 avatar；v1.74.0+79 起阅读样式键为 `readerStyleKvKey(baseUrl)`（`setting|reader_style|` + 规范化服务器 JSON 数组，与正文标签键同模式），旧 `setting|reader_style` 无服务器身份键保留但不自动认领；v1.75.0+80 起主题模式键为 `themeModeKvKey(baseUrl)`（`setting|theme_mode|` + 规范化服务器 JSON 数组），读取/写入按规范化服务器 + 已认证账号隔离，启动仅预读首个已保存会话；旧全局 `setting|theme_mode` 无服务器/账号身份键保留但不自动认领；KV 均为可恢复缓存，非法 JSON 按未命中处理且不改写健康账号行（v1.45.0+50） |
+| `local_pref` | key, value | 预留的本地界面偏好表；截至 v1.75.0+80 无代码读写，当前主题/字号/行高落在 `kv` 并按规范化服务器 + 已认证账号隔离（主题旧全局键不自动认领） |
 | `diagnostic_ring` | ts, kind, status, serverId, brief | 环形日志，无正文无 cookie |
 
 草稿与待定请求不进服务端；快照仅本地。v4 迁移把旧库无归属行保留在空账号隔离区，不自动认领给新账号，也不删除历史草稿或待定请求。缓存策略：每个服务器保留最近 20 条聊天完整快照，图片 LRU 上限可配，清档案一起清。

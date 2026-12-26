@@ -22,14 +22,7 @@ Future<void> main() async {
   final store = SessionStore();
   final saved = await store.load();
 
-  var themeMode = ThemeMode.system;
-  final savedTheme = (await db.loadKv('setting|theme_mode'))?.value;
-  if (savedTheme is String) {
-    themeMode = ThemeMode.values.firstWhere(
-      (m) => m.name == savedTheme,
-      orElse: () => ThemeMode.system,
-    );
-  }
+  final themeMode = await loadInitialThemeMode(db, saved);
 
   runApp(
     ProviderScope(

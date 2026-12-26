@@ -1,0 +1,56 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题加载按当前账号作用域，切换账号与注销立即回默认且不沿用旧主题
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题初始加载晚到不覆盖用户刚选的主题，切换账号后旧加载不写错账号
+00:01 +3: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 启动预载只用于首个会话，重启立即用保存主题，切账号不沿用预载值
+00:01 +4: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+00:02 +5: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+00:02 +6: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+*** sqflite warning ***
+
+You are changing sqflite default factory.
+Be aware of the potential side effects. Any library using sqflite
+will have this factory as the default for all operations.
+
+*** sqflite warning ***
+
+00:03 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+00:03 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+00:03 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：服务器身份不明的旧键保留但不自动认领
+00:04 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: (tearDownAll)
+00:04 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_test.dart: 默认值与夹紧边界
+00:04 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_test.dart: copyWith 只改一项并夹紧
+00:04 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_test.dart: kv 往返与坏数据回默认
+00:06 +13: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:06 +13: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:07 +14: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:07 +15: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+00:07 +16: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+00:07 +17: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:07 +18: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:07 +19: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:08 +20: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 损坏 KV JSON 按缓存未命中处理，健康键与其他账号不受影响且写入可自愈
+00:08 +21: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:08 +22: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 离线加载角色遇到损坏的角色缓存时保留网络错误语义，不泄漏 FormatException
+00:08 +23: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 离线加载角色遇到损坏的角色缓存时保留网络错误语义，不泄漏 FormatException
+00:08 +24: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: (tearDownAll)
+00:09 +24: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: (setUpAll)
+00:09 +24: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:11 +25: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:11 +26: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:11 +27: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:11 +28: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:12 +29: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:12 +30: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:12 +31: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:13 +32: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:14 +33: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:15 +34: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:15 +35: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+00:15 +36: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:15 +37: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:16 +38: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:16 +39: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录期间连续收到通知时只打开最新目标
+00:16 +40: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:17 +41: All tests passed!

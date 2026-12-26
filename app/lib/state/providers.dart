@@ -30,6 +30,9 @@ final readerCacheBudgetProvider = Provider<ReaderCacheBudget>(
   (ref) => DeviceProfile.instance.budget,
 );
 final initialSessionProvider = Provider<StoredSession?>((ref) => null);
+
+/// main() 在首个已登录会话存在时按服务器+账号预读主题后注入，避免启动闪烁。
+/// 仅用于首个会话；切换账号/注销后由 [ThemeModeNotifier] 按新作用域加载或回默认。
 final initialThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.system);
 
 /// 当前登录状态。
@@ -257,14 +260,94 @@ final syncCoordinatorProvider = Provider<SyncCoordinator?>((ref) {
   return coordinator;
 });
 
-/// 主题模式（system / light / dark），持久化到本地库。
+/// 主题模式的本地键：内嵌规范化服务器地址，账号列仍隔离已认证账号。
+/// 旧的无服务器键 `setting|theme_mode` 无法证明归属哪个服务器或账号，不自动认领。
+String themeModeKvKey(String baseUrl) =>
+    'setting|theme_mode|${jsonEncode([baseUrl])}';
+
+ThemeMode themeModeFromKv(Object? value) {
+  if (value is String) {
+    for (final mode in ThemeMode.values) {
+      if (mode.name == value) return mode;
+    }
+  }
+  return ThemeMode.system;
+}
+
+/// 启动时按已保存会话的服务器+账号预读主题；未登录/未命中/损坏回跟随系统。
+/// 旧的无身份全局键不读取，避免把不明归属的主题展示给当前账号。
+Future<ThemeMode> loadInitialThemeMode(AppDb db, StoredSession? saved) async {
+  if (saved == null) return ThemeMode.system;
+  final value = (await db.loadKv(
+    themeModeKvKey(saved.baseUrl),
+    account: saved.handle,
+  ))?.value;
+  return themeModeFromKv(value);
+}
+
+/// 主题模式（system / light / dark），按服务器 + 已认证账号持久化到本地库。
 class ThemeModeNotifier extends Notifier<ThemeMode> {
+  String? _scope;
+  String? _account;
+  String? _baseUrl;
+  int _revision = 0;
+  bool _firstBuild = true;
+
   @override
-  ThemeMode build() => ref.watch(initialThemeModeProvider);
+  ThemeMode build() {
+    final session = ref.watch(sessionProvider);
+    final scope = _readerScope(session);
+    _scope = scope;
+    _account = scope == null ? null : session.handle;
+    _baseUrl = scope == null ? null : session.baseUrl;
+    _revision++;
+    // 启动预载只属于首个已登录会话；之后切换账号或重新登录不能沿用旧账号的值。
+    final initial = _firstBuild
+        ? ref.read(initialThemeModeProvider)
+        : ThemeMode.system;
+    _firstBuild = false;
+    if (scope != null) {
+      Future.microtask(() => _load(scope));
+      return initial;
+    }
+    return ThemeMode.system;
+  }
+
+  Future<void> _load(String scope) async {
+    if (_scope != scope) return;
+    final account = _account;
+    final baseUrl = _baseUrl;
+    if (account == null || baseUrl == null) return;
+    final revision = _revision;
+    final Object? value;
+    try {
+      value =
+          (await ref
+                  .read(appDbProvider)
+                  .loadKv(themeModeKvKey(baseUrl), account: account))
+              ?.value;
+    } on Object {
+      return;
+    }
+    // 初始读取晚于用户刚选的主题或账号切换时丢弃旧值，不能把界面改回去。
+    if (_scope != scope || revision != _revision) return;
+    state = themeModeFromKv(value);
+  }
 
   Future<void> setMode(ThemeMode mode) async {
+    _revision++;
     state = mode;
-    await ref.read(appDbProvider).saveKv('setting|theme_mode', mode.name);
+    await _save();
+  }
+
+  Future<void> _save() async {
+    final scope = _scope;
+    final account = _account;
+    final baseUrl = _baseUrl;
+    if (scope == null || account == null || baseUrl == null) return;
+    final db = ref.read(appDbProvider);
+    final name = state.name;
+    await db.saveKv(themeModeKvKey(baseUrl), name, account: account);
   }
 }
 

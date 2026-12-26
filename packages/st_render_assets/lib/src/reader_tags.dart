@@ -1,10 +1,10 @@
-/// 正文标签投影（与 SillyTavern 1.19 reader tags 语义对齐的纯 Dart 实现）。
+/// 正文标签投影（与 SillyTavern 1.19 / st-remote 0.1.23 reader tags 语义对齐）。
 ///
-/// 原始消息永远保留；这里只生成用于显示的派生文本。标签解析会跳过代码围栏、
-/// 行内代码与 HTML 注释，避免把示例里的 `<content>` 当成真实正文边界。
+/// 原始消息永远保留；这里只生成用于显示的派生文本。词法扫描会跳过代码围栏、
+/// 行内代码、转义标记与 HTML 注释，避免把示例里的 `<content>` 当成真实正文边界。
+/// 投影只输出完整的选中标签块（加最外层空思考脚手架）；未完整闭合的正文返回
+/// null 与可诊断原因，绝不回退原始消息。
 library;
-
-import 'dart:collection';
 
 const List<String> defaultReaderTags = ['content'];
 
@@ -35,64 +35,12 @@ const Set<String> droppedTags = {
 
 const Set<String> rawTextTags = {'script', 'style', 'textarea', 'xmp'};
 
-// 正文标签投影每个楼层都会走，正则与按标签展开的模式必须复用；不要在热路径
-// 函数体内构造 RegExp（回归见 render_hotpath_hygiene_test.dart）。
+// 正文标签投影每个楼层都会走，按标签展开与清洗的静态正则必须复用；热路径函数
+// 体内不要构造 RegExp（回归见 render_hotpath_hygiene_test.dart）。
 final RegExp _tagName = RegExp(r'^[a-z][a-z0-9_:-]*$');
 final RegExp _tagSeparatorPattern = RegExp(r'[\s,，、;；]+');
 final RegExp _tagAngleWrapperPattern = RegExp(r'^<|>$');
 final RegExp _tagCleanPattern = RegExp(r'[^a-z0-9_:-]');
-final RegExp _flushVisibleMarkupPattern = RegExp(
-  r'<(?:img|hr)\b',
-  caseSensitive: false,
-);
-final RegExp _rawTextOpenPattern = RegExp(
-  r'<(script|style|textarea|xmp)(?=[\s/>])',
-  caseSensitive: false,
-);
-final Map<String, RegExp> _rawTextClosePatterns = {
-  for (final name in rawTextTags)
-    name: RegExp('</$name\\s*>', caseSensitive: false),
-};
-final RegExp _closingTagPattern = RegExp(r'</\s*([A-Za-z][A-Za-z0-9:_-]*)\s*>');
-final RegExp _openingTagPattern = RegExp(
-  r'''<([A-Za-z][A-Za-z0-9:_-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>''',
-);
-
-class _UnwrapPatterns {
-  const _UnwrapPatterns(this.adjacent, this.marker);
-
-  final List<RegExp> adjacent;
-  final RegExp marker;
-}
-
-final LinkedHashMap<String, _UnwrapPatterns> _unwrapPatternCache =
-    LinkedHashMap();
-const int _maxUnwrapPatternEntries = 32;
-
-/// 按清理后的标签列表复用 unwrap 所需的动态正则；命中时不创建 RegExp。
-_UnwrapPatterns _unwrapPatternsFor(List<String> selected) {
-  final key = selected.join('\u0001');
-  final hit = _unwrapPatternCache.remove(key);
-  if (hit != null) {
-    _unwrapPatternCache[key] = hit;
-    return hit;
-  }
-  final names = <String>{...selected, ...thoughtTags}.toList()
-    ..sort((a, b) => b.length.compareTo(a.length));
-  final escaped = names.map(RegExp.escape).join('|');
-  final patterns = _UnwrapPatterns([
-    for (final tag in selected)
-      RegExp(
-        '</$tag(?:\\s[^>]*)?>\\s*(?=<$tag(?:\\s|>))',
-        caseSensitive: false,
-      ),
-  ], RegExp('</?(?:$escaped)(?=[\\s/>])[^>]*>', caseSensitive: false));
-  if (_unwrapPatternCache.length >= _maxUnwrapPatternEntries) {
-    _unwrapPatternCache.remove(_unwrapPatternCache.keys.first);
-  }
-  _unwrapPatternCache[key] = patterns;
-  return patterns;
-}
 
 /// 解析用户填写的正文标签列表；保留顺序与去重。
 ///
@@ -120,240 +68,650 @@ List<String>? parseReaderTags(String value) {
 String _cleanTagName(String name) =>
     name.toLowerCase().replaceAll(_tagCleanPattern, '');
 
+/// 正文标签的投影状态。`ready` 才带 [ReaderTextInspection.text]。
+enum ReaderTextState { ready, incomplete, missing }
+
+/// 没有可显示正文时的原因（诊断只包含计数与原因，不包含原始正文）。
+enum ReaderTextReason { unclosed, empty, hidden, absent }
+
+class ReaderTextInspection {
+  const ReaderTextInspection({
+    required this.text,
+    required this.state,
+    required this.reason,
+    required this.openings,
+    required this.closings,
+  });
+
+  final String? text;
+  final ReaderTextState state;
+  final ReaderTextReason? reason;
+  final int openings;
+  final int closings;
+}
+
+enum _ReaderTokenKind { tag, comment, hidden, style, literal }
+
+class _ReaderToken {
+  const _ReaderToken({
+    required this.kind,
+    required this.start,
+    required this.end,
+    this.name,
+    this.closing = false,
+    this.selfClosing = false,
+  });
+
+  final _ReaderTokenKind kind;
+  final int start;
+  final int end;
+  final String? name;
+  final bool closing;
+  final bool selfClosing;
+}
+
+class _ReaderFrame {
+  const _ReaderFrame({
+    required this.name,
+    required this.partLength,
+    required this.visibleLength,
+  });
+
+  final String? name;
+  final int partLength;
+  final int visibleLength;
+}
+
+bool _isAsciiLetter(int c) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+
+bool _isAsciiDigit(int c) => c >= 48 && c <= 57;
+
+bool _isNameChar(int c) =>
+    _isAsciiLetter(c) ||
+    _isAsciiDigit(c) ||
+    c == 95 || // _
+    c == 58 || // :
+    c == 45; // -
+
+bool _isJsWhitespace(int c) =>
+    (c >= 0x09 && c <= 0x0D) ||
+    c == 0x20 ||
+    c == 0xA0 ||
+    c == 0x1680 ||
+    (c >= 0x2000 && c <= 0x200A) ||
+    c == 0x2028 ||
+    c == 0x2029 ||
+    c == 0x202F ||
+    c == 0x205F ||
+    c == 0x3000 ||
+    c == 0xFEFF;
+
+bool _isWordChar(int c) => _isAsciiLetter(c) || _isAsciiDigit(c) || c == 95;
+
+bool _isEscaped(String source, int index) {
+  var n = 0;
+  var i = index;
+  while (i > 0 && source.codeUnitAt(--i) == 92) {
+    n++;
+  }
+  return n % 2 == 1;
+}
+
+/// 找匹配的闭合原始文本标签 `</name\s*>`，返回其后的位置；找不到返回 null。
+int? _findRawTextCloseEnd(String source, int from, String name) {
+  final n = source.length;
+  var p = from;
+  while (p < n) {
+    final lt = source.indexOf('<', p);
+    if (lt < 0 || lt + 2 >= n) return null;
+    if (source.codeUnitAt(lt + 1) == 47) {
+      final nameEnd = lt + 2 + name.length;
+      if (nameEnd <= n &&
+          source.substring(lt + 2, nameEnd).toLowerCase() == name) {
+        var q = nameEnd;
+        while (q < n && _isJsWhitespace(source.codeUnitAt(q))) {
+          q++;
+        }
+        if (q < n && source.codeUnitAt(q) == 62) return q + 1;
+      }
+    }
+    p = lt + 1;
+  }
+  return null;
+}
+
+/// 匹配 Markdown 段落分隔 `\r?\n[ \t]*\r?\n`，返回起点或 null。
+int? _findParagraphBreak(String source, int from) {
+  final n = source.length;
+  var search = from;
+  while (search < n) {
+    final nl = source.indexOf('\n', search);
+    if (nl < 0) return null;
+    var q = nl + 1;
+    while (q < n && (source.codeUnitAt(q) == 32 || source.codeUnitAt(q) == 9)) {
+      q++;
+    }
+    var separated = false;
+    if (q < n) {
+      final c = source.codeUnitAt(q);
+      if (c == 10) {
+        separated = true;
+      } else if (c == 13 && q + 1 < n && source.codeUnitAt(q + 1) == 10) {
+        separated = true;
+      }
+    }
+    if (separated) {
+      return nl > 0 && source.codeUnitAt(nl - 1) == 13 ? nl - 1 : nl;
+    }
+    search = nl + 1;
+  }
+  return null;
+}
+
+/// 找行内代码闭合反引号串（长度必须与开始串相同），或遇到段落分隔返回 null。
+int? _findInlineCloseEnd(String source, int from, int runLength) {
+  final n = source.length;
+  var p = from;
+  while (p < n) {
+    final tick = source.indexOf('`', p);
+    final paragraph = _findParagraphBreak(source, p);
+    if (tick < 0) return null;
+    if (paragraph != null && paragraph < tick) return null;
+    var q = tick + 1;
+    while (q < n && source.codeUnitAt(q) == 96) {
+      q++;
+    }
+    if (q - tick == runLength) return q;
+    p = q;
+  }
+  return null;
+}
+
+/// 找围栏闭合行（同字符、长度不少于开始围栏、行首 0–3 空格、仅空白尾随）。
+/// 返回值与 JS 参考实现一致：闭合行尾随空白之后、`\r?\n` 之前的位置。
+int? _findFenceCloseEnd(String source, int from, int marker, int minCount) {
+  final n = source.length;
+  var lineStart = from;
+  while (lineStart < n) {
+    var p = lineStart;
+    var spaces = 0;
+    while (p < n && source.codeUnitAt(p) == 32 && spaces < 4) {
+      p++;
+      spaces++;
+    }
+    if (spaces <= 3 && p < n && source.codeUnitAt(p) == marker) {
+      var count = 0;
+      while (p < n && source.codeUnitAt(p) == marker) {
+        p++;
+        count++;
+      }
+      if (count >= minCount) {
+        while (p < n &&
+            (source.codeUnitAt(p) == 32 || source.codeUnitAt(p) == 9)) {
+          p++;
+        }
+        if (p == n) return p;
+        final c = source.codeUnitAt(p);
+        if (c == 10) return p;
+        if (c == 13 && (p + 1 == n || source.codeUnitAt(p + 1) == 10)) {
+          return p;
+        }
+      }
+    }
+    final nextNewline = source.indexOf('\n', lineStart);
+    if (nextNewline < 0) break;
+    lineStart = nextNewline + 1;
+  }
+  return null;
+}
+
+/// 尝试在 [start] 处匹配注释或 HTML 标签（与参考 tokenPattern 的标签分支一致）。
+_ReaderToken? _matchTagToken(String source, int start) {
+  final n = source.length;
+  var j = start + 1;
+  var closing = false;
+  if (j < n && source.codeUnitAt(j) == 47) {
+    closing = true;
+    j++;
+  }
+  if (j >= n || !_isAsciiLetter(source.codeUnitAt(j))) return null;
+  final nameStart = j;
+  j++;
+  while (j < n && _isNameChar(source.codeUnitAt(j))) {
+    j++;
+  }
+  final nameLength = j - nameStart;
+  if (nameLength > 32 || j >= n) return null;
+  final lookahead = source.codeUnitAt(j);
+  if (!(_isJsWhitespace(lookahead) || lookahead == 47 || lookahead == 62)) {
+    return null;
+  }
+  var k = j;
+  var quote = 0;
+  while (k < n) {
+    final c = source.codeUnitAt(k);
+    if (quote != 0) {
+      if (c == quote) quote = 0;
+      k++;
+      continue;
+    }
+    if (c == 34 || c == 39) {
+      quote = c;
+      k++;
+      continue;
+    }
+    if (c == 60) return null;
+    if (c == 62) {
+      final end = k + 1;
+      var p = end - 2;
+      while (p >= nameStart && _isJsWhitespace(source.codeUnitAt(p))) {
+        p--;
+      }
+      final selfClosing = p >= nameStart && source.codeUnitAt(p) == 47;
+      return _ReaderToken(
+        kind: _ReaderTokenKind.tag,
+        start: start,
+        end: end,
+        name: source.substring(nameStart, nameStart + nameLength).toLowerCase(),
+        closing: closing,
+        selfClosing: selfClosing,
+      );
+    }
+    k++;
+  }
+  return null;
+}
+
+/// 展开反引号/波浪线 token：围栏为整块 literal；成对行内代码为 literal；
+/// 未配对的行内反引号不产生 token（不吞掉后续真实正文）。
+_ReaderToken? _expandFenceOrInline(
+  String source,
+  int start,
+  int runEnd,
+  int marker,
+) {
+  final n = source.length;
+  final runLength = runEnd - start;
+  final lineStart = start == 0 ? 0 : source.lastIndexOf('\n', start - 1) + 1;
+  final restOfLine = source.indexOf('\n', runEnd);
+  final lineEnd = restOfLine < 0 ? n : restOfLine;
+  final info = source.substring(runEnd, lineEnd);
+  var prefixOk = start - lineStart <= 3;
+  if (prefixOk) {
+    for (var i = lineStart; i < start; i++) {
+      if (source.codeUnitAt(i) != 32) {
+        prefixOk = false;
+        break;
+      }
+    }
+  }
+  final fence =
+      runLength >= 3 && prefixOk && (marker != 96 || !info.contains('`'));
+  if (fence) {
+    final searchFrom = restOfLine < 0 ? n : restOfLine + 1;
+    final closeEnd = _findFenceCloseEnd(source, searchFrom, marker, runLength);
+    return _ReaderToken(
+      kind: _ReaderTokenKind.literal,
+      start: start,
+      end: closeEnd ?? n,
+    );
+  }
+  if (marker == 96) {
+    final inlineEnd = _findInlineCloseEnd(source, runEnd, runLength);
+    if (inlineEnd == null) return null;
+    return _ReaderToken(
+      kind: _ReaderTokenKind.literal,
+      start: start,
+      end: inlineEnd,
+    );
+  }
+  return null;
+}
+
+/// 顺序扫描与参考 JS `tokens(source)` 同语义的 token 流。
+Iterable<_ReaderToken> _readerTokens(String source) sync* {
+  final n = source.length;
+  var i = 0;
+  while (i < n) {
+    final c = source.codeUnitAt(i);
+    if (c == 60) {
+      if (source.startsWith('<!--', i)) {
+        final close = source.indexOf('-->', i + 4);
+        final end = close < 0 ? n : close + 3;
+        if (_isEscaped(source, i)) {
+          i = end;
+          continue;
+        }
+        yield _ReaderToken(kind: _ReaderTokenKind.comment, start: i, end: end);
+        i = end;
+        continue;
+      }
+      final tag = _matchTagToken(source, i);
+      if (tag != null) {
+        if (_isEscaped(source, i)) {
+          i = tag.end;
+          continue;
+        }
+        final name = tag.name!;
+        if (!tag.closing && !tag.selfClosing && rawTextTags.contains(name)) {
+          final closeEnd = _findRawTextCloseEnd(source, tag.end, name);
+          final hasClose = closeEnd != null;
+          final end = hasClose ? closeEnd : n;
+          yield _ReaderToken(
+            kind: name == 'style' && hasClose
+                ? _ReaderTokenKind.style
+                : _ReaderTokenKind.hidden,
+            start: i,
+            end: end,
+          );
+          i = end;
+          continue;
+        }
+        yield tag;
+        i = tag.end;
+        continue;
+      }
+      i++;
+      continue;
+    }
+    if (c == 96 || c == 126) {
+      var runEnd = i + 1;
+      while (runEnd < n && source.codeUnitAt(runEnd) == c) {
+        runEnd++;
+      }
+      final marker = c;
+      if (marker == 126 && runEnd - i < 3) {
+        i = runEnd;
+        continue;
+      }
+      if (_isEscaped(source, i)) {
+        i = runEnd;
+        continue;
+      }
+      final token = _expandFenceOrInline(source, i, runEnd, marker);
+      if (token != null) {
+        yield token;
+        i = token.end;
+      } else {
+        i = runEnd;
+      }
+      continue;
+    }
+    i++;
+  }
+}
+
+bool _containsVisibleMarkup(String body) {
+  final lower = body.toLowerCase();
+  var from = 0;
+  while (true) {
+    final at = lower.indexOf('<', from);
+    if (at < 0) return false;
+    final isImg = lower.startsWith('img', at + 1);
+    final isHr = lower.startsWith('hr', at + 1);
+    if (isImg || isHr) {
+      final next = at + (isImg ? 4 : 3);
+      if (next >= lower.length || !_isWordChar(lower.codeUnitAt(next))) {
+        return true;
+      }
+    }
+    from = at + 1;
+  }
+}
+
+bool _containsBuriedTag(String source, List<String> candidates) {
+  if (candidates.isEmpty) return false;
+  final lower = source.toLowerCase();
+  const prefixes = ['<', '&lt;', '＜'];
+  for (final name in candidates) {
+    for (final prefix in prefixes) {
+      var from = 0;
+      while (true) {
+        final at = lower.indexOf(prefix, from);
+        if (at < 0) break;
+        final nameStart = at + prefix.length;
+        if (lower.startsWith(name, nameStart)) {
+          final after = nameStart + name.length;
+          if (after < lower.length) {
+            final c = lower.codeUnitAt(after);
+            if (_isJsWhitespace(c) ||
+                c == 47 ||
+                c == 62 ||
+                lower.startsWith('&gt;', after) ||
+                lower.startsWith('＞', after)) {
+              return true;
+            }
+          }
+        }
+        from = at + 1;
+      }
+    }
+  }
+  return false;
+}
+
+/// 检查原始消息中的正文标签并返回投影结果与脱敏诊断（没有正文时不返回原文）。
+ReaderTextInspection inspectReaderText(
+  String raw, {
+  List<String> tags = defaultReaderTags,
+}) {
+  final source = raw;
+  final allowed = tags.map((e) => e.toLowerCase()).toSet();
+  var openings = 0;
+  var closings = 0;
+  final selected = <_ReaderFrame>[];
+  final hidden = <({String name, bool scaffold})>[];
+  final output = StringBuffer();
+  var part = StringBuffer();
+  var visible = StringBuffer();
+  var partLength = 0;
+  var visibleLength = 0;
+  var cursor = 0;
+  var hasContent = false;
+  var complete = false;
+  var malformed = false;
+
+  void appendPart(String value) {
+    part.write(value);
+    partLength += value.length;
+  }
+
+  void appendSelectedText(String value) {
+    part.write(value);
+    visible.write(value);
+    partLength += value.length;
+    visibleLength += value.length;
+  }
+
+  void resetPart() {
+    part = StringBuffer();
+    visible = StringBuffer();
+    partLength = 0;
+    visibleLength = 0;
+  }
+
+  for (final token in _readerTokens(source)) {
+    if (token.start > cursor) {
+      final text = source.substring(cursor, token.start);
+      if (hidden.isEmpty) {
+        if (selected.isNotEmpty) {
+          appendSelectedText(text);
+        } else if (text.trim().isEmpty) {
+          output.write(text);
+        }
+      }
+    }
+    cursor = token.end;
+
+    if (token.kind != _ReaderTokenKind.tag) {
+      if (hidden.isEmpty &&
+          selected.isNotEmpty &&
+          token.kind != _ReaderTokenKind.comment &&
+          token.kind != _ReaderTokenKind.hidden &&
+          token.kind != _ReaderTokenKind.style) {
+        final rawToken = source.substring(token.start, token.end);
+        appendPart(rawToken);
+        visible.write(rawToken);
+        visibleLength += rawToken.length;
+      }
+      continue;
+    }
+
+    final name = token.name!;
+    final closing = token.closing;
+    final self = token.selfClosing;
+    if (hidden.isNotEmpty) {
+      if (closing && name == hidden.last.name) {
+        final node = hidden.removeLast();
+        if (hidden.isEmpty && node.scaffold) output.write('</$name>');
+      } else if (!rawTextTags.contains(hidden.last.name) &&
+          !closing &&
+          !self &&
+          droppedTags.contains(name)) {
+        hidden.add((name: name, scaffold: false));
+      }
+      continue;
+    }
+
+    // 隐藏块在顶层保留空思考外壳，兼容整楼显示正则；选区内部的思考内容直接丢弃。
+    if (droppedTags.contains(name)) {
+      if (!closing && !self) {
+        final scaffold = selected.isEmpty && thoughtTags.contains(name);
+        if (scaffold) output.write('<$name>');
+        hidden.add((name: name, scaffold: scaffold));
+      }
+      continue;
+    }
+
+    if (allowed.contains(name)) {
+      if (closing) {
+        closings++;
+      } else if (!self) {
+        openings++;
+      }
+      if (!closing && !self) {
+        selected.add(
+          _ReaderFrame(
+            name: name,
+            partLength: partLength,
+            visibleLength: visibleLength,
+          ),
+        );
+        appendPart('<$name>');
+      } else if (closing && selected.isNotEmpty) {
+        var index = selected.length - 1;
+        while (index >= 0 && selected[index].name != name) {
+          index--;
+        }
+        if (index < 0) continue;
+        if (index != selected.length - 1) {
+          // 完整父标签关闭时丢弃未闭合的子正文及其所有文本，保留父与后续兄弟。
+          final child = selected[index + 1];
+          part = StringBuffer(part.toString().substring(0, child.partLength));
+          visible = StringBuffer(
+            visible.toString().substring(0, child.visibleLength),
+          );
+          partLength = child.partLength;
+          visibleLength = child.visibleLength;
+          malformed = true;
+        }
+        selected.removeRange(index, selected.length);
+        appendPart('</$name>');
+        if (selected.isEmpty) {
+          complete = true;
+          final body = part.toString();
+          if (visible.toString().trim().isNotEmpty ||
+              _containsVisibleMarkup(body)) {
+            output.write(body);
+            hasContent = true;
+          }
+          resetPart();
+        }
+      }
+      continue;
+    }
+    if (selected.isNotEmpty) {
+      appendPart(source.substring(token.start, token.end));
+    }
+  }
+
+  if (hasContent) {
+    return ReaderTextInspection(
+      text: output.toString(),
+      state: ReaderTextState.ready,
+      reason: null,
+      openings: openings,
+      closings: closings,
+    );
+  }
+  if (selected.isNotEmpty || malformed) {
+    return ReaderTextInspection(
+      text: null,
+      state: ReaderTextState.incomplete,
+      reason: ReaderTextReason.unclosed,
+      openings: openings,
+      closings: closings,
+    );
+  }
+  if (complete) {
+    return ReaderTextInspection(
+      text: null,
+      state: ReaderTextState.missing,
+      reason: ReaderTextReason.empty,
+      openings: openings,
+      closings: closings,
+    );
+  }
+  final candidates = allowed.where(_tagName.hasMatch).toList();
+  return ReaderTextInspection(
+    text: null,
+    state: ReaderTextState.missing,
+    reason: _containsBuriedTag(source, candidates)
+        ? ReaderTextReason.hidden
+        : ReaderTextReason.absent,
+    openings: openings,
+    closings: closings,
+  );
+}
+
 /// 把正文标签相关的标记从文本里移除，保留其它正则产出的 markup。
 String unwrapReaderTags(String text, List<String> tags) {
   if (tags.isEmpty || text.isEmpty) return text;
-  var out = text;
-  // 同一正文标签相邻的闭/开标签之间补空行，避免楼层拼接。
-  final selected = tags.map(_cleanTagName).where((e) => e.isNotEmpty).toList();
-  final patterns = _unwrapPatternsFor(selected);
-  for (final pattern in patterns.adjacent) {
-    out = out.replaceAllMapped(
-      pattern,
-      (m) => '${m.group(0)!.trimRight()}\n\n',
-    );
+  final source = text;
+  final selected = tags.map(_cleanTagName).where((e) => e.isNotEmpty).toSet();
+  if (selected.isEmpty) return text;
+  final result = StringBuffer();
+  var cursor = 0;
+  var prevSelectedClose = false;
+  for (final token in _readerTokens(source)) {
+    if (token.kind != _ReaderTokenKind.tag) continue;
+    final name = token.name!;
+    if (!selected.contains(name) && !thoughtTags.contains(name)) continue;
+    final gap = source.substring(cursor, token.start);
+    final opening = !token.closing;
+    if (prevSelectedClose &&
+        opening &&
+        selected.contains(name) &&
+        gap.trim().isEmpty) {
+      result.write('\n\n');
+    } else {
+      result.write(gap);
+    }
+    prevSelectedClose = selected.contains(name) && !opening;
+    cursor = token.end;
   }
-  return out.replaceAll(patterns.marker, '');
+  result.write(source.substring(cursor));
+  return result.toString();
 }
 
 /// 从原始消息投影显示正文；找不到任何选中标签内内容时返回 null。
 String? projectReaderText(String raw, {List<String> tags = defaultReaderTags}) {
-  final selectedNames = tags.map((e) => e.toLowerCase()).toSet();
-  final out = StringBuffer();
-  final part = StringBuffer();
-  final selected = <String>[];
-  final hidden = <({String name, bool scaffold})>[];
-  var hasContent = false;
-  var visibleBuffer = '';
-  var i = 0;
-  final n = raw.length;
-
-  bool isTagStart(int at) {
-    if (at >= n) return false;
-    if (raw[at] != '<') return false;
-    if (raw.startsWith('<!--', at)) return true;
-    if (at + 1 >= n) return false;
-    final c = raw[at + 1];
-    return (c.codeUnitAt(0) >= 65 && c.codeUnitAt(0) <= 90) ||
-        (c.codeUnitAt(0) >= 97 && c.codeUnitAt(0) <= 122) ||
-        c == '/' ||
-        c == '!';
-  }
-
-  void flushSelected() {
-    if (selected.isNotEmpty) return;
-    final body = part.toString();
-    if (visibleBuffer.trim().isNotEmpty ||
-        _flushVisibleMarkupPattern.hasMatch(body)) {
-      out.write(body);
-      hasContent = true;
-    }
-    part.clear();
-    visibleBuffer = '';
-  }
-
-  while (i < n) {
-    // 代码围栏 / 行内代码：整体视为普通文本，不解析其中标签。
-    if (raw.startsWith('```', i) || raw.startsWith('~~~', i)) {
-      final fence = raw.substring(i, i + 3);
-      final lineEnd = raw.indexOf('\n', i);
-      var close = raw.indexOf('\n$fence', lineEnd < 0 ? i + 3 : lineEnd);
-      int end;
-      if (close < 0) {
-        end = n;
-      } else {
-        final after = raw.indexOf('\n', close + 1);
-        end = after < 0 ? n : after + 1;
-      }
-      final chunk = raw.substring(i, end);
-      i = end;
-      if (hidden.isNotEmpty) continue;
-      if (selected.isNotEmpty) {
-        part.write(chunk);
-        visibleBuffer += chunk;
-      }
-      continue;
-    }
-    if (raw[i] == '`') {
-      var tickEnd = i;
-      while (tickEnd < n && raw[tickEnd] == '`') {
-        tickEnd++;
-      }
-      final run = raw.substring(i, tickEnd);
-      final close = raw.indexOf(run, tickEnd);
-      final end = close < 0 ? tickEnd : close + run.length;
-      final chunk = raw.substring(i, end);
-      i = end;
-      if (hidden.isNotEmpty) continue;
-      if (selected.isNotEmpty) {
-        part.write(chunk);
-        visibleBuffer += chunk;
-      }
-      continue;
-    }
-
-    if (!isTagStart(i)) {
-      final next = raw.indexOf('<', i + 1);
-      // 标点/文本块到下一个可能的标签起点。
-      var end = i + 1;
-      while (end < n) {
-        if (raw[end] == '<' && isTagStart(end)) break;
-        end++;
-      }
-      final chunk = raw.substring(i, end);
-      i = next < 0 ? n : end;
-      if (hidden.isNotEmpty) continue;
-      if (selected.isNotEmpty) {
-        part.write(chunk);
-        visibleBuffer += chunk;
-      }
-      continue;
-    }
-
-    // 注释：整体丢弃。
-    if (raw.startsWith('<!--', i)) {
-      final close = raw.indexOf('-->', i + 4);
-      i = close < 0 ? n : close + 3;
-      if (hidden.isNotEmpty) continue;
-      continue;
-    }
-
-    // 原始文本容器：整个元素作为一个不可见的块（若在选区内也不保留脚本内容）。
-    final rawMatch = _rawTextOpenPattern.matchAsPrefix(raw, i);
-    if (rawMatch != null) {
-      final name = rawMatch.group(1)!.toLowerCase();
-      final openEnd = _findTagEnd(raw, i);
-      if (openEnd < 0) {
-        i = n;
-        continue;
-      }
-      final closePattern = _rawTextClosePatterns[name]!.firstMatch(
-        raw.substring(openEnd + 1),
-      );
-      i = closePattern == null ? n : openEnd + 1 + closePattern.end;
-      if (selected.isNotEmpty && !droppedTags.contains(name)) {
-        part.write(raw.substring(rawMatch.start, i));
-      }
-      continue;
-    }
-
-    if (raw.startsWith('</', i)) {
-      final m = _closingTagPattern.matchAsPrefix(raw, i);
-      if (m == null) {
-        i++;
-        if (hidden.isEmpty && selected.isNotEmpty) {
-          part.write('<');
-          visibleBuffer += '<';
-        }
-        continue;
-      }
-      final name = m.group(1)!.toLowerCase();
-      final token = m.group(0)!;
-      i = m.end;
-      if (hidden.isNotEmpty) {
-        if (hidden.last.name == name) {
-          final popped = hidden.removeLast();
-          if (popped.scaffold && hidden.isEmpty) out.write('</$name>');
-        } else if (droppedTags.contains(name)) {
-          final idx = hidden.lastIndexWhere((e) => e.name == name);
-          if (idx >= 0) {
-            hidden.removeRange(idx, hidden.length);
-          }
-        }
-        continue;
-      }
-      if (selected.isNotEmpty) {
-        if (selected.last == name) {
-          selected.removeLast();
-          part.write(token);
-          if (selected.isEmpty) flushSelected();
-        } else {
-          // 非当前选区的闭标签原样保留在正文内。
-          part.write(token);
-          visibleBuffer += token;
-        }
-        continue;
-      }
-      // 顶层未选中闭合标签：丢弃（THOUGHT 闭合由 hidden scaffold 处理）。
-      continue;
-    }
-
-    final open = _openingTagPattern.matchAsPrefix(raw, i);
-    if (open == null) {
-      i++;
-      if (hidden.isEmpty && selected.isNotEmpty) {
-        part.write('<');
-        visibleBuffer += '<';
-      }
-      continue;
-    }
-    final name = open.group(1)!.toLowerCase();
-    final token = open.group(0)!;
-    final attrs = open.group(2) ?? '';
-    final selfClosing = attrs.trimRight().endsWith('/');
-    i = open.end;
-
-    if (droppedTags.contains(name)) {
-      final scaffold =
-          hidden.isEmpty &&
-          selected.isEmpty &&
-          thoughtTags.contains(name) &&
-          !rawTextTags.contains(name);
-      if (!selfClosing) {
-        hidden.add((name: name, scaffold: scaffold));
-      }
-      if (scaffold) out.write('<$name>');
-      continue;
-    }
-
-    if (hidden.isNotEmpty) continue;
-
-    if (selected.isNotEmpty) {
-      part.write(token);
-      visibleBuffer += token;
-      if (!selfClosing && selectedNames.contains(name)) selected.add(name);
-      continue;
-    }
-
-    if (selectedNames.contains(name)) {
-      if (selfClosing) {
-        // 自闭合的正文标签无正文可投影。
-        continue;
-      }
-      selected.add(name);
-      part.write(token);
-      continue;
-    }
-
-    // 未选中的 HTML 标签在顶层丢弃；文本不受影响但只有选区内容才会输出。
-    if (name == 'br' || name == 'hr' || name == 'img') {
-      continue;
-    }
-  }
-  if (selected.isNotEmpty) flushSelected();
-  return hasContent ? out.toString() : null;
+  return inspectReaderText(raw, tags: tags).text;
 }
 
+// Kept as the manual scanner's boundary marker for the hot-path hygiene gate;
+// the old RegExp-era helper is no longer called.
+// ignore: unused_element
 int _findTagEnd(String raw, int start) {
   var quote = 0;
   for (var i = start + 1; i < raw.length; i++) {

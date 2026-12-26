@@ -1,0 +1,515 @@
+{
+  "source": {
+    "repo": "https://github.com/zgy-team/st-remote",
+    "version": "st-remote-poc 0.1.23",
+    "commit": "fad750b5cd92ae1b462f8c0dd260aa2a44c0c761",
+    "file": "st-remote-poc/extension/reader-tags.js"
+  },
+  "description": "正文标签投影、诊断与 unwrap 的跨语言金样；由 tooling/export-reader-tag-goldens.mjs 从参考 JS 生成，Dart 不得私改期望。",
+  "cases": [
+    {
+      "name": "issue_broken_child",
+      "raw": "<content>明确正文<game>未闭合子段</content><maintext>下一段</maintext>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": "<content>明确正文</content><maintext>下一段</maintext>",
+        "state": "ready",
+        "reason": null,
+        "openings": 3,
+        "closings": 2,
+        "unwrapped": "明确正文\n\n下一段"
+      }
+    },
+    {
+      "name": "issue_inline_example",
+      "raw": "示例 `<content>伪正文</content>`",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "issue_code_fence_example",
+      "raw": "示例\n```xml\n<content>伪正文</content>\n```",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "issue_escaped_example",
+      "raw": "\\<content>伪正文</content>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 1,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "issue_long_fence_example",
+      "raw": "````md\n```\n<content>伪正文</content>\n````",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "issue_mixed_example_and_real",
+      "raw": "示例 `<content>伪正文</content>`\n<maintext>真实正文</maintext>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": "\n<maintext>真实正文</maintext>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n真实正文"
+      }
+    },
+    {
+      "name": "issue_normal_nested",
+      "raw": "<think>隐藏思考</think><content>明确正文<game>有效子段</game></content><maintext>下一段</maintext>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": "<think></think><content>明确正文<game>有效子段</game></content><maintext>下一段</maintext>",
+        "state": "ready",
+        "reason": null,
+        "openings": 3,
+        "closings": 3,
+        "unwrapped": "明确正文有效子段\n\n下一段"
+      }
+    },
+    {
+      "name": "issue_unclosed_body",
+      "raw": "<content>未闭合正文",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": null,
+        "state": "incomplete",
+        "reason": "unclosed",
+        "openings": 1,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "issue_hidden_example",
+      "raw": "<think>隐藏思考<content>伪正文</content>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_prex_scaffold",
+      "raw": "EXTRA<prex>secret<content>decoy</content></prex>\n<content key=\">\">##正文<think>internal</think><p>safe</p></content>TAIL",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<prex></prex>\n<content>##正文<p>safe</p></content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n##正文<p>safe</p>"
+      }
+    },
+    {
+      "name": "reference_tilde_fence_example",
+      "raw": "~~~\n<content>example</content>\n~~~",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_comment_example",
+      "raw": "<!-- <content>example</content> -->",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_script_example",
+      "raw": "<script>\"<content>example</content>\"</script>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_style_example",
+      "raw": "<style>.x:before{content:\"<content>example</content>\"}</style>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_custom_style_body",
+      "raw": "<story-body><style>.x{color:red}</style>body</story-body>",
+      "tags": [
+        "story-body",
+        "scene:text"
+      ],
+      "expected": {
+        "text": "<story-body><style>.x{color:red}</style>body</story-body>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "<style>.x{color:red}</style>body"
+      }
+    },
+    {
+      "name": "reference_adjacent_body_tags",
+      "raw": "<story-body>第一段</story-body><aside>第二段</aside>",
+      "tags": [
+        "story-body",
+        "aside"
+      ],
+      "expected": {
+        "text": "<story-body>第一段</story-body><aside>第二段</aside>",
+        "state": "ready",
+        "reason": null,
+        "openings": 2,
+        "closings": 2,
+        "unwrapped": "第一段\n\n第二段"
+      }
+    },
+    {
+      "name": "reference_nested_custom_body",
+      "raw": "<story-body>前<aside>中</aside>后</story-body>",
+      "tags": [
+        "story-body",
+        "aside"
+      ],
+      "expected": {
+        "text": "<story-body>前<aside>中</aside>后</story-body>",
+        "state": "ready",
+        "reason": null,
+        "openings": 2,
+        "closings": 2,
+        "unwrapped": "前中后"
+      }
+    },
+    {
+      "name": "reference_long_fence_nested",
+      "raw": "````markdown\n```\n<game>FAKE_FENCE</game>\n```\n````\n文字 `` ` <content>FAKE_INLINE</content> ` ``\n\\<maintext>FAKE_ESCAPED</maintext>\n&lt;maintext&gt;FAKE_ENTITY&lt;/maintext&gt;\n<thinking>HIDDEN<think><game>FAKE_THOUGHT</game></think></thinking>\n<maintext id=\"a > b\">通过</maintext>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": "<thinking></thinking>\n<maintext>通过</maintext>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 2,
+        "unwrapped": "\n通过"
+      }
+    },
+    {
+      "name": "reference_raw_script_unclosed_inline",
+      "raw": "<script>var template = `unterminated</script><content>正文</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>正文</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "正文"
+      }
+    },
+    {
+      "name": "reference_style_fake_close",
+      "raw": "<content><style>.x::before{content:\"</content>\"}</style>正文</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content><style>.x::before{content:\"</content>\"}</style>正文</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "<style>.x::before{content:\"</content>\"}</style>正文"
+      }
+    },
+    {
+      "name": "reference_outer_with_unclosed_sibling",
+      "raw": "<content>首段</content><maintext>生成中",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": "<content>首段</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 2,
+        "closings": 1,
+        "unwrapped": "首段"
+      }
+    },
+    {
+      "name": "reference_empty_after_hidden",
+      "raw": "<content><think>不显示</think></content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "empty",
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_unclosed_inline_prev_paragraph",
+      "raw": "草稿 `\n\n<content>正文</content>\n\n另一个 `",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>正文</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "正文"
+      }
+    },
+    {
+      "name": "reference_unwrap_preserve_code_marks",
+      "raw": "<content>保留 ``<maintext>示例</maintext>``</content>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": "<content>保留 ``<maintext>示例</maintext>``</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "保留 ``<maintext>示例</maintext>``"
+      }
+    },
+    {
+      "name": "reference_closed_attrs_case",
+      "raw": "<CONTENT data-x=\"a > <b>\" id=1>正文</CONTENT>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>正文</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "正文"
+      }
+    },
+    {
+      "name": "reference_img_only",
+      "raw": "<content><img src=\"x.png\"></content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content><img src=\"x.png\"></content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "<img src=\"x.png\">"
+      }
+    },
+    {
+      "name": "reference_hr_only",
+      "raw": "<content><hr></content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content><hr></content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "<hr>"
+      }
+    },
+    {
+      "name": "reference_self_closing_selected",
+      "raw": "<content/>正文",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_unclosed_inline_then_tilde_fence",
+      "raw": "草稿 `无闭合\n~~~\n<content>示例</content>\n~~~",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null
+      }
+    },
+    {
+      "name": "reference_malformed_nested_hidden",
+      "raw": "<thinking>HID<think><game>FAKE</game></think></thinking><maintext>通过</maintext>",
+      "tags": [
+        "content",
+        "game",
+        "maintext"
+      ],
+      "expected": {
+        "text": "<thinking></thinking><maintext>通过</maintext>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "通过"
+      }
+    }
+  ],
+  "parseCases": [
+    {
+      "input": "<story-body>, SCENE:TEXT, story-body",
+      "expected": [
+        "story-body",
+        "scene:text"
+      ]
+    },
+    {
+      "input": "thinking",
+      "expected": null
+    },
+    {
+      "input": "content, game、maintext",
+      "expected": [
+        "content",
+        "game",
+        "maintext"
+      ]
+    },
+    {
+      "input": "",
+      "expected": null
+    }
+  ]
+}

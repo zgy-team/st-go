@@ -1,0 +1,114 @@
+00:00 +0: loading test/reader_tags_regression_test.dart
+00:00 +0: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +0 -1: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文 [E]
+  Expected: '<content>明确正文</content><maintext>下一段</maintext>'
+    Actual: <null>
+     Which: not an <Instance of 'String'>
+  
+  package:matcher                             expect
+  test\reader_tags_regression_test.dart 20:7  main.<fn>.<fn>
+  
+00:00 +0 -1: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:00 +0 -2: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文 [E]
+  Expected: null
+    Actual: '<content>伪正文</content>'
+  示例 `<content>伪正文</content>`
+  
+  package:matcher                             expect
+  test\reader_tags_regression_test.dart 33:9  main.<fn>.<fn>
+  
+00:00 +0 -2: Issue #1 正文标签投影回归 转义标签与隐藏思考内的伪正文都不显示
+00:00 +0 -3: Issue #1 正文标签投影回归 转义标签与隐藏思考内的伪正文都不显示 [E]
+  Expected: null
+    Actual: '<content>伪正文</content>'
+  
+  package:matcher                             expect
+  test\reader_tags_regression_test.dart 42:7  main.<fn>.<fn>
+  
+00:00 +0 -3: Issue #1 正文标签投影回归 示例和真实标签混合时只输出真实正文
+00:00 +0 -4: Issue #1 正文标签投影回归 示例和真实标签混合时只输出真实正文 [E]
+  Expected: '\n'
+              '<maintext>真实正文</maintext>'
+    Actual: '<content>伪正文</content><maintext>真实正文</maintext>'
+     Which: is different.
+            Expected: \n<maintex ...
+              Actual: <content>伪 ...
+                      ^
+             Differ at offset 0
+  
+  package:matcher                             expect
+  test\reader_tags_regression_test.dart 59:7  main.<fn>.<fn>
+  
+00:00 +0 -4: Issue #1 正文标签投影回归 完整嵌套标签与正常思考外壳保持兼容，未闭合正文仍拒绝
+00:00 +0 -5: Issue #1 正文标签投影回归 完整嵌套标签与正常思考外壳保持兼容，未闭合正文仍拒绝 [E]
+  Expected: '明确正文有效子段\n'
+              '\n'
+              '下一段'
+    Actual: '明确正文有效子段下一段'
+     Which: is different.
+            Expected: 明确正文有效子段\n\n下一段
+              Actual: 明确正文有效子段下一段
+                              ^
+             Differ at offset 8
+  
+  package:matcher                             expect
+  test\reader_tags_regression_test.dart 75:7  main.<fn>.<fn>
+  
+00:00 +0 -5: Issue #1 正文标签投影回归 raw style 内的伪闭合标签不提前结束正文，且 style 仍按既有契约过滤
+00:00 +1 -5: Issue #1 unwrap 与缺失提示回归 不同选中标签相邻时保留正文分隔，代码里的标记不被移除
+00:00 +1 -6: Issue #1 unwrap 与缺失提示回归 不同选中标签相邻时保留正文分隔，代码里的标记不被移除 [E]
+  Expected: '第一段\n'
+              '\n'
+              '第二段'
+    Actual: '第一段第二段'
+     Which: is different.
+            Expected: 第一段\n\n第二段
+              Actual: 第一段第二段
+                         ^
+             Differ at offset 3
+  
+  package:matcher                             expect
+  test\reader_tags_regression_test.dart 95:7  main.<fn>.<fn>
+  
+00:00 +1 -6: Issue #1 unwrap 与缺失提示回归 默认缺失提示保持兼容，自定义标签提示不回显原正文或默认标签
+00:00 +1 -7: Issue #1 unwrap 与缺失提示回归 默认缺失提示保持兼容，自定义标签提示不回显原正文或默认标签 [E]
+  Expected: contains '<game>、<maintext>'
+    Actual: '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。'
+     Which: does not contain '<game>、<maintext>'
+  
+  package:matcher                              expect
+  test\reader_tags_regression_test.dart 127:7  main.<fn>.<fn>
+  
+00:00 +1 -7: Issue #1 unwrap 与缺失提示回归 缺失原因按当前标签区分为未闭合、示例隐藏与空正文
+00:00 +1 -8: Issue #1 unwrap 与缺失提示回归 缺失原因按当前标签区分为未闭合、示例隐藏与空正文 [E]
+  Expected: contains '尚未完整闭合'
+    Actual: '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。'
+     Which: does not contain '尚未完整闭合'
+  
+  package:matcher                              expect
+  test\reader_tags_regression_test.dart 136:7  main.<fn>.<fn>
+  
+00:00 +1 -8: Issue #1 unwrap 与缺失提示回归 标签投影语义变化递增 rendererVersion
+00:00 +1 -9: Issue #1 unwrap 与缺失提示回归 标签投影语义变化递增 rendererVersion [E]
+  Expected: 'm1.6.0'
+    Actual: 'm1.5.0'
+     Which: is different.
+            Expected: m1.6.0
+              Actual: m1.5.0
+                         ^
+             Differ at offset 3
+  
+  package:matcher                              expect
+  test\reader_tags_regression_test.dart 158:7  main.<fn>.<fn>
+  
+00:00 +1 -9: Some tests failed.
+
+Failing tests:
+  test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 不同选中标签相邻时保留正文分隔，代码里的标记不被移除
+  test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 标签投影语义变化递增 rendererVersion
+  test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 缺失原因按当前标签区分为未闭合、示例隐藏与空正文
+  test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 默认缺失提示保持兼容，自定义标签提示不回显原正文或默认标签
+  ... and 5 more
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

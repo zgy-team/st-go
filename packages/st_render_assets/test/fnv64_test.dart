@@ -57,8 +57,10 @@ void main() {
       // v1.22.0：无生效深度显示正则时 depth 不参与请求 key，避免电脑追加
       // 新楼导致旧楼 depth 顺移后整屏缓存失效。输出与 rendererVersion 不变。
       // 该 key 仅是进程内派生缓存键，不写入协议或用户数据。
-      expect(computeRequestKey(request), 'f93296dace89a40b');
-      expect(result.cacheKey, 'b2967afc87887d5c');
+      // v1.68.0（Issue #1）：标签投影语义变化，rendererVersion 升到 m1.6.0，
+      // 请求 key 与渲染 key 随版本金样更新，旧派生缓存键自然失效。
+      expect(computeRequestKey(request), 'd883522a5602421e');
+      expect(result.cacheKey, '63c12f4ad2e09b1f');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

@@ -21,6 +21,7 @@ class _RenderFakeClient extends SillyTavernClient {
   List<ChatMessage> messages = const [];
   Map<String, Object?> settings = const {};
   int settingsCalls = 0;
+  String chatVersion = 'v1';
 
   @override
   Future<RemoteObserve> remoteObserve(RemoteTarget target) async =>
@@ -31,7 +32,7 @@ class _RenderFakeClient extends SillyTavernClient {
         workerPresence: 'fresh',
         ready: true,
         jobs: const [],
-        chatVersion: 'v1',
+        chatVersion: chatVersion,
       );
 
   @override
@@ -709,6 +710,121 @@ void main() {
       );
       expect(state.debugRenderCacheLength, greaterThan(0));
       expect(state.debugRenderCacheLength, lessThanOrEqualTo(80));
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Issue #1 多标签保留完整父正文、隔离示例并自动接续迟到回复', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-issue1-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()
+      ..messages = [
+        _msg(
+          0,
+          false,
+          '<content>明确正文<game>未闭合子段</content><maintext>下一段</maintext>',
+        ),
+        _msg(1, false, '示例 `<content>伪正文</content>`'),
+        _msg(2, false, '<content>未闭合正文'),
+        _msg(
+          3,
+          false,
+          '<think>隐藏思考</think><content>正常正文<game>有效子段</game></content>'
+          '<maintext>正常下一段</maintext>',
+        ),
+      ];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('明确正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏加载完成',
+      );
+
+      // 通过真实标签弹窗保存多标签配置，不直接改渲染函数返回值。
+      await tester.tap(find.byTooltip('正文标签'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField).last,
+        'content, game, maintext',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '应用'));
+      await tester.pumpAndSettle();
+
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('正常下一段', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '多标签重渲染完成',
+      );
+      expect(find.textContaining('明确正文', findRichText: true), findsWidgets);
+      expect(find.textContaining('下一段', findRichText: true), findsWidgets);
+      expect(find.textContaining('正常正文', findRichText: true), findsWidgets);
+      expect(find.textContaining('有效子段', findRichText: true), findsWidgets);
+      expect(find.textContaining('未闭合子段'), findsNothing);
+      expect(find.textContaining('伪正文'), findsNothing);
+      expect(find.textContaining('未闭合正文'), findsNothing);
+      expect(find.textContaining('隐藏思考'), findsNothing);
+      expect(find.textContaining('尚未完整闭合', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('隐藏块、代码示例或转义文本内', findRichText: true),
+        findsOneWidget,
+      );
+
+      // 电脑端追加迟到回复：没有点刷新或重进页面，自动完成快照与正文更新。
+      client.messages = [
+        ...client.messages,
+        _msg(
+          4,
+          false,
+          '<content>迟到正文<game>迟到未闭合</content><maintext>迟到尾段</maintext>',
+        ),
+      ];
+      client.chatVersion = 'v2';
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('迟到尾段', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '免刷新自动同步迟到回复',
+        maxPumps: 400,
+      );
+      expect(find.textContaining('迟到正文', findRichText: true), findsWidgets);
+      expect(find.textContaining('迟到未闭合'), findsNothing);
     } finally {
       coordinator.dispose();
       await db.close();

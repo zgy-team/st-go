@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.5.0';
+const String rendererVersion = 'm1.6.0';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 
@@ -125,12 +125,16 @@ DisplayResult renderDisplay(DisplayRequest request) {
     source = raw;
   } else {
     // 成对配图提示在进入正文投影前先替换为槽位，提示正文不会显示。
-    final projected = projectReaderText(
+    final inspection = inspectReaderText(
       hideImageTagPrompt(raw),
       tags: request.readerTags,
     );
+    final projected = inspection.text;
     if (projected == null) {
-      source = missingBodyHint;
+      source = missingBodyHintFor(
+        request.readerTags,
+        reason: inspection.reason,
+      );
       missingBody = true;
     } else {
       source = projected;
@@ -186,6 +190,35 @@ DisplayResult renderDisplay(DisplayRequest request) {
     cacheKey: key,
     missingBody: missingBody,
   );
+}
+
+String _readerTagDisplayLabel(List<String> tags) {
+  final cleaned = <String>[];
+  for (final raw in tags) {
+    var name = raw.trim().toLowerCase();
+    if (name.startsWith('<')) name = name.substring(1);
+    if (name.endsWith('>')) name = name.substring(0, name.length - 1);
+    if (name.isEmpty || cleaned.contains(name)) continue;
+    cleaned.add(name);
+  }
+  if (cleaned.isEmpty) cleaned.add('content');
+  return cleaned.map((name) => '<$name>').join('、');
+}
+
+/// 按当前生效的正文标签与诊断原因生成缺失提示；不回显任何原始正文。
+String missingBodyHintFor(List<String> tags, {ReaderTextReason? reason}) {
+  final label = _readerTagDisplayLabel(tags);
+  switch (reason) {
+    case ReaderTextReason.unclosed:
+      return '已识别正文标签 $label，但尚未完整闭合。等待电脑端补全，或点顶部「正文」更换标签。';
+    case ReaderTextReason.hidden:
+      return '检测到 $label 的字样，但位于隐藏块、代码示例或转义文本内。点顶部「正文」核对外层标签。';
+    case ReaderTextReason.empty:
+      return '检测到完整的 $label，但过滤后正文为空。点顶部「正文」可更换标签。';
+    case ReaderTextReason.absent:
+    case null:
+      return '这楼没有完整的 $label 标签。点顶部「正文」可更换标签。';
+  }
 }
 
 /// Markdown 模式仍可能夹带原始 HTML：清洗危险标签/属性，再交给 GptMarkdown。

@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.6.0';
+const String rendererVersion = 'm1.6.1';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 
@@ -97,7 +97,9 @@ final RegExp _htmlBlockPattern = RegExp(
 );
 
 String hideImageTagPrompt(String text) {
-  if (!text.contains('bbi_image')) return text;
+  // 标签正则忽略大小写；快速路径也必须识别大小写变体，否则用户/系统楼
+  // 或正则注入的大写 <BBI_IMAGE> 会绕过槽位替换并把 prompt 文本显示出来。
+  if (!_bbiTagPattern.hasMatch(text)) return text;
   var out = text.replaceAll(_bbiPairedPattern, '<div data-bbi-slot=""></div>');
   out = out.replaceAll(_bbiTagPattern, '');
   return out;

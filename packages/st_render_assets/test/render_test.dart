@@ -423,6 +423,49 @@ void main() {
       expect(hideImageTagPrompt('a<bbi_image>未闭合'), 'a未闭合');
     });
 
+    test('hides mixed-case bbi image prompts and leaves slot', () {
+      // 配图标签的正则一直忽略大小写，快速路径不能只认小写，
+      // 否则电脑端发来的大写/混合大小写标签会把 prompt 文本漏到正文。
+      final result = renderDisplay(
+        const DisplayRequest(
+          rawText:
+              '<content>前<BBI_IMAGE prompt="cat">一只猫</BBI_IMAGE>'
+              '<bBi_Image prompt="dog">HIDDEN_DOG</bBi_Image>后</content>',
+          name: 'Alice',
+          characterName: 'Alice',
+          depth: 0,
+        ),
+      );
+      expect(result.text, isNot(contains('一只猫')));
+      expect(result.text, isNot(contains('HIDDEN_DOG')));
+      expect(result.text, isNot(contains('bbi_image')));
+      expect('data-bbi-slot'.allMatches(result.text).length, 2);
+      expect(result.text, contains('前'));
+      expect(result.text, contains('后'));
+
+      expect(
+        hideImageTagPrompt(
+          'a<BBI_IMAGE prompt="x">HIDDEN</BBI_IMAGE>b<bBi_Image>未闭合',
+        ),
+        'a<div data-bbi-slot=""></div>b未闭合',
+      );
+
+      // 用户/系统楼不经过正文标签投影，大小写漏判会直接把 prompt 文本显示出来。
+      final userResult = renderDisplay(
+        const DisplayRequest(
+          rawText:
+              '前<BBI_IMAGE prompt="cat">HIDDEN_USER</BBI_IMAGE>'
+              '<bBi_Image prompt="dog">HIDDEN_USER_DOG</bBi_Image>后',
+          name: '你',
+          characterName: 'Alice',
+          isUser: true,
+        ),
+      );
+      expect(userResult.text, isNot(contains('HIDDEN_USER')));
+      expect(userResult.text, isNot(contains('HIDDEN_USER_DOG')));
+      expect('data-bbi-slot'.allMatches(userResult.text).length, 2);
+    });
+
     test('renders HTML message safely and drops script', () {
       final result = renderDisplay(
         const DisplayRequest(

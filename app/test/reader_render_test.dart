@@ -244,6 +244,66 @@ void main() {
     }
   });
 
+  testWidgets('阅读器：混合大小写配图标签仍隐藏 prompt 并保留配图槽位', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-images-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()
+      ..messages = [
+        _msg(
+          0,
+          true,
+          '前<BBI_IMAGE prompt="cat">HIDDEN_UPPER</BBI_IMAGE>'
+          '<bBi_Image prompt="dog">一只猫</bBi_Image>后',
+        ),
+      ];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            find.textContaining('后', findRichText: true).evaluate().isNotEmpty,
+        reason: '加载混合大小写配图标签正文',
+      );
+      expect(find.textContaining('HIDDEN_UPPER'), findsNothing);
+      expect(find.textContaining('一只猫'), findsNothing);
+      expect(find.textContaining('bbi_image'), findsNothing);
+      expect(
+        find.textContaining('配图尚未就绪，稍后会自动更新', findRichText: true),
+        findsOneWidget,
+        reason: '两个配图槽位都应被识别并显示等待占位',
+      );
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('正文标签可按角色保存并立即重渲染缓存', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

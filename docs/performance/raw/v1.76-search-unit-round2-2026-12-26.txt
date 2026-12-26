@@ -1,0 +1,3 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart
+00:00 +0: displayText 新增原文没有的词时仍按显示正文命中并高亮
+00:00 +1: All tests passed!

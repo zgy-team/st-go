@@ -1,0 +1,15 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart
+00:00 +0: displayText 新增原文没有的词时仍按显示正文命中并高亮
+00:00 +0 -1: displayText 新增原文没有的词时仍按显示正文命中并高亮 [E]
+  Expected: [0]
+    Actual: MappedListIterable<MessageMatch, int>:[]
+     Which: at location [0] is MappedListIterable<MessageMatch, int>:[] which shorter than expected
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\search_test.dart 151:5                         main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 新增原文没有的词时仍按显示正文命中并高亮

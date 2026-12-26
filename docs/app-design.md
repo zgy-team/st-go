@@ -56,7 +56,7 @@
 | 遥控发送 / 草稿 / 恢复 / 切换电脑聊天 | 原生 | P0 | 状态卡展示阻塞原因；前台服务保活 |
 | 柏宝绘手动 tag | 原生 | P1 | 依赖 `tagProtocol`；永不自动重试 |
 | 后台通知 / 点击深链 | 原生 | P1 | 回复到达、错误、阻塞；Android 14 前台服务类型 |
-| 搜索聊天内消息 | 原生 | P1 | 本地快照搜索；高亮并跳楼 |
+| 搜索聊天内消息 | 原生 | P1 | 本地快照搜索当前显示正文（含标签投影/显示正则/清洗）；高亮并跳楼 |
 | 导出 / 分享（TXT/MD/JSON、分享卡片） | 原生 | P1 | 导出前脱敏确认；分享卡片 P2 |
 | 外观（主题、字号、行高、背景、图标） | 原生 | P1 | Material 3 动态色 + 主题包；深色模式必选 |
 | 语音朗读 / 语音输入 | 原生 | P2/P3 | 系统 TTS 先上；ASR 后置 |
@@ -198,6 +198,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 - 轮询节奏：前台空闲 5s；待核对 `queued/unconfirmed` 或任务 `queued/claimed` 1s；等回复 `replied` 2s；后台待核对 2s；网络失败按 `retryBackoff` 退避并在成功后清零；回前台/手动刷新立即触发。一个会话同一时刻只有一个定时器与一个 observe。
 - 可靠性与生命周期：每次回调校验会话 generation/identity；前台/手动刷新与在飞请求合并（`refreshQueued`）；回前台时若后台 observe 仍在飞，完成后立即补一轮而非等空闲定时器；`dispose` 取消所有定时器、完成等待者并释放前台服务。`RemoteKeepAlive` 仅在存在待核对任务时持有，通知跳转携带 avatar/chat/floor。
 - 已知边界（不虚报为完成）：`ReaderPage` 使用 diff 结果清理 swipe/焦点；v1.22.0+27 起用 `_tileCache` 按真实楼层复用未变化 Widget，编辑/追加快照不重建旧楼，且普通正则 depth 归一化避免整窗渲染缓存失效（主机 L1/L2 回归通过）；v1.23.0+28 起显示正则解析/替换/`substituteRegex` 语义对照真实 SillyTavern 1.19.0 公开源码契约对齐（13 项 L1 源码金样）；v1.24.0+29 起 `SillyTavernClient.settingsGet()` 兼容真实 ST 1.19 `/api/settings/get` 的 `settings` JSON 字符串（并支持 `data.settings` 包装、畸形响应显式 `BAD_RESPONSE`），已在隔离真实 SillyTavern 1.19.0 + st-remote 0.1.22 环境验证客户端读设置并驱动显示正则生效及插件浏览器 native 回归（主机隔离，非 Android 端到端/真机）；v1.25.0+30 起阅读器按楼层 memo 复用未变化楼层的 `DisplayRequest` 与 `computeRequestKey` 结果（消息对象身份、swipe、depth、标签值、正则对象任一变化才重算，切账号/聊天/窗口重载/内存压力清空），避免滚动通知、输入与搜索开关触发的列表重建重复对整段正文做 FNV（仅主机 L1/L2）；仍未在 Android 应用端到端与真机 L3 验收。但列表仍整体 `setState` 替换 `_messages`、ScrollablePositionedList 的 `itemBuilder` 仍全量调用，未做容器级 diff/isolate 渲染；「新内容」提示已由 v1.9.0+12 补齐并由用户决定是否跳转（不强制跳底，搜索与草稿保留）。v1.27.0+32 起编辑楼层弹窗由独立 `_EditFloorDialog` State 持有/释放 controller，去除发送后固定 250ms 延时并回归取消不写请求/保留原文与草稿（主机 L1/L2，真机与真实酒馆 L3 待验）。真机锁屏/省电/滚动性能与真实酒馆 L3 未验收。
+- v1.76.0+81 搜索显示正文（主机 L1/L2）：`searchMessages` 的 `displayText` 模式只按显示文本判空、匹配、摘要与高亮，原始消息 `mes` 不参与筛选，显示正则/投影/清洗新增原文没有的词可以命中，think/脚本/占位/隐藏正则结果不进搜索；阅读器按当前消息列表、标签、正则对象身份与 swipe 视图缓存每楼显示文本，查询词改变只重新过滤和截摘要，快照/规则/标签/swipe/切账号/内存压力/关闭或重开搜索时失效；显示投影仍在 UI isolate，未引入 QuickJS 沙箱或正则超时，列表容器级 diff 与真机性能门禁仍未通过。
 
 ## 7. 本地数据
 

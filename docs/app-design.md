@@ -212,7 +212,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 | `render_cache` | base_url, account, chat_key, request_key, kind(md/html), output, missing_body, cache_key, created_at, hit_at | 按规范化服务器 + 已认证账号 + 聊天隔离的派生显示结果；最近 20 个聊天、每聊 300 条、账号 8MiB UTF-8 上限，按 LRU 清理（schema v5，v1.73.0+78） |
 | `draft` | base_url, account, avatar, chat, text, updated_at | 按服务器 + 账号 + 聊天隔离，退出不清 |
 | `pending_request` | request_id, base_url, account, avatar, chat, action, text, epoch, state, job_json, error, ref_json, destination_json, server_version, created_at, updated_at | 幂等与恢复；状态含待提交、已发送、结果未确认、明确拒绝、等待核对/unknown 与终态 |
-| `kv` / `reader_pref` | key/account/json/fetched_at；正文标签（全局与角色键内嵌服务器身份） | 角色/聊天列表缓存与主题/字号/阅读偏好按账号隔离（v4 起）；v1.12.0+16 起正文标签键含规范化服务器，角色覆盖键再含 avatar；KV 均为可恢复缓存，非法 JSON 按未命中处理且不改写健康账号行（v1.45.0+50） |
+| `kv` / `reader_pref` | key/account/json/fetched_at；正文标签（全局与角色键内嵌服务器身份） | 角色/聊天列表缓存与主题/字号/阅读偏好按账号隔离（v4 起）；v1.12.0+16 起正文标签键含规范化服务器，角色覆盖键再含 avatar；v1.74.0+79 起阅读样式键为 `readerStyleKvKey(baseUrl)`（`setting|reader_style|` + 规范化服务器 JSON 数组，与正文标签键同模式），旧 `setting|reader_style` 无服务器身份键保留但不自动认领；KV 均为可恢复缓存，非法 JSON 按未命中处理且不改写健康账号行（v1.45.0+50） |
 | `local_pref` | key, value | 主题/字号/行高/置顶/最近/语言 |
 | `diagnostic_ring` | ts, kind, status, serverId, brief | 环形日志，无正文无 cookie |
 
@@ -483,3 +483,5 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 > M2.2 路由增量（2026-12-26，v1.72.0+77，主机 L1/L2）：`/chat` 的 `ReaderPage` 必须具备目标级页面身份。GoRouter 18.2.1 的 `pageKey` 仅为 matchedPath 衍生键，不含 query；同路径 `go` 切换聊天可能复用旧 `ReaderPage` State。现 `/chat` builder 以 `avatar`、`chat`、`floor` 构造带长度前缀的 `ValueKey` 交给 `ReaderPage`，目标变化时销毁旧 State、重新按新目标加载，同参数 go 保留页面状态；不改变 `SyncCoordinator` 的自动同步、账号/聊天作用域或写协议。回归入口使用真实 `StGoApp`、生产 `routerProvider` 与 SQLite FFI，验证新聊天正文与标题加载、旧正文移除且草稿仍属于旧聊天。
 
 > M1.5 持久渲染缓存增量（2026-12-26，v1.73.0+78，主机 L1/L2）：`AppDb` schema 升至 v5，新增按规范化服务器 + 已认证账号 + 聊天 + request key 隔离的 `render_cache`，默认账号保留最近 20 个聊天、每聊最多 300 条、账号 UTF-8 输出总量 8MiB；v4→v5 迁移只增量建表，保留快照/KV/草稿/待定请求与账号归属，不重跑旧账号重建。`RenderCache.seed` 只填缺失 key 且不计作渲染；仓库层映射 `DisplayResult` 并跳过未知 kind；`ReaderPage` 首次挂接同步协调器前恢复本聊天缓存，400ms 合并写回新结果，切账号/销毁前先写回旧仓库再清空队列。该缓存只保存可重建派生输出，不写回服务器、不替代同步；真实酒馆/真机/真实性能仍未验收。
+
+> M2.1/M3 阅读样式服务器隔离增量（2026-12-26，v1.74.0+79，主机 L1/L2）：`ReaderStyleNotifier` 的 KV key 由固定 `setting|reader_style` 改为 `readerStyleKvKey(baseUrl)`（`setting|reader_style|` + 规范化服务器 JSON 数组），读取与写入按规范化服务器 + 已认证账号隔离，保留晚到加载丢弃、切账号/退出回默认样式；旧 `setting|reader_style` 无服务器身份的行保留但不自动认领，新写入不再触碰旧键。新增真实 ProviderContainer+SQLite FFI 回归两项，旧码 fail-first `+0 -2`，新码定向 `+2 ×3`、相关 `+14`、app 292×3，analyze 0、format 0 changed；仅主机 L1/L2，真机与真实酒馆 L3 仍未验收。代码提交 `3ee02ee`，CI run `51957215068` success；详见 M2.1 第 20 节、M3 第 50 节。

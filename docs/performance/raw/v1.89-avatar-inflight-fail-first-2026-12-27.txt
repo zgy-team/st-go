@@ -1,0 +1,67 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: 同一头像只取一次，null 与失败不缓存，空头像不请求
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: 超过 limit 丢最旧的，clear 后重新取
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后在途头像不会写回缓存，也不干扰清空后发起的新请求
+00:00 +2 -1: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后在途头像不会写回缓存，也不干扰清空后发起的新请求 [E]
+  Expected: [2]
+    Actual: [1]
+     Which: at location [0] is <1> instead of <2>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\avatar_cache_test.dart 81:5                    main.<fn>
+  
+00:00 +2 -1: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后旧的拒绝与旧数据都不会污染当前缓存
+00:00 +2 -2: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后旧的拒绝与旧数据都不会污染当前缓存 [E]
+  Expected: <2>
+    Actual: <1>
+  清空前的迟到结果不得写回 _done
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\avatar_cache_test.dart 101:5                   main.<fn>
+  
+00:01 +2 -2: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 内存压力清理配图缓存，之后仍可按需重新加载
+00:01 +3 -2: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 内存压力同时清理头像缓存，之后仍可按需重新加载
+00:01 +3 -3: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 内存压力同时清理头像缓存，之后仍可按需重新加载 [E]
+  Expected: <2>
+    Actual: <1>
+  低内存后头像应从原会话按需重新加载
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\memory_pressure_test.dart 67:5                 main.<fn>
+  
+00:01 +3 -3: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <2>
+  Actual: <1>
+系统低内存回调必须同时清空头像字节缓存
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart:124:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart line 124
+The test description was:
+  系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +3 -4: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器 [E]
+  Test failed. See exception logs above.
+  The test description was: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+  
+00:02 +3 -4: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后在途头像不会写回缓存，也不干扰清空后发起的新请求
+  T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后旧的拒绝与旧数据都不会污染当前缓存
+  T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 内存压力同时清理头像缓存，之后仍可按需重新加载
+  T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器

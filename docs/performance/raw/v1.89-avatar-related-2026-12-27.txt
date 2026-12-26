@@ -1,0 +1,19 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: 同一头像只取一次，null 与失败不缓存，空头像不请求
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: 超过 limit 丢最旧的，clear 后重新取
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后在途头像不会写回缓存，也不干扰清空后发起的新请求
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/avatar_cache_test.dart: clear 后旧的拒绝与旧数据都不会污染当前缓存
+00:01 +4: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 内存压力清理配图缓存，之后仍可按需重新加载
+00:01 +5: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 内存压力同时清理头像缓存，之后仍可按需重新加载
+00:01 +6: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:01 +7: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:02 +11: T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: CharacterAvatar fallback renders a complete emoji initial
+00:02 +12: T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: ChatsPage list tile keeps an emoji name initial intact
+00:02 +13: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: (setUpAll)
+00:02 +13: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:03 +14: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+00:04 +15: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: (tearDownAll)
+00:04 +15: All tests passed!

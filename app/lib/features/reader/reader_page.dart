@@ -487,15 +487,32 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   ) {
     final depth = m.isSystem ? null : _depthByIndex[m.index];
     final cached = _requestCache[m.index];
-    if (cached != null &&
+    final sameBase =
+        cached != null &&
         _sameRequestMessage(cached.message, m) &&
         cached.shown == shown &&
-        cached.depth == depth &&
         identical(cached.regex, regex) &&
-        _sameTags(cached.tags, tags)) {
+        _sameTags(cached.tags, tags);
+    if (sameBase && cached.depth == depth) {
       return cached;
     }
     final request = _requestFor(m, shown, tags, regex);
+    // 显示正则不消费 depth（例如 minDepth 0 无上界）时，电脑追加新楼让
+    // 旧楼 depth 顺移并不改变输出或请求 key。保留旧请求/key，只更新记录
+    // 的 depth，避免整屏正文重新哈希；真正依赖 depth 的正则仍会重算。
+    if (sameBase && depth != null && !depthAffectsRequestKey(request)) {
+      final entry = _RequestCacheEntry(
+        message: m,
+        shown: shown,
+        depth: depth,
+        tags: cached.tags,
+        regex: regex,
+        request: cached.request,
+        key: cached.key,
+      );
+      _requestCache[m.index] = entry;
+      return entry;
+    }
     final key = computeRequestKey(request);
     _requestKeyComputations++;
     final entry = _RequestCacheEntry(

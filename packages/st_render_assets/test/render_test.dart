@@ -744,5 +744,58 @@ void main() {
         expect(renderDisplay(req(0, bounded, isSystem: true)).text, '深');
       },
     );
+
+    test('minDepth 0/-1 filters nothing on floor depths and stays out of cache keys', () {
+      DisplayRequest req(int depth, DisplayRegexConfig regex) => DisplayRequest(
+        rawText: '<content>原始代号</content>',
+        name: 'Alice',
+        characterName: 'Alice',
+        depth: depth,
+        chatKey: 'chat',
+        regex: regex,
+      );
+      DisplayRegexScript script({int? minDepth, int? maxDepth}) =>
+          DisplayRegexScript(
+            id: 'depth',
+            name: 'depth',
+            findRegex: '/原始代号/g',
+            replaceString: '公开词',
+            placement: const [regexPlacementAiOutput],
+            markdownOnly: true,
+            minDepth: minDepth,
+            maxDepth: maxDepth,
+          );
+
+      // 非系统楼层 depth 为 0..n-1；minDepth 0 或 -1 对它们不构成过滤，
+      // 电脑追加新楼不应让旧楼重新渲染或重新哈希整段正文。
+      for (final minDep in [0, -1]) {
+        final unbounded = DisplayRegexConfig(
+          scripts: [script(minDepth: minDep)],
+        );
+        final newest = req(0, unbounded);
+        final older = req(5, unbounded);
+        expect(renderDisplay(newest).text, '公开词');
+        expect(renderDisplay(older).text, '公开词');
+        expect(
+          computeRequestKey(newest),
+          computeRequestKey(older),
+          reason: 'minDepth=$minDep 对所有楼层输出相同，depth 不得进入请求 key',
+        );
+        final cache = RenderCache(capacity: 4);
+        expect(cache.render(newest).text, '公开词');
+        expect(cache.render(older).text, '公开词');
+        expect(cache.misses, 1);
+        expect(cache.hits, 1);
+      }
+
+      // 真正会过滤楼层的边界仍必须进入 key 并改变输出。
+      final minOne = DisplayRegexConfig(scripts: [script(minDepth: 1)]);
+      expect(renderDisplay(req(0, minOne)).text, '原始代号');
+      expect(renderDisplay(req(1, minOne)).text, '公开词');
+      expect(
+        computeRequestKey(req(0, minOne)),
+        isNot(computeRequestKey(req(1, minOne))),
+      );
+    });
   });
 }

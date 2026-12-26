@@ -249,14 +249,20 @@ String computeRenderKey(
 String computeRequestKey(DisplayRequest request) =>
     fnv1a64(_inputFingerprint(request));
 
+/// 当前请求的 depth 是否会改变显示结果（并因此必须进入缓存 key）。
+///
+/// 非系统楼层 depth 始终为 0..n-1；minDepth 0/-1 对它们不构成过滤，
+/// 只有大于 0 的下界或有效的 maxDepth 才真正依赖 depth。
+bool depthAffectsRequestKey(DisplayRequest request) =>
+    !request.isSystem &&
+    request.depth != null &&
+    _hasEffectiveDepthFilter(request.regex, request.resolvedPlacement);
+
 String _inputFingerprint(DisplayRequest request) {
   // 只有存在对该请求生效、且带有效深度范围的显示正则时，depth 才影响输出。
   // 普通正则下电脑追加新楼会让所有旧楼 depth 顺移；归一化后旧楼请求 key
   // 不变，RenderCache 命中，不必整屏重算投影/正则。
-  final depthRelevant =
-      !request.isSystem &&
-      request.depth != null &&
-      _hasEffectiveDepthFilter(request.regex, request.resolvedPlacement);
+  final depthRelevant = depthAffectsRequestKey(request);
   final buffer = StringBuffer()
     ..write(rendererVersion)
     ..write('|')
@@ -298,7 +304,8 @@ bool _hasEffectiveDepthFilter(DisplayRegexConfig regex, int placement) {
   for (final s in regex.scripts) {
     if (s.disabled || s.promptOnly || !s.markdownOnly) continue;
     if (!s.placement.contains(placement)) continue;
-    if ((s.minDepth != null && s.minDepth! >= -1) ||
+    // depth>=0 时 minDepth<=0 永不拦截任何楼层（applies 中 depth < min 不成立）。
+    if ((s.minDepth != null && s.minDepth! > 0) ||
         (s.maxDepth != null && s.maxDepth! >= 0)) {
       return true;
     }

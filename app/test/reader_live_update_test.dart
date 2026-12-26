@@ -1186,6 +1186,224 @@ void main() {
     }
   });
 
+  testWidgets('minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层', (tester) async {
+    tester.view.physicalSize = const Size(390, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-depth-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final unboundedMinZero = DisplayRegexConfig(
+      scripts: [
+        DisplayRegexScript(
+          id: 'rename',
+          name: 'rename',
+          findRegex: '/原始代号/g',
+          replaceString: '公开词',
+          placement: [regexPlacementAiOutput],
+          markdownOnly: true,
+          minDepth: 0,
+        ),
+      ],
+    );
+    var version = 'v1';
+    var texts = const ['原始代号甲', '用户乙', '原始代号丙'];
+    client.onObserve = (_) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => _msgs(texts);
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            displayRegexProvider.overrideWith((ref) => unboundedMinZero),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(tester, () {
+        final state = tester.state(find.byType(ReaderPage)) as dynamic;
+        return (state.debugLoadedFloorCount as int) >= 3 &&
+            (state.debugRequestKeyComputations as int) >= 3 &&
+            find
+                .textContaining('公开词丙', findRichText: true)
+                .evaluate()
+                .isNotEmpty;
+      }, reason: '首屏三楼下发并应用 minDepth 0 显示正则');
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await tester.pump(const Duration(milliseconds: 40));
+      final keysBefore = state.debugRequestKeyComputations as int;
+      final missesBefore = state.debugRenderCacheMisses as int;
+
+      // 电脑追加用户楼 + 新 AI 楼：所有旧楼 depth 顺移，但 minDepth 0
+      // 对非系统楼层不构成过滤，旧楼正文输出和请求 key 都不应变化。
+      debugResetReaderMessageTileBuilds();
+      version = 'v2';
+      texts = const ['原始代号甲', '用户乙', '原始代号丙', '用户丁', '原始代号戊'];
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('公开词戊', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '尾部追加两楼并应用显示正则',
+      );
+      expect(find.textContaining('公开词甲', findRichText: true), findsWidgets);
+      expect(find.textContaining('公开词丙', findRichText: true), findsWidgets);
+      expect(
+        (state.debugRenderCacheMisses as int) - missesBefore,
+        2,
+        reason: '追加两楼只应渲染新增楼层，旧 AI 楼 depth 顺移不得造成渲染未命中',
+      );
+      expect(
+        (state.debugRequestKeyComputations as int) - keysBefore,
+        2,
+        reason: 'minDepth 0 下旧楼层 depth 顺移不得重新哈希长正文',
+      );
+      for (final unchanged in [0, 1, 2]) {
+        expect(
+          debugReaderMessageTileBuilds[unchanged] ?? 0,
+          0,
+          reason: '尾部追加时旧楼 $unchanged 不应重建',
+        );
+      }
+      expect(find.textContaining('有新内容 (2)'), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染', (tester) async {
+    tester.view.physicalSize = const Size(390, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-depth1-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final depthSensitive = DisplayRegexConfig(
+      scripts: [
+        DisplayRegexScript(
+          id: 'rename',
+          name: 'rename',
+          findRegex: '/原始代号/g',
+          replaceString: '公开词',
+          placement: [regexPlacementAiOutput],
+          markdownOnly: true,
+          minDepth: 1,
+        ),
+      ],
+    );
+    var version = 'v1';
+    var texts = const ['原始代号甲', '用户乙', '原始代号丙'];
+    client.onObserve = (_) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => _msgs(texts);
+
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            displayRegexProvider.overrideWith((ref) => depthSensitive),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(tester, () {
+        final state = tester.state(find.byType(ReaderPage)) as dynamic;
+        return (state.debugLoadedFloorCount as int) >= 3 &&
+            (state.debugRequestKeyComputations as int) >= 3 &&
+            find
+                .textContaining('公开词甲', findRichText: true)
+                .evaluate()
+                .isNotEmpty;
+      }, reason: '首屏下发并应用 minDepth 1 显示正则');
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        find.textContaining('原始代号丙', findRichText: true),
+        findsWidgets,
+        reason: '首屏最新 AI 楼 depth 0 不满足 minDepth 1',
+      );
+      final keysBefore = state.debugRequestKeyComputations as int;
+      final missesBefore = state.debugRenderCacheMisses as int;
+
+      debugResetReaderMessageTileBuilds();
+      version = 'v2';
+      texts = const ['原始代号甲', '用户乙', '原始代号丙', '用户丁', '原始代号戊'];
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('原始代号戊', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '追加两楼后旧 AI 楼进入 minDepth 1',
+      );
+      expect(
+        find.textContaining('公开词丙', findRichText: true),
+        findsWidgets,
+        reason: '旧第三楼 depth 升为 2 后应免刷新按正则渲染',
+      );
+      expect(find.textContaining('原始代号丙', findRichText: true), findsNothing);
+      expect(debugReaderMessageTileBuilds[2], greaterThan(0));
+      expect(
+        (state.debugRenderCacheMisses as int) - missesBefore,
+        4,
+        reason: '深度敏感正则下两楼旧 AI 正文与两楼新增楼层都需重渲染',
+      );
+      expect(
+        (state.debugRequestKeyComputations as int) - keysBefore,
+        4,
+        reason: '深度敏感正则下旧 AI 楼与新楼都必须重算请求 key',
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

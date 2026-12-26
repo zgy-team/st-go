@@ -1,0 +1,76 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:01 +1: 编辑弹窗打开期间切换账号，旧编辑不得发送给新账号的同楼层
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TextWidgetFinder:<Found 1 widget with text "编辑这一楼": [
+            Text("编辑这一楼", dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+          ]>
+   Which: means one was found but none were expected
+账号切换后旧账号的编辑弹窗必须自动退场
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart:297:9)
+<asynchronous suspension>
+#5      _withReader (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart:188:5)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart:262:5)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart line 297
+The test description was:
+  编辑弹窗打开期间切换账号，旧编辑不得发送给新账号的同楼层
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +1 -1: 编辑弹窗打开期间切换账号，旧编辑不得发送给新账号的同楼层 [E]
+  Test failed. See exception logs above.
+  The test description was: 编辑弹窗打开期间切换账号，旧编辑不得发送给新账号的同楼层
+  
+00:02 +1 -1: 编辑弹窗打开期间退出登录，旧正文立即从界面移除
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TextWidgetFinder:<Found 1 widget with text "编辑这一楼": [
+            Text("编辑这一楼", dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+          ]>
+   Which: means one was found but none were expected
+退出登录后旧账号的编辑弹窗必须自动退场
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart:342:9)
+<asynchronous suspension>
+#5      _withReader (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart:188:5)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart:314:5)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart line 342
+The test description was:
+  编辑弹窗打开期间退出登录，旧正文立即从界面移除
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +1 -2: 编辑弹窗打开期间退出登录，旧正文立即从界面移除 [E]
+  Test failed. See exception logs above.
+  The test description was: 编辑弹窗打开期间退出登录，旧正文立即从界面移除
+  
+00:02 +1 -2: 同一账号编辑仍正常入队到当前账号
+00:02 +2 -2: (tearDownAll)
+00:02 +2 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 编辑弹窗打开期间切换账号，旧编辑不得发送给新账号的同楼层
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 编辑弹窗打开期间退出登录，旧正文立即从界面移除

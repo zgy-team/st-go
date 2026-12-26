@@ -1,0 +1,10 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:01 +1: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:02 +2: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:02 +3: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 编辑弹窗打开期间退出登录，旧正文立即从界面移除
+00:02 +4: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：取消后保留原正文，不产生写请求或残留输入监听器
+00:03 +5: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 同一账号编辑仍正常入队到当前账号
+00:03 +6: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: (tearDownAll)
+00:03 +6: All tests passed!

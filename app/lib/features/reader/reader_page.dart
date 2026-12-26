@@ -1346,9 +1346,30 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       return;
     }
     if (kind == FloorActionKind.edit) {
-      final text = await _promptEdit(msg);
-      if (text == null || !mounted || !_isCurrentSession(session)) return;
-      await _runFloorAction(kind, selectedRef, session: session, text: text);
+      final revoked = ValueNotifier<bool>(false);
+      final sessionSub = ref.listenManual<SessionState>(sessionProvider, (
+        previous,
+        next,
+      ) {
+        if (!identical(next, session)) revoked.value = true;
+      });
+      try {
+        final text = await _promptEdit(
+          msg,
+          canEdit: () => !revoked.value && _isCurrentSession(session),
+          invalidation: revoked,
+        );
+        if (text == null ||
+            revoked.value ||
+            !mounted ||
+            !_isCurrentSession(session)) {
+          return;
+        }
+        await _runFloorAction(kind, selectedRef, session: session, text: text);
+      } finally {
+        sessionSub.close();
+        revoked.dispose();
+      }
     } else {
       final isDelete = kind == FloorActionKind.delete;
       final ok = await showDialog<bool>(
@@ -1375,10 +1396,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     }
   }
 
-  Future<String?> _promptEdit(ChatMessage msg) {
+  Future<String?> _promptEdit(
+    ChatMessage msg, {
+    bool Function()? canEdit,
+    Listenable? invalidation,
+  }) {
     return showDialog<String>(
       context: context,
-      builder: (_) => _EditFloorDialog(initialText: msg.mes),
+      builder: (_) => _EditFloorDialog(
+        initialText: msg.mes,
+        canEdit: canEdit,
+        invalidation: invalidation,
+      ),
     );
   }
 
@@ -2305,9 +2334,15 @@ class _ReaderTagsDialogState extends State<_ReaderTagsDialog> {
 /// 阅读器编辑楼层弹窗。控制器跟随弹窗 State 生命周期：对话框退场动画期间仍可用，
 /// 路由完全移除时由 [dispose] 释放，不依赖固定延时。
 class _EditFloorDialog extends StatefulWidget {
-  const _EditFloorDialog({required this.initialText});
+  const _EditFloorDialog({
+    required this.initialText,
+    this.canEdit,
+    this.invalidation,
+  });
 
   final String initialText;
+  final bool Function()? canEdit;
+  final Listenable? invalidation;
 
   @override
   State<_EditFloorDialog> createState() => _EditFloorDialogState();
@@ -2316,20 +2351,42 @@ class _EditFloorDialog extends StatefulWidget {
 class _EditFloorDialogState extends State<_EditFloorDialog> {
   late final TextEditingController _controller;
 
+  bool get _allowed => widget.canEdit?.call() ?? true;
+
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialText);
+    widget.invalidation?.addListener(_onInvalidated);
   }
 
   @override
   void dispose() {
+    widget.invalidation?.removeListener(_onInvalidated);
     _controller.dispose();
     super.dispose();
   }
 
+  void _onInvalidated() {
+    if (!mounted) return;
+    setState(() {});
+    if (!_allowed) {
+      final route = ModalRoute.of(context);
+      if (route?.isCurrent ?? false) Navigator.of(context).maybePop();
+    }
+  }
+
+  void _submit() {
+    if (!_allowed) return;
+    Navigator.of(context).pop(_controller.text);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_allowed) {
+      // 旧账号的正文不能停在仍可选中复制的输入框里等待退场动画。
+      return const SizedBox.shrink();
+    }
     return AlertDialog(
       title: const Text('编辑这一楼'),
       content: SizedBox(
@@ -2337,6 +2394,7 @@ class _EditFloorDialogState extends State<_EditFloorDialog> {
         child: TextField(
           key: const ValueKey('edit-floor-input'),
           controller: _controller,
+          enabled: _allowed,
           minLines: 3,
           maxLines: 10,
           decoration: const InputDecoration(border: OutlineInputBorder()),
@@ -2344,12 +2402,12 @@ class _EditFloorDialogState extends State<_EditFloorDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _allowed ? () => Navigator.of(context).pop() : null,
           child: const Text('取消'),
         ),
         FilledButton(
           key: const ValueKey('edit-floor-submit'),
-          onPressed: () => Navigator.of(context).pop(_controller.text),
+          onPressed: _allowed ? _submit : null,
           child: const Text('发送编辑'),
         ),
       ],

@@ -261,22 +261,22 @@ void main() {
   testWidgets('编辑弹窗打开期间切换账号，旧编辑不得发送给新账号的同楼层', (tester) async {
     await _withReader(
       tester,
-      aliceMessages: [_assistantFloor(0, '共享第一楼')],
+      aliceMessages: [_assistantFloor(0, 'Alice 的旧账号正文')],
       bobMessages: [
-        _assistantFloor(0, '共享第一楼'),
+        _assistantFloor(0, 'Bob 的新账号正文'),
         _assistantFloor(1, 'Bob 专属回复', sendDate: '2026-12-25 10:00:01'),
       ],
       body: (session, alice, bob) async {
         await _pumpUntil(
           tester,
           () => find
-              .textContaining('共享第一楼', findRichText: true)
+              .textContaining('Alice 的旧账号正文', findRichText: true)
               .evaluate()
               .isNotEmpty,
           reason: 'Alice 首屏快照',
         );
         await tester.longPress(
-          find.textContaining('共享第一楼', findRichText: true).first,
+          find.textContaining('Alice 的旧账号正文', findRichText: true).first,
         );
         await tester.pumpAndSettle();
         await tester.tap(find.text('编辑'));
@@ -294,19 +294,63 @@ void main() {
               .isNotEmpty,
           reason: '切换账号后显示 Bob 的快照',
         );
-        expect(find.text('编辑这一楼'), findsOneWidget);
-
-        await tester.enterText(
-          find.byKey(const ValueKey('edit-floor-input')),
-          '来自旧账号的跨账号编辑',
+        expect(find.text('编辑这一楼'), findsNothing, reason: '账号切换后旧账号的编辑弹窗必须自动退场');
+        expect(find.byKey(const ValueKey('edit-floor-input')), findsNothing);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Alice 的旧账号正文', findRichText: true),
+          findsNothing,
+          reason: '旧账号正文不得继续停留在可复制的输入框中',
         );
-        await tester.pump();
-        await tester.tap(find.byKey(const ValueKey('edit-floor-submit')));
-        await tester.pump(const Duration(milliseconds: 300));
 
         expect(bob.enqueueCalls, 0, reason: '旧账号弹窗里的编辑不能发给新账号');
         expect(alice.enqueueCalls, 0);
         expect(bob.enqueuedText, isNull);
+      },
+    );
+  });
+
+  testWidgets('编辑弹窗打开期间退出登录，旧正文立即从界面移除', (tester) async {
+    await _withReader(
+      tester,
+      aliceMessages: [_assistantFloor(0, 'Alice 的私密编辑内容')],
+      bobMessages: const [],
+      body: (session, alice, bob) async {
+        await _pumpUntil(
+          tester,
+          () => find
+              .textContaining('Alice 的私密编辑内容', findRichText: true)
+              .evaluate()
+              .isNotEmpty,
+          reason: 'Alice 首屏快照',
+        );
+        await tester.longPress(
+          find.textContaining('Alice 的私密编辑内容', findRichText: true).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('编辑'));
+        await tester.pumpAndSettle();
+        expect(find.text('编辑这一楼'), findsOneWidget);
+        expect(find.byKey(const ValueKey('edit-floor-input')), findsOneWidget);
+
+        session.switchTo(const SessionState());
+        await _pumpUntil(
+          tester,
+          () => find.byType(CircularProgressIndicator).evaluate().isNotEmpty,
+          reason: '退出登录后回到未登录占位，不再展示旧聊天',
+        );
+        expect(find.text('编辑这一楼'), findsNothing, reason: '退出登录后旧账号的编辑弹窗必须自动退场');
+        expect(find.byKey(const ValueKey('edit-floor-input')), findsNothing);
+        expect(
+          find.textContaining('Alice 的私密编辑内容', findRichText: true),
+          findsNothing,
+          reason: '未登录占位期间不得保留可复制的旧账号正文',
+        );
+        // 未登录占位里的进度指示器会持续动画，不能等待 settle；给退场动画
+        // 留足时间即可，此时旧弹窗必须已经不在树中。
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(alice.enqueueCalls, 0);
+        expect(bob.enqueueCalls, 0);
       },
     );
   });

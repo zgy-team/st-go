@@ -212,7 +212,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 | `render_cache` | renderKey, kind(md/html), output, createdAt, hitAt | 渲染结果缓存，LRU 清理 |
 | `draft` | base_url, account, avatar, chat, text, updated_at | 按服务器 + 账号 + 聊天隔离，退出不清 |
 | `pending_request` | request_id, base_url, account, avatar, chat, action, text, epoch, state, job_json, error, ref_json, destination_json, server_version, created_at, updated_at | 幂等与恢复；状态含待提交、已发送、结果未确认、明确拒绝、等待核对/unknown 与终态 |
-| `kv` / `reader_pref` | key/account/json/fetched_at；正文标签（全局与角色键内嵌服务器身份） | 角色/聊天列表缓存与主题/字号/阅读偏好按账号隔离（v4 起）；v1.12.0+16 起正文标签键含规范化服务器，角色覆盖键再含 avatar |
+| `kv` / `reader_pref` | key/account/json/fetched_at；正文标签（全局与角色键内嵌服务器身份） | 角色/聊天列表缓存与主题/字号/阅读偏好按账号隔离（v4 起）；v1.12.0+16 起正文标签键含规范化服务器，角色覆盖键再含 avatar；KV 均为可恢复缓存，非法 JSON 按未命中处理且不改写健康账号行（v1.45.0+50） |
 | `local_pref` | key, value | 主题/字号/行高/置顶/最近/语言 |
 | `diagnostic_ring` | ts, kind, status, serverId, brief | 环形日志，无正文无 cookie |
 

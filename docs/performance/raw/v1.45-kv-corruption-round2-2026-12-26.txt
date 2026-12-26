@@ -1,0 +1,6 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 损坏 KV JSON 按缓存未命中处理，健康键与其他账号不受影响且写入可自愈
+00:00 +1: 离线加载角色遇到损坏的角色缓存时保留网络错误语义，不泄漏 FormatException
+00:00 +2: (tearDownAll)
+00:00 +2: All tests passed!

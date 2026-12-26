@@ -660,10 +660,17 @@ class AppDb {
       whereArgs: [key, account],
     );
     if (rows.isEmpty) return null;
-    return (
-      value: jsonDecode(rows.first['json']! as String),
-      fetchedAt: rows.first['fetched_at']! as int,
-    );
+    final rawJson = rows.first['json'];
+    if (rawJson is! String) return null;
+    final Object? value;
+    try {
+      value = jsonDecode(rawJson);
+    } on FormatException {
+      // 旧版本/异常退出可能留下截断或非法的 JSON；KV 只是可恢复缓存，
+      // 损坏行按未命中处理，避免主题读取或离线回退把整个入口拖垮。
+      return null;
+    }
+    return (value: value, fetchedAt: rows.first['fetched_at']! as int);
   }
 
   /// 删除一个键值缓存；用于清除「角色级覆盖」这类需要回落到默认值的偏好。

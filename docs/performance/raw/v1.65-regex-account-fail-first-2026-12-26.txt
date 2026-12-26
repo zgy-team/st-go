@@ -1,0 +1,74 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 切到新账号后显示正则加载中不得沿用上一账号的规则
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TextContainingWidgetFinder:<Found 1 widget with text containing A规则误改: [
+            RichText(textDirection: ltr, softWrap: wrapping at box width, maxLines: unlimited, text:
+"A规则误改", dependencies: [MediaQuery, _LocalizationsScope-[GlobalKey#0717e]], renderObject:
+RenderParagraph#22e82 relayoutBoundary=up16),
+          ]>
+   Which: means one was found but none were expected
+bob 的 settings 未成功返回前不得套用 alice 的显示正则
+
+When the exception was thrown, this was the stack:
+#4      _switchAccountScenario (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart:284:5)
+<asynchronous suspension>
+#5      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart:326:5)
+<asynchronous suspension>
+#6      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#7      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart line 284
+The test description was:
+  切到新账号后显示正则加载中不得沿用上一账号的规则
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 切到新账号后显示正则加载中不得沿用上一账号的规则 [E]
+  Test failed. See exception logs above.
+  The test description was: 切到新账号后显示正则加载中不得沿用上一账号的规则
+  
+00:01 +0 -1: 切到新账号后显示正则加载失败也不得沿用上一账号的规则
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TextContainingWidgetFinder:<Found 1 widget with text containing A规则误改: [
+            RichText(textDirection: ltr, softWrap: wrapping at box width, maxLines: unlimited, text:
+"A规则误改", dependencies: [MediaQuery, _LocalizationsScope-[GlobalKey#21b6f]], renderObject:
+RenderParagraph#6ac92 relayoutBoundary=up16),
+          ]>
+   Which: means one was found but none were expected
+bob 的 settings 未成功返回前不得套用 alice 的显示正则
+
+When the exception was thrown, this was the stack:
+#4      _switchAccountScenario (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart:284:5)
+<asynchronous suspension>
+#5      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart:330:5)
+<asynchronous suspension>
+#6      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#7      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart line 284
+The test description was:
+  切到新账号后显示正则加载失败也不得沿用上一账号的规则
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -2: 切到新账号后显示正则加载失败也不得沿用上一账号的规则 [E]
+  Test failed. See exception logs above.
+  The test description was: 切到新账号后显示正则加载失败也不得沿用上一账号的规则
+  
+00:01 +0 -2: (tearDownAll)
+00:01 +0 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载失败也不得沿用上一账号的规则

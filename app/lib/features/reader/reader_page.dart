@@ -1746,7 +1746,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       _tileCache.clear();
       _requestCache.clear();
     }
-    if (regexAsync.hasValue) _regex = regexAsync.requireValue;
+    // AsyncLoading/AsyncError 会保留上一次的 value；账号切换后新配置尚未
+    // 成功返回时，hasValue 仍为真，绝不能把上一账号的显示正则套到当前正文。
+    if (regexAsync is AsyncData<DisplayRegexConfig>) {
+      _regex = regexAsync.requireValue;
+    }
     final regex = _regex;
 
     return Scaffold(

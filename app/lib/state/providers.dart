@@ -7,6 +7,7 @@ import 'package:st_protocol/st_protocol.dart';
 import 'package:st_render_assets/st_render_assets.dart';
 
 import '../core/app_db.dart';
+import '../core/avatar_cache.dart';
 import '../core/device_profile.dart';
 import '../core/network_status.dart';
 import '../core/reader_style.dart';
@@ -652,16 +653,28 @@ final chatImageCacheProvider = Provider<ChatImageCache?>((ref) {
   return cache;
 });
 
+/// 当前会话的角色头像缩略图内存缓存；按会话作用域重建，退出登录释放。
+final avatarCacheProvider = Provider<AvatarCache>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  final cache = AvatarCache((avatar) async {
+    if (repo == null) return null;
+    return repo.client.thumbnail(file: avatar);
+  });
+  ref.onDispose(cache.clear);
+  return cache;
+});
+
 /// 系统低内存通知：每次内存压力递增，触发缓存让位。
 ///
-/// 清理图片字节缓存后由阅读器监听并清空渲染缓存；已显示的 Widget 仍可在
-/// 需要时重新按需加载/计算，不丢失聊天内容或未确认草稿。
+/// 清理配图与头像字节缓存后由阅读器监听并清空渲染缓存；已显示的 Widget
+/// 仍可在需要时重新按需加载/计算，不丢失聊天内容或未确认草稿。
 class MemoryPressureNotifier extends Notifier<int> {
   @override
   int build() => 0;
 
   void onMemoryPressure() {
     ref.read(chatImageCacheProvider)?.clear();
+    ref.read(avatarCacheProvider).clear();
     state = state + 1;
   }
 }

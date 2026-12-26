@@ -1,10 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../state/providers.dart';
-
 /// 头像缩略图内存缓存（设计稿 §3 P0 角色列表/详情）：
 /// 同一张图只拉一次、最多留 [limit] 张；失败不缓存，下次再试。
 class AvatarCache {
@@ -14,6 +10,7 @@ class AvatarCache {
   final int limit;
   final Map<String, Future<Uint8List?>> _inflight = {};
   final Map<String, Uint8List> _done = {};
+  int _generation = 0;
 
   Future<Uint8List?> load(String avatar) {
     if (avatar.isEmpty) return Future.value(null);
@@ -21,8 +18,10 @@ class AvatarCache {
     if (done != null) return Future.value(done);
     final running = _inflight[avatar];
     if (running != null) return running;
+    final generation = _generation;
     final future = _load(avatar).then(
       (bytes) {
+        if (generation != _generation) return bytes;
         _inflight.remove(avatar);
         if (bytes != null && bytes.isNotEmpty) {
           _done[avatar] = bytes;
@@ -31,7 +30,7 @@ class AvatarCache {
         return bytes;
       },
       onError: (Object _) {
-        _inflight.remove(avatar);
+        if (generation == _generation) _inflight.remove(avatar);
         return null;
       },
     );
@@ -45,19 +44,11 @@ class AvatarCache {
     }
   }
 
-  /// 退出登录时清内存（换号后不串头像）。
+  /// 退出登录或系统低内存时清内存；递增代次让在途旧请求的结果失效，
+  /// 既不能把旧字节写回缓存，也不能移除清空后新请求的 in-flight。
   void clear() {
+    _generation++;
     _done.clear();
     _inflight.clear();
   }
 }
-
-final avatarCacheProvider = Provider<AvatarCache>((ref) {
-  final repo = ref.watch(repositoryProvider);
-  final cache = AvatarCache((avatar) async {
-    if (repo == null) return null;
-    return repo.client.thumbnail(file: avatar);
-  });
-  ref.onDispose(cache.clear);
-  return cache;
-});

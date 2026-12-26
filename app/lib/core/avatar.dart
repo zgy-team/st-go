@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'avatar_cache.dart';
+import '../state/providers.dart';
 import 'format.dart';
 
 /// 角色头像：拉到缩略图就圆形显示，拉不到/加载中退回首字占位。

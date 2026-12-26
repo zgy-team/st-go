@@ -636,5 +636,66 @@ void main() {
       expect(saved, hasLength(1), reason: '改名落盘后才发现会话失效，刚写入的新文件也必须撤销');
       expect(saved.single.path, first);
     });
+
+    test('并发保存同名不同配图各自编号落盘，不互相覆盖', () async {
+      final temp = Directory.systemTemp.createTempSync('stgo-chat-image-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final firstPayload = _bytes(8, 17);
+      final secondPayload = _bytes(9, 29);
+
+      final saved = await Future.wait([
+        saveChatImageBytes(
+          firstPayload,
+          '/user/images/alice/cat.png',
+          directory: temp,
+        ),
+        saveChatImageBytes(
+          secondPayload,
+          '/user/images/bob/cat.png',
+          directory: temp,
+        ),
+      ]);
+
+      expect(saved.toSet(), hasLength(2), reason: '并发保存必须各自获得不冲突的编号文件名');
+      expect(File(saved[0]).existsSync(), isTrue, reason: '先保存的图片不能被后一个覆盖删除');
+      expect(File(saved[1]).existsSync(), isTrue);
+      expect(File(saved[0]).readAsBytesSync(), firstPayload);
+      expect(File(saved[1]).readAsBytesSync(), secondPayload);
+      final files = Directory(
+        '${temp.path}${Platform.pathSeparator}chat_images',
+      ).listSync().whereType<File>().toList();
+      expect(files, hasLength(2), reason: '两个并发保存都必须保留');
+    });
+
+    test('复用已有相同配图返回前复核会话，失效时取消保存', () async {
+      final temp = Directory.systemTemp.createTempSync('stgo-chat-image-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final payload = _bytes(6, 3);
+      final first = await saveChatImageBytes(
+        payload,
+        '/user/images/alice/cat.png',
+        directory: temp,
+      );
+      var checks = 0;
+
+      await expectLater(
+        saveChatImageBytes(
+          payload,
+          '/user/images/bob/cat.png',
+          directory: temp,
+          // 入参、读取目录、创建目录后仍有权限；查找到相同内容时账号才失效。
+          isAllowed: () => ++checks <= 3,
+        ),
+        throwsA(isA<ChatImageSaveCancelled>()),
+      );
+
+      final file = File(first);
+      expect(file.existsSync(), isTrue, reason: '复用路径也不得删除已有图片');
+      expect(file.readAsBytesSync(), payload);
+      final files = Directory(
+        '${temp.path}${Platform.pathSeparator}chat_images',
+      ).listSync().whereType<File>().toList();
+      expect(files, hasLength(1));
+    });
   });
 }

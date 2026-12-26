@@ -207,7 +207,8 @@ class ChatImageSaveCancelled implements Exception {
 /// [isAllowed] 在读取目录、创建目录、写入前后及改名落盘后复核；账号切换或注销后返回
 /// false，此时抛出 [ChatImageSaveCancelled]，不留下旧账号的配图文件，也不
 /// 覆盖之前已经保存成功的同名图片。不同来源的同名图片使用编号后的文件名，
-/// 内容完全相同的重复保存复用已有文件。
+/// 内容完全相同的重复保存复用已有文件。进程内并发保存按发起顺序串行选择
+/// 编号并落盘，后一个保存能看到前一个已落盘的文件，不会选中同一目标。
 Future<String> saveChatImageBytes(
   Uint8List bytes,
   String path, {
@@ -221,6 +222,41 @@ Future<String> saveChatImageBytes(
   }
 
   checkAllowed();
+  // 用显式等待队列，而不是等待上一个调用留下的已完成 Future：空闲时
+  // 直接拿锁，避免旧调用所在 Zone 结束后新调用一直等不到调度；并发调用
+  // 仍按 FIFO 串行化，前一个成功、失败或取消都必须释放锁给下一个。
+  if (_imageSaveInFlight) {
+    final turn = Completer<void>();
+    _imageSaveWaiters.add(turn);
+    await turn.future;
+  }
+  _imageSaveInFlight = true;
+  try {
+    checkAllowed();
+    return await _saveChatImageBytesLocked(
+      bytes,
+      path,
+      directory: directory,
+      checkAllowed: checkAllowed,
+    );
+  } finally {
+    if (_imageSaveWaiters.isNotEmpty) {
+      _imageSaveWaiters.removeAt(0).complete();
+    } else {
+      _imageSaveInFlight = false;
+    }
+  }
+}
+
+bool _imageSaveInFlight = false;
+final List<Completer<void>> _imageSaveWaiters = <Completer<void>>[];
+
+Future<String> _saveChatImageBytesLocked(
+  Uint8List bytes,
+  String path, {
+  Directory? directory,
+  required void Function() checkAllowed,
+}) async {
   final root = directory ?? await getApplicationDocumentsDirectory();
   checkAllowed();
   final dir = Directory('${root.path}${Platform.pathSeparator}chat_images');
@@ -239,6 +275,7 @@ Future<String> saveChatImageBytes(
       break;
     }
     if (_sameImageBytes(await candidate.readAsBytes(), bytes)) {
+      checkAllowed();
       return candidate.path;
     }
     index++;
@@ -258,7 +295,9 @@ Future<String> saveChatImageBytes(
     renamed = true;
     // 改名本身也是异步落盘：期间可能已经注销或切换账号。此时新文件
     // 已经出现，必须撤销本次新文件，不能把旧账号的图片当保存成功留下。
-    if (!(isAllowed?.call() ?? true)) {
+    try {
+      checkAllowed();
+    } on ChatImageSaveCancelled {
       try {
         await target.delete();
       } on Object {

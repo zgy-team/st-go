@@ -748,6 +748,16 @@ class SillyTavernClient {
         detail: _short(response.headers.value('location')),
       );
     }
+    // 5xx/408 可能发生在服务端已入队或执行之后；即使错误页恰好是插件式
+    // `{"error": ...}` JSON，也不能当作明确拒绝，否则上层会释放阻塞并重发。
+    if (status >= 500 || status == 408) {
+      throw StException(
+        StChannel.network,
+        'HTTP',
+        statusCode: status,
+        detail: _short(text),
+      );
+    }
     if (decoded is Map && decoded['error'] is String) {
       final code = decoded['error'] as String;
       if (code.isNotEmpty) {

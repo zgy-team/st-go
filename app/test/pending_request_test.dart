@@ -14,6 +14,7 @@ class _FakeServer {
   int enqueueCalls = 0;
   Map<String, Object?> lastEnqueue = {};
   String enqueueError = '';
+  int enqueueHttpStatus = 409;
   Map<String, Object?> recoveryBody = {'job': null};
   int recoveryCalls = 0;
 
@@ -39,7 +40,7 @@ class _FakeServer {
       enqueueCalls++;
       lastEnqueue = (jsonDecode(body) as Map).cast<String, Object?>();
       if (enqueueError.isNotEmpty) {
-        req.response.statusCode = 409;
+        req.response.statusCode = enqueueHttpStatus;
         req.response.write(jsonEncode({'error': enqueueError}));
       } else {
         req.response.write(
@@ -286,6 +287,63 @@ void main() {
     await server.stop();
     await db.close();
   });
+
+  test(
+    'sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID',
+    () async {
+      for (final status in [500, 502, 503, 504, 408]) {
+        final server = _FakeServer()
+          ..enqueueError = 'INTERNAL_ERROR'
+          ..enqueueHttpStatus = status;
+        await server.start();
+        final db = await AppDb.open(path: inMemoryDatabasePath);
+        final client = SillyTavernClient(baseUrl: server.baseUrl);
+        await client.login(handle: 'u', password: 'p');
+        final repo = StRepository(client: client, db: db, account: 'u');
+
+        final p = await repo.sendPending(
+          target: _target,
+          text: '可能已执行',
+          epoch: 'ep-1',
+        );
+        expect(
+          p.state,
+          PendingRequestState.unconfirmed,
+          reason: 'HTTP $status',
+        );
+        expect(p.error, 'HTTP', reason: 'HTTP $status');
+        expect(p.job, isNull, reason: 'HTTP $status');
+        expect(server.enqueueCalls, 1, reason: 'HTTP $status');
+        expect(server.lastEnqueue['requestId'], p.requestId);
+
+        final rows = await db.listPending(
+          server.baseUrl,
+          'u',
+          'alice.png',
+          'chat1',
+        );
+        expect(rows, hasLength(1), reason: 'HTTP $status');
+        expect(rows.single.requestId, p.requestId);
+        expect(rows.single.state, PendingRequestState.unconfirmed);
+        expect(rows.single.job, isNull);
+
+        // 原 ID 尚未核对前仍阻塞新发送，不能释放后自动重发造成重复写入。
+        await expectLater(
+          repo.sendPending(target: _target, text: '重复点击', epoch: 'ep-1'),
+          throwsA(
+            isA<StException>()
+                .having((e) => e.channel, 'channel', StChannel.protocol)
+                .having((e) => e.code, 'code', 'PENDING_UNRESOLVED'),
+          ),
+          reason: 'HTTP $status',
+        );
+        expect(server.enqueueCalls, 1, reason: 'HTTP $status');
+
+        await server.stop();
+        await db.close();
+      }
+    },
+  );
 
   test('resolvePending：epoch 变了 → unknown，不自动重发', () async {
     final server = _FakeServer();

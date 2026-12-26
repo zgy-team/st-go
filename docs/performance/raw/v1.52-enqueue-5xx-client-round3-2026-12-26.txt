@@ -1,0 +1,10 @@
+00:00 +0: loading test/remote_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: observe 带 csrf 与 cookie，解析状态
+00:00 +1: enqueue send 带文本与 ref 才带对应字段
+00:00 +2: 插件错误码映射为协议错误（原样保留 code）
+00:00 +3: 插件 5xx/408 的 JSON 错误体映射为网络 HTTP，不当作明确协议拒绝
+00:00 +4: recovery-status：无任务返回 null，有任务返回 job
+00:00 +5: 409 REQUEST_CONFLICT 与 401 非 JSON 也映射对
+00:00 +6: (tearDownAll)
+00:00 +6: All tests passed!

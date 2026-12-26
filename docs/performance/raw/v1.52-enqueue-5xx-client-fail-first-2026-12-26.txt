@@ -1,0 +1,26 @@
+00:00 +0: loading test/remote_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 插件 5xx/408 的 JSON 错误体映射为网络 HTTP，不当作明确协议拒绝
+00:00 +0 -1: 插件 5xx/408 的 JSON 错误体映射为网络 HTTP，不当作明确协议拒绝 [E]
+  Expected: throws <Instance of 'StException'> with `channel`: StChannel:<StChannel.network> and `code`: 'HTTP' and `status`: <500>
+    Actual: <Instance of 'Future<RemoteJob>'>
+     Which: threw StException:<StException(protocol, INTERNAL_ERROR, HTTP 500)>
+            stack package:st_client/src/client.dart 754:9   SillyTavernClient._postRemote
+                  ===== asynchronous gap ===========================
+                  package:st_client/src/client.dart 682:18  SillyTavernClient.remoteEnqueue
+                  ===== asynchronous gap ===========================
+                  test\remote_test.dart 237:7               main.<fn>
+                  
+            which has `channel` with value StChannel:<StChannel.protocol>
+  HTTP 500 的 JSON 错误体可能发生在服务端已入队或执行之后，不能表现为插件明确拒绝
+  
+  test\remote_test.dart 237:7  main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/remote_test.dart: 插件 5xx/408 的 JSON 错误体映射为网络 HTTP，不当作明确协议拒绝
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

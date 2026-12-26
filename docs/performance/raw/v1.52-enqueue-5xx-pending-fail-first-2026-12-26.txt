@@ -1,0 +1,27 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+00:00 +0 -1: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID [E]
+  StException(protocol, INTERNAL_ERROR, HTTP 500)
+  package:st_client/src/client.dart 754:9    SillyTavernClient._postRemote
+  ===== asynchronous gap ===========================
+  dart:async                                 _Completer.completeError
+  package:st_go/core/repository.dart 161:19  StRepository._serialized.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                 Zone.registerBinaryCallback
+  package:st_go/core/repository.dart 159:28  StRepository._serialized.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                 Future.then
+  package:st_go/core/repository.dart 157:48  StRepository._serialized
+  package:st_go/core/repository.dart 227:12  StRepository.enqueuePending
+  package:st_go/core/repository.dart 204:9   StRepository.sendPending
+  test\pending_request_test.dart 302:28      main.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                 Zone.registerUnaryCallback
+  test\pending_request_test.dart 296:7       main.<fn>
+  
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID

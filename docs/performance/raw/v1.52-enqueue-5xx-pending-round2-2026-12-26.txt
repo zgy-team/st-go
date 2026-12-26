@@ -1,0 +1,12 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: validateSendText 对齐插件 send 规则
+00:00 +1: AppDb：pending_request 存取、按聊天列表、v1 库升级
+00:00 +2: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:00 +3: sendPending：enqueue 409 失败落 failed，错误码保留且只调一次
+00:00 +4: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+00:00 +5: resolvePending：epoch 变了 → unknown，不自动重发
+00:00 +6: resolvePending：send 从 observe.jobs 按 id 找回任务，不走 recovery-status
+00:00 +7: enqueuePending：edit/delete/roll 带 ref 入队，本地校验不发网络
+00:00 +8: (tearDownAll)
+00:00 +8: All tests passed!

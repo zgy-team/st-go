@@ -301,6 +301,11 @@ class StRepository {
   /// 服务端/协议明确拒绝了这次入队，可以确定没有产生任务。
   static bool _isDefinitiveRejection(StException e) {
     if (e.channel == StChannel.protocol) {
+      final s = e.statusCode;
+      if (s != null && (s >= 500 || s == 408)) {
+        // 结果未知的 HTTP 状态即使携带协议错误体，也不能释放阻塞。
+        return false;
+      }
       // BAD_RESPONSE 可能是「已接单但响应体损坏」，按结果未知处理。
       return e.code != 'BAD_RESPONSE';
     }

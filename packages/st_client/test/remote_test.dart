@@ -11,6 +11,7 @@ void main() {
   late String baseUrl;
   late List<Map<String, Object?>> pluginCalls;
   var enqueueError = '';
+  var enqueueStatus = 409;
   var recoveryBody = <String, Object?>{'job': null};
 
   Future<void> respond(
@@ -78,7 +79,9 @@ void main() {
         }
         if (path.endsWith('/enqueue')) {
           if (enqueueError.isNotEmpty) {
-            await respond(req.response, {'error': enqueueError}, status: 409);
+            await respond(req.response, {
+              'error': enqueueError,
+            }, status: enqueueStatus);
             return;
           }
           final body = jsonDecode(raw) as Map<String, Object?>;
@@ -118,6 +121,7 @@ void main() {
   tearDown(() {
     pluginCalls.clear();
     enqueueError = '';
+    enqueueStatus = 409;
     recoveryBody = {'job': null};
   });
 
@@ -217,6 +221,49 @@ void main() {
         isA<StException>()
             .having((e) => e.code, 'code', 'QUEUE_RESET')
             .having((e) => e.userMessage, 'message', '电脑端队列已重置，请重新观察后再操作'),
+      ),
+    );
+    client.close();
+  });
+
+  test('插件 5xx/408 的 JSON 错误体映射为网络 HTTP，不当作明确协议拒绝', () async {
+    final client = SillyTavernClient(baseUrl: baseUrl);
+    await client.login(handle: 'u', password: 'p');
+    enqueueError = 'INTERNAL_ERROR';
+    for (final status in [500, 502, 503, 504, 408]) {
+      enqueueStatus = status;
+      await expectLater(
+        client.remoteEnqueue(
+          target: const RemoteTarget(avatar: 'Alice.png', chat: 'c'),
+          epoch: 'e-1',
+          requestId: 'e' * 32,
+          action: RemoteActions.send,
+          text: 'hi',
+        ),
+        throwsA(
+          isA<StException>()
+              .having((e) => e.channel, 'channel', StChannel.network)
+              .having((e) => e.code, 'code', 'HTTP')
+              .having((e) => e.statusCode, 'status', status),
+        ),
+        reason: 'HTTP $status 的 JSON 错误体可能发生在服务端已入队或执行之后，不能表现为插件明确拒绝',
+      );
+    }
+    enqueueStatus = 400;
+    enqueueError = 'INVALID_MESSAGE';
+    await expectLater(
+      client.remoteEnqueue(
+        target: const RemoteTarget(avatar: 'Alice.png', chat: 'c'),
+        epoch: 'e-1',
+        requestId: 'f' * 32,
+        action: RemoteActions.send,
+        text: 'hi',
+      ),
+      throwsA(
+        isA<StException>()
+            .having((e) => e.channel, 'channel', StChannel.protocol)
+            .having((e) => e.code, 'code', 'INVALID_MESSAGE')
+            .having((e) => e.statusCode, 'status', 400),
       ),
     );
     client.close();

@@ -1484,7 +1484,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     );
     if (kind == null || !mounted || !_isCurrentSession(session)) return;
     if (kind == FloorActionKind.copy) {
-      await _copyFloorText(msg, session);
+      // 弹层打开期间自动同步可能已改写、替换或删除了这一楼。复制只允许
+      // 使用当前快照里仍与选中 ref 一致的正文，不能把菜单创建时捕获的
+      // 旧正文（甚至已不存在的楼层）写入剪贴板，也不需要发远端请求。
+      final latest = _messages;
+      if (latest == null ||
+          index < 0 ||
+          index >= latest.length ||
+          !confirmFloorRef(latest, selectedRef, 'copy')) {
+        _showSnack('这一楼已经变了，请重新选择');
+        return;
+      }
+      await _copyFloorText(latest[index], session);
       return;
     }
     if (kind == FloorActionKind.tag) {

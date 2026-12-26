@@ -19,11 +19,14 @@ class _FakeClient extends SillyTavernClient {
 
   int observeCalls = 0;
   int enqueueCalls = 0;
+  String chatVersion = 'v1';
+  String firstBody = '<content>第一版正文\n原始 **Markdown**</content>';
+  bool extraFloor = false;
 
   @override
   Future<RemoteObserve> remoteObserve(RemoteTarget target) async {
     observeCalls++;
-    return const RemoteObserve(
+    return RemoteObserve(
       epoch: 'ep-1',
       serverVersion: '0.1.22',
       online: true,
@@ -31,7 +34,7 @@ class _FakeClient extends SillyTavernClient {
       ready: true,
       tagProtocol: 2,
       tagStatus: 'ready',
-      chatVersion: 'v1',
+      chatVersion: chatVersion,
     );
   }
 
@@ -40,10 +43,7 @@ class _FakeClient extends SillyTavernClient {
     required String avatar,
     required String chat,
   }) async {
-    const swipes = [
-      '<content>第一版正文\n原始 **Markdown**</content>',
-      '<content>第二版正文</content>',
-    ];
+    final swipes = [firstBody, '<content>第二版正文</content>'];
     return [
       ChatMessage(
         index: 0,
@@ -62,6 +62,24 @@ class _FakeClient extends SillyTavernClient {
           'swipes': swipes,
         },
       ),
+      if (extraFloor)
+        ChatMessage(
+          index: 1,
+          name: 'Alice',
+          isUser: false,
+          sendDate: '2026-12-25 10:00:01',
+          mes: '<content>电脑端追加的新正文</content>',
+          swipeId: 0,
+          swipes: const ['<content>电脑端追加的新正文</content>'],
+          raw: const {
+            'name': 'Alice',
+            'is_user': false,
+            'send_date': '2026-12-25 10:00:01',
+            'mes': '<content>电脑端追加的新正文</content>',
+            'swipe_id': 0,
+            'swipes': ['<content>电脑端追加的新正文</content>'],
+          },
+        ),
     ];
   }
 
@@ -216,6 +234,91 @@ void main() {
       await _openMenuAndCopy(tester, '第一版正文');
       expect(find.text('复制失败，请重试'), findsOneWidget);
       expect(find.text('复制正文'), findsNothing);
+      expect(client.enqueueCalls, 0);
+    });
+  });
+
+  testWidgets('楼层菜单打开期间正文被电脑端改写：不得把旧快照正文复制到剪贴板', (tester) async {
+    final copied = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = (call.arguments as Map).cast<String, dynamic>();
+            final text = args['text'];
+            if (text is String) copied.add(text);
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final client = _FakeClient();
+    await _withReader(tester, client, () async {
+      await tester.longPress(
+        find.textContaining('第一版正文', findRichText: true).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('复制正文'), findsOneWidget);
+
+      client.chatVersion = 'v2';
+      client.firstBody = '<content>电脑端改写后的正文</content>';
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('电脑端改写后的正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '菜单打开期间自动同步新正文',
+      );
+      expect(find.text('复制正文'), findsOneWidget);
+
+      await tester.tap(find.text('复制正文'));
+      await tester.pumpAndSettle();
+      expect(copied, isEmpty, reason: '菜单保存的旧正文已经过期，不能复制到剪贴板');
+      expect(find.text('这一楼已经变了，请重新选择'), findsOneWidget);
+      expect(find.textContaining('已复制第 1 楼正文'), findsNothing);
+      expect(client.enqueueCalls, 0);
+    });
+  });
+
+  testWidgets('楼层菜单打开期间仅追加新楼层：未变化的原楼层仍可复制', (tester) async {
+    final copied = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = (call.arguments as Map).cast<String, dynamic>();
+            final text = args['text'];
+            if (text is String) copied.add(text);
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final client = _FakeClient();
+    await _withReader(tester, client, () async {
+      await tester.longPress(
+        find.textContaining('第一版正文', findRichText: true).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('复制正文'), findsOneWidget);
+
+      client.chatVersion = 'v2';
+      client.extraFloor = true;
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('电脑端追加的新正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '菜单打开期间自动同步追加楼层',
+      );
+      await tester.tap(find.text('复制正文'));
+      await tester.pumpAndSettle();
+      expect(copied, ['<content>第一版正文\n原始 **Markdown**</content>']);
+      expect(find.text('已复制第 1 楼正文'), findsOneWidget);
       expect(client.enqueueCalls, 0);
     });
   });

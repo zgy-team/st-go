@@ -55,18 +55,40 @@ int _alignEnd(String text, int end, int matchEnd) {
 /// 在本地快照里做不区分大小写的子串搜索（设计稿 §3 搜索聊天内消息）。
 ///
 /// 空查询返回空表；一条消息只报第一次命中；摘要里的换行压成空格，前后截断用「…」标出。
-List<MessageMatch> searchMessages(List<ChatMessage> messages, String query) {
+///
+/// 提供 [displayText] 时，原始 `mes` 只用于预筛候选楼层；是否命中、摘要和高亮
+/// 位置都只取自回调返回的当前显示文本。回调返回 null（例如缺失正文）时跳过该楼。
+/// 这样搜索不会重新暴露思考、脚本、代码示例或被显示正则隐藏的内容。
+/// 为避免每次按键都投影整个聊天，显示正则“新增”且原文中不存在的词不在预筛范围。
+List<MessageMatch> searchMessages(
+  List<ChatMessage> messages,
+  String query, {
+  String? Function(ChatMessage message)? displayText,
+}) {
   final needle = query.trim();
   if (needle.isEmpty) return const [];
   final lower = needle.toLowerCase();
+  final whitespace = RegExp(r'\s');
   final results = <MessageMatch>[];
   for (var i = 0; i < messages.length; i++) {
     final m = messages[i];
     if (m.mes.isEmpty) continue;
     // 换行等空白一律变成单个空格：长度不变，命中下标仍对得上。
-    final flat = m.mes.replaceAll(RegExp(r'\s'), ' ');
-    final at = flat.toLowerCase().indexOf(lower);
-    if (at < 0) continue;
+    final rawFlat = m.mes.replaceAll(whitespace, ' ');
+    final rawAt = rawFlat.toLowerCase().indexOf(lower);
+    if (rawAt < 0) continue;
+    final String flat;
+    final int at;
+    if (displayText == null) {
+      flat = rawFlat;
+      at = rawAt;
+    } else {
+      final shown = displayText(m);
+      if (shown == null || shown.isEmpty) continue;
+      flat = shown.replaceAll(whitespace, ' ');
+      at = flat.toLowerCase().indexOf(lower);
+      if (at < 0) continue;
+    }
     var start = at - _snippetRadius;
     if (start < 0) start = 0;
     start = _alignStart(flat, start, at);

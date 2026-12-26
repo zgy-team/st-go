@@ -1,0 +1,16 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 阅读器：正文标签投影、显示正则、安全清洗与缺失正文提示
+00:02 +1: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:05 +2: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:06 +3: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:06 +4: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:07 +5: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载失败也不得沿用上一账号的规则
+00:07 +6: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载失败也不得沿用上一账号的规则
+00:08 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:09 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 超长正文折叠并可展开全文
+00:09 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 低内存通知清空阅读器渲染缓存且保留当前正文
+00:09 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 低内存档设备打开阅读器时，渲染窗口容量按预算减半且正文正常
+00:09 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #1 多标签保留完整父正文、隔离示例并自动接续迟到回复
+00:09 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: (tearDownAll)
+00:09 +12: All tests passed!

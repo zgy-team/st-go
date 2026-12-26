@@ -1,0 +1,31 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 空查询和空白查询返回空表
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 不区分大小写，按楼层顺序返回第一次命中的位置
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要只留命中前后一小段，带省略号且命中下标对得上
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 换行压成空格，摘要里不出现换行
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 把查询当字面量，不当正则
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情后）
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情前）
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 只用显示正文判断命中并生成摘要
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 返回 null 的缺失正文楼层不参与搜索
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+00:03 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:03 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:04 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:04 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:04 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:04 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:05 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:05 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:05 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:05 +21: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:05 +22: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:06 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:06 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:06 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:06 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:07 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (tearDownAll)
+00:07 +27: All tests passed!

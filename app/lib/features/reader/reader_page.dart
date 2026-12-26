@@ -1598,8 +1598,41 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     });
   }
 
-  Widget _buildSearchResults(List<ChatMessage> messages) {
-    final matches = searchMessages(messages, _search.text);
+  static final RegExp _searchHtmlTag = RegExp(r'<[^>]*>');
+
+  /// 搜索只读取当前楼层、当前 swipe、当前标签与显示正则生成的显示文本。
+  /// 缺失正文返回空串：显示提示语不是聊楼内容，不能被搜索命中。
+  String _searchDisplayText(
+    ChatMessage m,
+    List<String> tags,
+    DisplayRegexConfig regex,
+  ) {
+    final shown = _swipeView[m.index] ?? initialSwipeIndex(m);
+    final result = renderDisplay(_requestFor(m, shown, tags, regex));
+    if (result.missingBody) return '';
+    var text = result.text.replaceAll('<div data-bbi-slot=""></div>', ' ');
+    if (result.mode == DisplayRenderMode.html) {
+      text = text.replaceAll(_searchHtmlTag, ' ');
+    }
+    return text
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&amp;', '&');
+  }
+
+  Widget _buildSearchResults(
+    List<ChatMessage> messages,
+    List<String> tags,
+    DisplayRegexConfig regex,
+  ) {
+    final matches = searchMessages(
+      messages,
+      _search.text,
+      displayText: (m) => _searchDisplayText(m, tags, regex),
+    );
     if (matches.isEmpty) {
       return const EmptyHint('本地快照里没有找到这个词');
     }
@@ -1833,7 +1866,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
                     children: [
                       Positioned.fill(
                         child: _searchOpen && _search.text.trim().isNotEmpty
-                            ? _buildSearchResults(messages)
+                            ? _buildSearchResults(messages, tags, regex)
                             : messages.isEmpty
                             ? const EmptyHint('这个聊天还没有消息')
                             : NotificationListener<ScrollNotification>(

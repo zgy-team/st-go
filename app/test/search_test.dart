@@ -88,4 +88,53 @@ void main() {
       'KEY',
     );
   });
+
+  test('displayText 只用显示正文判断命中并生成摘要', () {
+    final messages = [
+      msg(0, '<think>秘密</think><content>可见正文</content>'),
+      msg(1, '<content>隐藏脚本 秘密</content>'),
+    ];
+    expect(
+      searchMessages(
+        messages,
+        '秘密',
+        displayText: (m) => m.index == 0 ? '可见正文' : '[已隐藏]',
+      ),
+      isEmpty,
+    );
+
+    final hits = searchMessages(
+      [msg(0, '<content>RAW 哈希值 后缀</content>')],
+      '哈希值',
+      displayText: (_) => '显示后的\n前缀 哈希值 后缀',
+    );
+    final h = hits.single;
+    expect(h.snippet, '显示后的 前缀 哈希值 后缀');
+    expect(h.snippet.contains('\n'), isFalse);
+    expect(
+      h.snippet.substring(h.matchStart, h.matchStart + h.matchLength),
+      '哈希值',
+    );
+  });
+
+  test('displayText 返回 null 的缺失正文楼层不参与搜索', () {
+    final messages = [
+      msg(0, '示例 `<content>KEY</content>`'),
+      msg(1, '<content>正常 KEY</content>'),
+      msg(2, '<content>空显示 KEY</content>'),
+    ];
+    final hits = searchMessages(
+      messages,
+      'KEY',
+      displayText: (m) => switch (m.index) {
+        0 => null,
+        1 => '正常 KEY',
+        _ => '',
+      },
+    );
+    expect(hits.map((h) => h.index), [1]);
+    expect(hits.single.snippet, '正常 KEY');
+    expect(hits.single.matchStart, 3);
+    expect(hits.single.matchLength, 3);
+  });
 }

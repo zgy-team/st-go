@@ -2158,4 +2158,139 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-reader-search-projection-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    ChatMessage ai(int i, String mes) => ChatMessage(
+      index: i,
+      name: 'Alice',
+      isUser: false,
+      sendDate: '2026-12-25 10:00:0$i',
+      mes: mes,
+      swipeId: 0,
+      swipes: [mes],
+    );
+    client.onChat = (a, c) async => [
+      ai(0, '<think>隐藏思考里的秘密词</think><content>可见正文 KEY</content>'),
+      ai(1, '<content>前<script>脚本里的秘密词</script>后文 KEY</content>'),
+      ai(2, '示例 `<content>伪正文示例</content>`'),
+      ChatMessage(
+        index: 3,
+        name: 'You',
+        isUser: true,
+        sendDate: '2026-12-25 10:00:03',
+        mes: '用户可见 KEY',
+        swipeId: 0,
+        swipes: const ['用户可见 KEY'],
+      ),
+    ];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('可见正文 KEY', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏正文',
+      );
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pump();
+      final searchBox = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
+      );
+      expect(searchBox, findsOneWidget);
+
+      for (final hidden in ['隐藏思考里的秘密词', '脚本里的秘密词', '伪正文示例']) {
+        await tester.enterText(searchBox, hidden);
+        await tester.pump();
+        expect(
+          find.text('本地快照里没有找到这个词'),
+          findsOneWidget,
+          reason: '隐藏内容 "$hidden" 不能出现在搜索结果',
+        );
+        final hiddenSnippets = tester
+            .widgetList<RichText>(
+              find.descendant(
+                of: find.byType(ListTile),
+                matching: find.byType(RichText),
+              ),
+            )
+            .map((w) => w.text.toPlainText())
+            .toList();
+        expect(
+          hiddenSnippets.where((t) => t.contains(hidden)),
+          isEmpty,
+          reason: '隐藏内容 "$hidden" 不能出现在摘要',
+        );
+      }
+
+      await tester.enterText(searchBox, 'KEY');
+      await tester.pump();
+      expect(find.text('本地快照里没有找到这个词'), findsNothing);
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.text('#2'), findsOneWidget);
+      expect(find.text('#3'), findsNothing);
+      expect(find.text('#4'), findsOneWidget);
+      final snippets = tester
+          .widgetList<RichText>(
+            find.descendant(
+              of: find.byType(ListTile),
+              matching: find.byType(RichText),
+            ),
+          )
+          .map((w) => w.text.toPlainText())
+          .toList();
+      expect(snippets.any((t) => t.contains('可见正文 KEY')), isTrue);
+      expect(snippets.any((t) => t.contains('用户可见 KEY')), isTrue);
+      expect(
+        snippets.where((t) => t.contains('<think>') || t.contains('<script>')),
+        isEmpty,
+      );
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

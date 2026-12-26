@@ -19,8 +19,9 @@ import 'dart:isolate';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:markdown/markdown.dart' show markdownToHtml;
+
+import '../core/safe_markdown.dart';
 
 const _style = TextStyle(fontSize: 15, height: 1.4);
 
@@ -251,7 +252,7 @@ class _BenchPageState extends State<BenchPage> {
         (f.mes.contains('<div') || f.extraType == 'html')) {
       child = HtmlWidget(f.mes, textStyle: _style);
     } else {
-      child = GptMarkdown(f.mes, style: _style);
+      child = SafeMarkdown(f.mes, style: _style);
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 import '../../core/format.dart';
 import '../../core/avatar.dart';
+import '../../core/safe_markdown.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
 
@@ -167,7 +167,7 @@ class _CardHeader extends StatelessWidget {
             const SizedBox(height: 8),
             Text('开场白', style: theme.textTheme.labelLarge),
             const SizedBox(height: 4),
-            GptMarkdown(card.firstMes, style: mkStyle),
+            SafeMarkdown(card.firstMes, style: mkStyle, sanitizeInput: true),
           ],
         ],
       ),

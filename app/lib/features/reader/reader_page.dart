@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:st_protocol/st_protocol.dart';
@@ -12,6 +11,7 @@ import 'package:st_render_assets/st_render_assets.dart';
 import '../../core/format.dart';
 import '../../core/app_db.dart';
 import '../../core/repository.dart';
+import '../../core/safe_markdown.dart';
 import '../../core/sync_coordinator.dart';
 import '../../core/widgets.dart';
 import '../../state/providers.dart';
@@ -2146,7 +2146,7 @@ class _MessageTileState extends State<_MessageTile> {
               textStyle: widget.textStyle,
               onTapUrl: (_) async => false,
             )
-          : GptMarkdown(text, style: widget.textStyle);
+          : SafeMarkdown(text, style: widget.textStyle);
       children.add(
         foldable
             ? Column(

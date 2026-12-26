@@ -1,0 +1,99 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TypeWidgetFinder:<Found 2 widgets with type "Image": [
+            Image(image: NetworkImage("https://evil.invalid/card.png", scale: 1.0,
+webHtmlElementStrategy: never, headers: null), frameBuilder: null, loadingBuilder: Closure:
+(BuildContext, Widget, ImageChunkEvent?) => Widget, fit: fill, alignment: Alignment.center,
+this.excludeFromSemantics: false, filterQuality: medium, dependencies: [Directionality, MediaQuery,
+_EffectiveTickerMode, _LocalizationsScope-[GlobalKey#d4f1d], _ViewScope], state:
+_ImageState#b47eb(stream: ImageStream#c260d(MultiFrameImageStreamCompleter#fa59b, unresolved, 1
+listener, 0 ephemeralErrorListeners), pixels: null, loadingProgress: null, frameNumber: null,
+wasSynchronouslyLoaded: false)),
+            Image(image: NetworkImage("https://evil.invalid/card-html.png", scale: 1.0,
+webHtmlElementStrategy: never, headers: null), frameBuilder: null, loadingBuilder: Closure:
+(BuildContext, Widget, ImageChunkEvent?) => Widget, fit: fill, alignment: Alignment.center,
+this.excludeFromSemantics: false, filterQuality: medium, dependencies: [Directionality, MediaQuery,
+_EffectiveTickerMode, _LocalizationsScope-[GlobalKey#d4f1d], _ViewScope], state:
+_ImageState#4c21f(stream: ImageStream#c7ab6(MultiFrameImageStreamCompleter#81966, unresolved, 1
+listener, 0 ephemeralErrorListeners), pixels: null, loadingProgress: null, frameNumber: null,
+wasSynchronouslyLoaded: false)),
+          ]>
+   Which: means some were found but none were expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart:105:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart line 105
+The test description was:
+  角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式 [E]
+  Test failed. See exception logs above.
+  The test description was: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+  
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:01 +0 -1: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TypeWidgetFinder:<Found 2 widgets with type "Image": [
+            Image(image: NetworkImage("https://evil.invalid/p.png", scale: 1.0,
+webHtmlElementStrategy: never, headers: null), frameBuilder: null, loadingBuilder: Closure:
+(BuildContext, Widget, ImageChunkEvent?) => Widget, fit: fill, alignment: Alignment.center,
+this.excludeFromSemantics: false, filterQuality: medium, dependencies: [Directionality, MediaQuery,
+_EffectiveTickerMode, _LocalizationsScope-[GlobalKey#41b09], _ViewScope], state:
+_ImageState#b5d1d(stream: ImageStream#dac72(MultiFrameImageStreamCompleter#0bb2f, unresolved, 1
+listener, 0 ephemeralErrorListeners), pixels: null, loadingProgress: null, frameNumber: null,
+wasSynchronouslyLoaded: false)),
+            Image(image: MemoryImage(Uint8List#3ecd2, scale: 1.0), frameBuilder: null,
+loadingBuilder: Closure: (BuildContext, Widget, ImageChunkEvent?) => Widget, fit: fill, alignment:
+Alignment.center, this.excludeFromSemantics: false, filterQuality: medium, dependencies:
+[Directionality, MediaQuery, _EffectiveTickerMode, _LocalizationsScope-[GlobalKey#41b09],
+_ViewScope], state: _ImageState#b847d(stream:
+ImageStream#33cd9(MultiFrameImageStreamCompleter#d5b9b, unresolved, 2 listeners, 0
+ephemeralErrorListeners), pixels: null, loadingProgress: null, frameNumber: null,
+wasSynchronouslyLoaded: false)),
+          ]>
+   Which: means some were found but none were expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart:166:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart line 166
+The test description was:
+  ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -2: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响 [E]
+  Test failed. See exception logs above.
+  The test description was: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+  
+00:01 +0 -2: (tearDownAll)
+00:01 +0 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+  T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式

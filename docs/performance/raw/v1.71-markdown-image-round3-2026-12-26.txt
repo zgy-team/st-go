@@ -1,0 +1,8 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 对不可信开场白清洗脚本并保留安全 HTML
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: (setUpAll)
+00:01 +2: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:01 +3: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+00:02 +4: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: (tearDownAll)
+00:02 +4: All tests passed!

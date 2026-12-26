@@ -1,0 +1,36 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:01 +1: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:02 +2: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+等待超时：门控已失效时首次挂载的查看器不得保留
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _pumpUntil (file:///T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart:159:3)
+<asynchronous suspension>
+#2      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart:390:5)
+<asynchronous suspension>
+#3      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#4      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +2 -1: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器 [E]
+  Test failed. See exception logs above.
+  The test description was: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+  
+00:02 +2 -1: 读取保存目录期间注销，迟到保存不得落盘且查看器收尾关闭
+00:03 +3 -1: 同一会话仍可正常保存配图并提示路径
+00:04 +4 -1: (tearDownAll)
+00:04 +4 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器

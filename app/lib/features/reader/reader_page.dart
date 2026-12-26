@@ -48,6 +48,8 @@ typedef _TileSignature = ({
   String imagePaths,
   int imageSlotCount,
   ChatImageCache? imageCache,
+  bool Function()? imageCanSave,
+  Listenable? imageInvalidation,
 });
 
 /// 单楼请求 memo：原始消息对象、swipe、深度、标签或正则可变对象未变时
@@ -155,6 +157,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   bool _draftEditedWhileLoading = false;
   StRepository? _repoRef;
   String _draftSeenText = '';
+  SessionState? _imageGuardSession;
+  bool Function()? _imageCanSave;
+  final ValueNotifier<int> _imageInvalidation = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -199,6 +204,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     }
     _input.dispose();
     _search.dispose();
+    _imageInvalidation.value++;
+    _imageInvalidation.dispose();
     super.dispose();
   }
 
@@ -384,6 +391,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     required List<String> imagePaths,
     required int imageSlotCount,
     required ChatImageCache? imageCache,
+    required bool Function()? imageCanSave,
+    required Listenable? imageInvalidation,
     required TextStyle textStyle,
   }) {
     final multiple = count > 1;
@@ -401,6 +410,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       imagePaths: imagePaths.join('\u0000'),
       imageSlotCount: imageSlotCount,
       imageCache: imageCache,
+      imageCanSave: imageCanSave,
+      imageInvalidation: imageInvalidation,
     );
     final cached = _tileCache[m.index];
     if (cached != null && cached.signature == signature) {
@@ -418,6 +429,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       imagePaths: imagePaths,
       imageSlotCount: imageSlotCount,
       imageCache: imageCache,
+      imageCanSave: imageCanSave,
+      imageInvalidation: imageInvalidation,
       textStyle: textStyle,
     );
     _tileCache[m.index] = (signature: signature, widget: widget);
@@ -1614,6 +1627,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     final tags = characterTags ?? globalTags;
     final regexAsync = ref.watch(displayRegexProvider);
     final session = ref.watch(sessionProvider);
+    if (!identical(session, _imageGuardSession)) {
+      // 每个会话绑定自己的永久失效判断；旧查看器即使还持有旧回调也只能
+      // 得到 false。通知让已经打开的全屏查看器立即撤销并自动关闭。
+      final expected = session;
+      _imageGuardSession = session;
+      _imageCanSave = () => _isCurrentSession(expected);
+      _imageInvalidation.value++;
+    }
+    final imageCanSave = _imageCanSave;
+    if (imageCanSave == null) {
+      throw StateError('image session guard must be initialized in build');
+    }
     final imageCache = ref.watch(chatImageCacheProvider);
     final scope = session.loggedIn && session.baseUrl != null
         ? '${session.baseUrl}|${session.handle}'
@@ -1793,6 +1818,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
                                       imagePaths: imagePaths,
                                       imageSlotCount: imageSlotCount,
                                       imageCache: imageCache,
+                                      imageCanSave: imageCanSave,
+                                      imageInvalidation: _imageInvalidation,
                                       textStyle: TextStyle(
                                         fontSize: style.fontSize,
                                         height: style.lineHeight,
@@ -1919,6 +1946,8 @@ class _MessageTile extends StatefulWidget {
     required this.imagePaths,
     required this.imageSlotCount,
     required this.imageCache,
+    this.imageCanSave,
+    this.imageInvalidation,
     this.highlight = false,
   });
 
@@ -1936,6 +1965,8 @@ class _MessageTile extends StatefulWidget {
   final List<String> imagePaths;
   final int imageSlotCount;
   final ChatImageCache? imageCache;
+  final bool Function()? imageCanSave;
+  final Listenable? imageInvalidation;
   final bool highlight;
 
   @override
@@ -2009,6 +2040,8 @@ class _MessageTileState extends State<_MessageTile> {
             cache: widget.imageCache,
             path: path,
             debugId: '${widget.message.index}-$i-$path',
+            canSave: widget.imageCanSave,
+            invalidation: widget.imageInvalidation,
           ),
         ),
       );

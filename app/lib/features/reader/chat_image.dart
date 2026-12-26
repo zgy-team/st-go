@@ -197,19 +197,46 @@ class ChatImageCache {
   }
 }
 
+/// 保存配图时发现所属账号或会话已失效，取消写入且不提示为失败。
+class ChatImageSaveCancelled implements Exception {
+  const ChatImageSaveCancelled();
+}
+
 /// 保存配图到应用文档目录 `chat_images/` 下；返回实际文件路径。
+///
+/// [isAllowed] 在读取目录、创建目录、写入前后复核；账号切换或注销后返回
+/// false，此时抛出 [ChatImageSaveCancelled] 且不留下旧账号的配图文件。
 Future<String> saveChatImageBytes(
   Uint8List bytes,
   String path, {
   Directory? directory,
+  bool Function()? isAllowed,
 }) async {
+  void checkAllowed() {
+    if (isAllowed != null && !isAllowed()) {
+      throw const ChatImageSaveCancelled();
+    }
+  }
+
+  checkAllowed();
   final root = directory ?? await getApplicationDocumentsDirectory();
+  checkAllowed();
   final dir = Directory('${root.path}${Platform.pathSeparator}chat_images');
   await dir.create(recursive: true);
+  checkAllowed();
   final file = File(
     '${dir.path}${Platform.pathSeparator}${chatImageFileName(path)}',
   );
   await file.writeAsBytes(bytes, flush: true);
+  if (isAllowed != null && !isAllowed()) {
+    // 写盘期间被注销/换号：清理刚落下的旧账号字节后再取消。
+    try {
+      if (await file.exists()) await file.delete();
+    } on Object {
+      // 删除失败也不能把旧账号配图当作成功保存。
+    }
+    throw const ChatImageSaveCancelled();
+  }
   return file.path;
 }
 
@@ -229,6 +256,8 @@ class ChatImageTile extends StatefulWidget {
     required this.cache,
     required this.path,
     this.debugId,
+    this.canSave,
+    this.invalidation,
   });
 
   final ChatImageCache? cache;
@@ -236,6 +265,12 @@ class ChatImageTile extends StatefulWidget {
 
   /// 同一楼内可能存在相同路径的多个槽位；用稳定且唯一的调试标识生成 key。
   final String? debugId;
+
+  /// 是否仍属于当前账号/会话；全屏查看与保存前后都会复核。
+  final bool Function()? canSave;
+
+  /// 账号切换或注销时触发，通知已打开的全屏查看器撤销并关闭。
+  final Listenable? invalidation;
 
   @override
   State<ChatImageTile> createState() => _ChatImageTileState();
@@ -343,7 +378,15 @@ class _ChatImageTileState extends State<ChatImageTile> {
   void _openViewer() {
     final bytes = _bytes;
     if (bytes == null) return;
-    unawaited(showChatImageViewer(context, bytes: bytes, path: widget.path));
+    unawaited(
+      showChatImageViewer(
+        context,
+        bytes: bytes,
+        path: widget.path,
+        canSave: widget.canSave,
+        invalidation: widget.invalidation,
+      ),
+    );
   }
 
   Widget _statusBox(
@@ -470,18 +513,32 @@ Future<void> showChatImageViewer(
   BuildContext context, {
   required Uint8List bytes,
   required String path,
+  bool Function()? canSave,
+  Listenable? invalidation,
 }) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black,
-    builder: (_) => _ChatImageViewer(bytes: bytes, path: path),
+    builder: (_) => _ChatImageViewer(
+      bytes: bytes,
+      path: path,
+      canSave: canSave,
+      invalidation: invalidation,
+    ),
   );
 }
 
 class _ChatImageViewer extends StatefulWidget {
-  const _ChatImageViewer({required this.bytes, required this.path});
+  const _ChatImageViewer({
+    required this.bytes,
+    required this.path,
+    this.canSave,
+    this.invalidation,
+  });
   final Uint8List bytes;
   final String path;
+  final bool Function()? canSave;
+  final Listenable? invalidation;
 
   @override
   State<_ChatImageViewer> createState() => _ChatImageViewerState();
@@ -489,20 +546,82 @@ class _ChatImageViewer extends StatefulWidget {
 
 class _ChatImageViewerState extends State<_ChatImageViewer> {
   bool _saving = false;
+  bool _revoked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.invalidation?.addListener(_onInvalidated);
+    // 监听器建立前会话可能已经失效（通知早于查看器首帧）；立即按当前
+    // canSave 判定，避免旧账号配图仍停留在屏幕上。
+    if (!(widget.canSave?.call() ?? true)) _onInvalidated();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChatImageViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.invalidation, widget.invalidation)) {
+      oldWidget.invalidation?.removeListener(_onInvalidated);
+      widget.invalidation?.addListener(_onInvalidated);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.invalidation?.removeListener(_onInvalidated);
+    super.dispose();
+  }
+
+  bool _allowed() => !_revoked && (widget.canSave?.call() ?? true);
+
+  void _onInvalidated() {
+    if (!mounted || _revoked) return;
+    // 回调可能发生在阅读器重建期间，不能同步 setState/Navigator.pop。
+    _revoked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {});
+      if (!_saving) _dismissRevoked();
+    });
+  }
+
+  void _dismissRevoked() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_revoked || _saving) return;
+      final route = ModalRoute.of(context);
+      if (route == null || !route.isActive) return;
+      final navigator = Navigator.of(context);
+      if (route.isCurrent) {
+        navigator.pop();
+      } else {
+        // 其他弹窗盖在上面时只移除本查看器，不误关用户的当前页面。
+        navigator.removeRoute(route);
+      }
+    });
+  }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || !_allowed()) return;
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
-      final saved = await saveChatImageBytes(widget.bytes, widget.path);
-      if (!mounted) return;
+      final saved = await saveChatImageBytes(
+        widget.bytes,
+        widget.path,
+        isAllowed: _allowed,
+      );
+      if (!mounted || !_allowed()) return;
       messenger?.showSnackBar(SnackBar(content: Text('已保存图片：$saved')));
+    } on ChatImageSaveCancelled {
+      // 会话已失效：不落盘、不提示失败，由 finally 收尾关闭查看器。
     } on Object {
-      if (!mounted) return;
+      if (!mounted || !_allowed()) return;
       messenger?.showSnackBar(const SnackBar(content: Text('保存图片失败')));
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() => _saving = false);
+        if (_revoked) _dismissRevoked();
+      }
     }
   }
 
@@ -553,7 +672,7 @@ class _ChatImageViewerState extends State<_ChatImageViewer> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.download_outlined),
-                    onPressed: _saving ? null : _save,
+                    onPressed: (_saving || !_allowed()) ? null : _save,
                   ),
                 ],
               ),

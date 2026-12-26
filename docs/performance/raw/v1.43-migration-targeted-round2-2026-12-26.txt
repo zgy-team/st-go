@@ -1,0 +1,29 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v1 旧库升级后草稿表可用，旧快照/KV 仍隔离在空账号桶
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v2 旧库升级后草稿表可用，旧待定请求迁入空账号隔离区
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 健康 v4 打开保持账号快照/KV/草稿/待定请求不变
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: (tearDownAll)
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/draft_test.dart: (setUpAll)
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/draft_test.dart: AppDb：draft 按服务器+账号+角色+聊天隔离，v3 旧草稿不归属账号
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/draft_test.dart: (tearDownAll)
+00:01 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:01 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:01 +6: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:01 +7: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: AppDb：pending_request 存取、按聊天列表、v1 库升级
+00:02 +13: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:02 +14: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:02 +15: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:02 +16: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:02 +17: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:02 +18: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:02 +19: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:02 +20: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 登录时安全存储失败：不进入已登录态、不写明文会话
+00:02 +21: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (tearDownAll)
+00:02 +21: All tests passed!

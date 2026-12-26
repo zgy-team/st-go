@@ -1,0 +1,451 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:st_go/core/app_db.dart';
+
+const _base = 'https://chat.example';
+const _avatar = 'alice.png';
+const _chat = 'chat1';
+
+Future<String> _newPath(String name) async {
+  final dir = await Directory.systemTemp.createTemp('stgo_migrate_${name}_');
+  addTearDown(() async {
+    try {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on FileSystemException {
+      // 旧代码失败路径可能未走到 close，FFI isolate 退出后系统回收临时目录。
+    }
+  });
+  return p.join(dir.path, 'legacy.db');
+}
+
+Future<void> _createDb(
+  String path,
+  int version,
+  Future<void> Function(Database db) seed,
+) async {
+  final db = await databaseFactory.openDatabase(
+    path,
+    options: OpenDatabaseOptions(
+      version: version,
+      onCreate: (db, _) => seed(db),
+    ),
+  );
+  await db.close();
+}
+
+Future<void> _createSnapshotTables(Database db, {required bool v4}) async {
+  await db.execute('''
+    CREATE TABLE snapshots(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      base_url TEXT NOT NULL,
+      ${v4 ? "account TEXT NOT NULL DEFAULT ''," : ''}
+      avatar TEXT NOT NULL,
+      chat_file TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL,
+      UNIQUE(base_url, ${v4 ? 'account, ' : ''}avatar, chat_file)
+    )''');
+  await db.execute('''
+    CREATE TABLE messages(
+      snapshot_id INTEGER NOT NULL,
+      idx INTEGER NOT NULL,
+      payload TEXT NOT NULL,
+      PRIMARY KEY(snapshot_id, idx)
+    )''');
+  await db.execute('''
+    CREATE TABLE kv(
+      key TEXT NOT NULL,
+      ${v4 ? "account TEXT NOT NULL DEFAULT ''," : ''}
+      json TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL,
+      PRIMARY KEY(key${v4 ? ', account' : ''})
+    )''');
+}
+
+Future<void> _seedLegacyData(Database db) async {
+  final sid = await db.insert('snapshots', {
+    'base_url': _base,
+    'avatar': _avatar,
+    'chat_file': _chat,
+    'fetched_at': 10,
+  });
+  await db.insert('messages', {
+    'snapshot_id': sid,
+    'idx': 0,
+    'payload': jsonEncode({
+      'name': 'Old',
+      'is_user': false,
+      'send_date': 'd',
+      'mes': '旧聊天内容',
+      'swipe_id': 0,
+    }),
+  });
+  await db.insert('kv', {
+    'key': 'legacy-key',
+    'json': jsonEncode('旧缓存'),
+    'fetched_at': 10,
+  });
+}
+
+Future<void> _createLegacyPending(Database db) async {
+  await db.execute('''
+    CREATE TABLE pending_request(
+      request_id TEXT PRIMARY KEY,
+      base_url TEXT NOT NULL,
+      avatar TEXT NOT NULL,
+      chat TEXT NOT NULL,
+      action TEXT NOT NULL,
+      text TEXT NOT NULL,
+      epoch TEXT NOT NULL,
+      state TEXT NOT NULL,
+      job_json TEXT,
+      error TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )''');
+  await db.insert('pending_request', {
+    'request_id': 'legacyreq',
+    'base_url': _base,
+    'avatar': _avatar,
+    'chat': _chat,
+    'action': 'send',
+    'text': '旧请求',
+    'epoch': 'ep',
+    'state': 'queued',
+    'job_json': null,
+    'error': '',
+    'created_at': 1,
+    'updated_at': 2,
+  });
+}
+
+Future<Set<String>> _tableNames(String path) async {
+  final raw = await databaseFactory.openDatabase(path);
+  try {
+    final rows = await raw.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table'",
+    );
+    final version =
+        (await raw.rawQuery('PRAGMA user_version')).first.values.first as int;
+    expect(version, AppDb.schemaVersion);
+    return rows.map((r) => r['name']! as String).toSet();
+  } finally {
+    await raw.close();
+  }
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  test('v1 旧库升级后草稿表可用，旧快照/KV 仍隔离在空账号桶', () async {
+    final path = await _newPath('v1');
+    await _createDb(path, 1, (db) async {
+      await _createSnapshotTables(db, v4: false);
+      await _seedLegacyData(db);
+    });
+
+    final db = await AppDb.open(path: path);
+    await db.saveDraft(_base, 'u', _avatar, _chat, 'v1 新草稿');
+    expect((await db.loadDraft(_base, 'u', _avatar, _chat))?.text, 'v1 新草稿');
+    expect(await db.loadDraft(_base, '', _avatar, _chat), isNull);
+    expect(await db.loadKv('legacy-key', account: 'u'), isNull);
+    expect((await db.loadKv('legacy-key', account: ''))?.value, '旧缓存');
+    expect(await db.loadSnapshot(_base, 'u', _avatar, _chat), isNull);
+    expect(
+      (await db.loadSnapshot(
+        _base,
+        '',
+        _avatar,
+        _chat,
+      ))?.messages.single.raw['mes'],
+      '旧聊天内容',
+    );
+    expect((await db.stats()).drafts, 1);
+    await db.close();
+
+    final tables = await _tableNames(path);
+    expect(tables, contains('draft'));
+    expect(tables, isNot(contains('draft_v4')));
+
+    final reopened = await AppDb.open(path: path);
+    expect(
+      (await reopened.loadDraft(_base, 'u', _avatar, _chat))?.text,
+      'v1 新草稿',
+    );
+    await reopened.saveDraft(_base, 'u', _avatar, _chat, 'v1 重开后可写');
+    expect(
+      (await reopened.loadDraft(_base, 'u', _avatar, _chat))?.text,
+      'v1 重开后可写',
+    );
+    await reopened.close();
+  });
+
+  test('v2 旧库升级后草稿表可用，旧待定请求迁入空账号隔离区', () async {
+    final path = await _newPath('v2');
+    await _createDb(path, 2, (db) async {
+      await _createSnapshotTables(db, v4: false);
+      await _createLegacyPending(db);
+      await _seedLegacyData(db);
+    });
+
+    final db = await AppDb.open(path: path);
+    await db.saveDraft(_base, 'u', _avatar, _chat, 'v2 新草稿');
+    expect((await db.loadDraft(_base, 'u', _avatar, _chat))?.text, 'v2 新草稿');
+    final legacy = await db.loadPending(_base, '', 'legacyreq');
+    expect(legacy?.text, '旧请求');
+    expect(await db.loadPending(_base, 'u', 'legacyreq'), isNull);
+    expect((await db.loadKv('legacy-key', account: ''))?.value, '旧缓存');
+    expect(await db.loadKv('legacy-key', account: 'u'), isNull);
+    expect(await db.loadSnapshot(_base, 'u', _avatar, _chat), isNull);
+    await db.close();
+
+    final tables = await _tableNames(path);
+    expect(tables, contains('draft'));
+    expect(tables, isNot(contains('draft_v4')));
+    final raw = await databaseFactory.openDatabase(path);
+    try {
+      final pendingCols = await raw.rawQuery(
+        'PRAGMA table_info(pending_request)',
+      );
+      expect(
+        pendingCols.map((c) => c['name']),
+        containsAll([
+          'account',
+          'ref_json',
+          'destination_json',
+          'server_version',
+        ]),
+      );
+      final draftCols = await raw.rawQuery('PRAGMA table_info(draft)');
+      expect(draftCols.map((c) => c['name']), contains('account'));
+    } finally {
+      await raw.close();
+    }
+  });
+
+  test('旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据', () async {
+    final path = await _newPath('broken_v4');
+    await _createDb(path, 4, (db) async {
+      await _createSnapshotTables(db, v4: true);
+      await db.execute('''
+        CREATE TABLE pending_request(
+          request_id TEXT PRIMARY KEY,
+          base_url TEXT NOT NULL,
+          account TEXT NOT NULL DEFAULT '',
+          avatar TEXT NOT NULL,
+          chat TEXT NOT NULL,
+          action TEXT NOT NULL,
+          text TEXT NOT NULL,
+          epoch TEXT NOT NULL,
+          state TEXT NOT NULL,
+          job_json TEXT,
+          error TEXT NOT NULL DEFAULT '',
+          ref_json TEXT,
+          destination_json TEXT,
+          server_version TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )''');
+      await db.execute('''
+        CREATE TABLE draft_v4(
+          base_url TEXT NOT NULL,
+          account TEXT NOT NULL DEFAULT '',
+          avatar TEXT NOT NULL,
+          chat TEXT NOT NULL,
+          text TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY(base_url, account, avatar, chat)
+        )''');
+      final sid = await db.insert('snapshots', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat_file': _chat,
+        'fetched_at': 10,
+      });
+      await db.insert('messages', {
+        'snapshot_id': sid,
+        'idx': 0,
+        'payload': jsonEncode({
+          'name': 'Alice',
+          'is_user': false,
+          'send_date': 'd',
+          'mes': 'alice 的聊天',
+          'swipe_id': 0,
+        }),
+      });
+      await db.insert('kv', {
+        'key': 'alice-key',
+        'account': 'alice',
+        'json': jsonEncode('alice 缓存'),
+        'fetched_at': 10,
+      });
+      await db.insert('pending_request', {
+        'request_id': 'alice-req',
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat': _chat,
+        'action': 'send',
+        'text': 'alice 请求',
+        'epoch': 'ep',
+        'state': 'queued',
+        'error': '',
+        'server_version': '',
+        'created_at': 1,
+        'updated_at': 2,
+      });
+      await db.insert('draft_v4', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat': _chat,
+        'text': 'alice 旧草稿',
+        'updated_at': 1,
+      });
+    });
+
+    final db = await AppDb.open(path: path);
+    expect(
+      (await db.loadDraft(_base, 'alice', _avatar, _chat))?.text,
+      'alice 旧草稿',
+    );
+    expect(await db.loadDraft(_base, 'u', _avatar, _chat), isNull);
+    expect(await db.loadDraft(_base, '', _avatar, _chat), isNull);
+    expect(
+      (await db.loadSnapshot(
+        _base,
+        'alice',
+        _avatar,
+        _chat,
+      ))?.messages.single.raw['mes'],
+      'alice 的聊天',
+    );
+    expect((await db.loadKv('alice-key', account: 'alice'))?.value, 'alice 缓存');
+    expect(await db.loadKv('alice-key', account: ''), isNull);
+    expect(
+      (await db.loadPending(_base, 'alice', 'alice-req'))?.text,
+      'alice 请求',
+    );
+    await db.saveDraft(_base, 'alice', _avatar, _chat, '修复后可写');
+    expect((await db.loadDraft(_base, 'alice', _avatar, _chat))?.text, '修复后可写');
+    await db.close();
+
+    final tables = await _tableNames(path);
+    expect(tables, contains('draft'));
+    expect(tables, isNot(contains('draft_v4')));
+  });
+
+  test('健康 v4 打开保持账号快照/KV/草稿/待定请求不变', () async {
+    final path = await _newPath('healthy_v4');
+    await _createDb(path, 4, (db) async {
+      await _createSnapshotTables(db, v4: true);
+      await db.execute('''
+        CREATE TABLE pending_request(
+          request_id TEXT PRIMARY KEY,
+          base_url TEXT NOT NULL,
+          account TEXT NOT NULL DEFAULT '',
+          avatar TEXT NOT NULL,
+          chat TEXT NOT NULL,
+          action TEXT NOT NULL,
+          text TEXT NOT NULL,
+          epoch TEXT NOT NULL,
+          state TEXT NOT NULL,
+          job_json TEXT,
+          error TEXT NOT NULL DEFAULT '',
+          ref_json TEXT,
+          destination_json TEXT,
+          server_version TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )''');
+      await db.execute('''
+        CREATE TABLE draft(
+          base_url TEXT NOT NULL,
+          account TEXT NOT NULL DEFAULT '',
+          avatar TEXT NOT NULL,
+          chat TEXT NOT NULL,
+          text TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY(base_url, account, avatar, chat)
+        )''');
+      final sid = await db.insert('snapshots', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat_file': _chat,
+        'fetched_at': 10,
+      });
+      await db.insert('messages', {
+        'snapshot_id': sid,
+        'idx': 0,
+        'payload': jsonEncode({
+          'name': 'Alice',
+          'is_user': false,
+          'send_date': 'd',
+          'mes': 'alice 的聊天',
+          'swipe_id': 0,
+        }),
+      });
+      await db.insert('kv', {
+        'key': 'alice-key',
+        'account': 'alice',
+        'json': jsonEncode('alice 缓存'),
+        'fetched_at': 10,
+      });
+      await db.insert('pending_request', {
+        'request_id': 'alice-req',
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat': _chat,
+        'action': 'send',
+        'text': 'alice 请求',
+        'epoch': 'ep',
+        'state': 'queued',
+        'error': '',
+        'server_version': '',
+        'created_at': 1,
+        'updated_at': 2,
+      });
+      await db.insert('draft', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat': _chat,
+        'text': 'alice 草稿',
+        'updated_at': 1,
+      });
+    });
+
+    final db = await AppDb.open(path: path);
+    expect(
+      (await db.loadDraft(_base, 'alice', _avatar, _chat))?.text,
+      'alice 草稿',
+    );
+    expect(await db.loadDraft(_base, '', _avatar, _chat), isNull);
+    expect(
+      (await db.loadSnapshot(
+        _base,
+        'alice',
+        _avatar,
+        _chat,
+      ))?.messages.single.raw['mes'],
+      'alice 的聊天',
+    );
+    expect((await db.loadKv('alice-key', account: 'alice'))?.value, 'alice 缓存');
+    expect(await db.loadKv('alice-key', account: ''), isNull);
+    expect(
+      (await db.loadPending(_base, 'alice', 'alice-req'))?.text,
+      'alice 请求',
+    );
+    expect(await db.loadPending(_base, '', 'alice-req'), isNull);
+    await db.close();
+  });
+}

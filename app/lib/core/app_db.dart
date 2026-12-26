@@ -69,7 +69,7 @@ class AppDb {
         }
         if (oldVersion < 3) {
           // v2 还没有草稿表，直接建空的新表，不能从旧表搬运。
-          await _createDraftTableV4(db);
+          await _ensureDraftTable(db);
         } else {
           await _rebuildDraftV4(db);
         }
@@ -84,6 +84,14 @@ class AppDb {
         await _rebuildKvV4(db);
       },
     );
+    try {
+      // 旧版本曾在 v1/v2 升级时只创建 draft_v4 却漏掉改名；库版本虽已是 4，
+      // 仍需在打开后幂等修复，不能再次触发会清空账号归属的 v4 重建。
+      await _ensureDraftTable(db);
+    } on Object {
+      await db.close();
+      rethrow;
+    }
     return AppDb._(db);
   }
 
@@ -161,6 +169,18 @@ class AppDb {
         updated_at INTEGER NOT NULL,
         PRIMARY KEY(base_url, account, avatar, chat)
       )''');
+  }
+
+  /// 保证最终表名是 `draft`：正常库不动；旧升级漏掉改名的库原地改名；
+  /// 两张表都没有时建一张空表。修复不重置任何账号字段。
+  static Future<void> _ensureDraftTable(Database db) async {
+    if (await _tableExists(db, 'draft')) return;
+    if (await _tableExists(db, 'draft_v4')) {
+      await db.execute('ALTER TABLE draft_v4 RENAME TO draft');
+      return;
+    }
+    await _createDraftTableV4(db);
+    await db.execute('ALTER TABLE draft_v4 RENAME TO draft');
   }
 
   static Future<bool> _tableExists(Database db, String table) async {

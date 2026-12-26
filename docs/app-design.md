@@ -179,7 +179,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 
 ### 6.3 楼层引用校验
 
-删除/编辑/重 roll/tag 前用当前快照重算 `floorRef`，与界面选择时保存的 ref 比对；不一致直接拒绝并刷新，不按楼层号盲操作。`roll` 只允许最后一楼；`delete` 不允许用户楼。
+删除/编辑/重 roll/tag 前用当前快照重算 `floorRef`，与界面选择时保存的 ref 比对；不一致直接拒绝并刷新，不按楼层号盲操作。`roll` 只允许最后一楼；`delete` 不允许用户楼。查看非服务器当前 swipe 的只读候选时，仅允许本地复制，编辑/删除/重 roll/tag 入口禁用并提示切回当前版本；即使弹层打开或自动同步期间状态变化，执行前仍以最新快照重新判定只读视图并拒绝写请求（v1.85.0+90）。
 
 ### 6.4 断网与生命周期
 
@@ -295,6 +295,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 - v1.81.0+86 增量（M3 配图保存 / M2.1 会话失效保护，主机 L1/L2，非真机）：`saveChatImageBytes` 不再直接覆盖 `chat_images/<name>`；同名不同字节按 `stem (2).ext` 编号另存，字节相同复用已有文件，先写同目录临时文件并在落盘后再次复核 `isAllowed`，通过后才改写目标，取消/失败只清理本次临时文件。两项真实文件系统回归在旧代码 fail-first `+20 -2`（同名覆盖、取消误删旧图），补一项幂等保护回归后 `chat_image_cache_test.dart` 23×3、关联 57、app 311×3、protocol 19/client 37/render 121 各×3、analyze 0、format 145 files 0 changed；提交前与推送后实际 SHA `2c845a429b43876d493f723e0ea2aa3cfe6c81dc` 均 `VALIDATION OK`；仅主机 L1/L2，真机/模拟器与真实酒馆 L3 未验，门禁不变，详见 M3 第 57 节。
 - v1.82.0+87 增量（M2.2 前台保活，主机 L1/L2，非真机）：`RemoteKeepAlive` 以 `_nativeLabel/_nativeKey`、`_revision` 与 single-flight `_drain` 串行对齐原生通知；start/update/stop 被系统拒绝时仅在期望未变时回滚并取消空闲计时，同文案可重试，并发较新请求（含 release 后重新 acquire 同文案、stop 失败时新 acquire）继续对齐不落入幽灵运行态。`SyncCoordinator._syncKeepAlive` 去掉同目标早退，待核对任务在角色资料加载后刷新文案及失败重试。新增 6 项保活与 1 项协调器回归；旧码 fail-first `+18 -3`、首版并发洞 `+6 -3`，最终定向 24×3、关联 62、app 317×3、protocol 19/client 37/render 121 各×3、analyze 0、format 145 files 0 changed、lock 无 diff；提交前与推送后实际 SHA `7cb1a0a87f166bccc48a376128e8264c16a9ae0c` 均 `VALIDATION OK`（raw `v1.82-*`）。仅主机 L1/L2，未重建 APK、未跑 Android 真机/模拟器系统通知拒绝与重试、Doze/锁屏、真实酒馆 L3；阶段门禁不变，无协议/DTO/DB/依赖变更，可 `git revert 7cb1a0a`；详见 M2.2 第 31 节、M3 第 58 节。
 - v1.84.0+89 增量（M2.2 自动同步/手动刷新，主机 L1/L2，非真机）：`SyncCoordinator.refreshNow` 的等待者改为记录目标 observe 轮次，`_Session.observeStarted/observeFinished` 与 `_completeWaiters` 只完成属于已结束轮次的等待者，在飞期间后加入的等待者保留到下一轮 observe；取消/销毁仍完成并清理剩余等待者。`sync_coordinator_test.dart` 新增真实协调器回归（旧 v1.83 代码 `+0 -1`），修复后定向 `+1 ×3`、相关回归 54 项、app 全量 320×3、protocol 19/client 37/render 121 各×3、analyze 0、format 146 files 0 changed、lock 无 diff；详见 M2.2 第 33 节与 M3 第 60 节。
+- v1.85.0+90 增量（M3 楼层操作 / M2.2 只读浏览，主机 L1/L2，非真机）：`availableFloorActions` 增加可选 `viewedSwipe`，由 `isReadOnlySwipeView` 判定非服务器当前 swipe 时仅保留本地复制，编辑/删除/重 roll/tag 禁用并统一提示 `readOnlySwipeHint`；`ReaderPage` 在弹层返回、执行前与 observe 后按最新消息和 `_swipeView` 再次拦截，避免把写操作套到服务器当前 swipe。旧码真实 Widget fail-first `+0 -1`；新码单元 12×3、Widget 5×3、定向 `+1`×3、关联 177、app 324×3、protocol 19/client 37/render 121 各×3、四包 analyze 0、format 146 files 0 changed、lock 未变；提交前与推送后实际 SHA `6e4794b5232fbfe42d28ae738d1b8e78e8c30b56` 均 `VALIDATION OK`，CI `52006741861` success；未验真机/真实酒馆 L3/性能省电，门禁不变，可 `git revert 6e4794b`。
 - 验收口径：主机侧 L1/L2 与 2000 楼纯函数微基准见 [M1.5 验收记录](performance/M1.5.md)；这些数据不能替代 §8.1 的 Android 真机 A/B 档门禁。显示保真、复杂卡片、真机性能与省电仍待验；v1.23.0+28 已补真实 ST 1.19 公开源码 L1 显示正则契约金样并修正 JS/Dart 语义差异（见第 17 节）；v1.24.0+29 修复真实 ST 1.19 `settings` 字符串解析，并在隔离真实 ST 1.19.0 + st-remote 0.1.22 L3 验证客户端读路径显示正则生效与插件浏览器 native 回归（主机隔离，非 Android 端到端/真机，见 M1.5 第 18 节）；v1.25.0+30 已补阅读器逐楼请求/key memo（主机 L1/L2，见 M1.5 第 19 节）；v1.26.0+31 已补底部输入栏按楼层号跳转（窗口旧楼先补全缓存、范围与并发快照保护、320dp+200% 字体可用；主机 L1/L2，见 M3 记录第 10 节）。
 
 ## 9. 后台与通知

@@ -1013,15 +1013,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   }
 
   Future<void> _openExport() async {
+    final session = ref.read(sessionProvider);
     final repo = ref.read(repositoryProvider);
     if (repo == null) return;
     final full = await _ensureFullMessages(repo);
-    if (full == null || !mounted) return;
-    await showExportDialog(
-      context,
-      characterName: _characterName,
-      messages: full,
-    );
+    if (full == null || !mounted || !_isCurrentSession(session)) return;
+    // 导出弹窗打开期间账号或会话变化时，立即撤销弹窗和后续导出动作，
+    // 避免旧账号的完整聊天在注销/换号后仍可复制、落盘或分享。
+    final revoked = ValueNotifier<bool>(false);
+    final sub = ref.listenManual<SessionState>(sessionProvider, (_, next) {
+      if (!identical(next, session)) revoked.value = true;
+    });
+    try {
+      await showExportDialog(
+        context,
+        characterName: _characterName,
+        messages: full,
+        canExport: () => !revoked.value && _isCurrentSession(session),
+        invalidation: revoked,
+      );
+    } finally {
+      sub.close();
+      revoked.dispose();
+    }
   }
 
   void _applyPending(PendingRequest? resolved) {

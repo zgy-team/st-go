@@ -1,0 +1,84 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: empty
+  Actual: [
+            '# alice\n'
+              '\n'
+              '## Alice · 2026-12-25 10:00:00\n'
+              '\n'
+              '<content>Alice 的绝密正文</content>\n'
+              ''
+          ]
+切账号后旧账号完整聊天正文不得进入剪贴板
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart:263:9)
+<asynchronous suspension>
+#5      _withReader (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart:206:5)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart:238:5)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart line 263
+The test description was:
+  导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板 [E]
+  Test failed. See exception logs above.
+  The test description was: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+  
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:01 +0 -1: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: empty
+  Actual: [
+            _File:File:
+'C:\Users\Administrator\AppData\Local\Temp\stgo-export-session-c55bb7fb/exports\st-go-alice-20261226-113111.md'
+          ]
+注销后旧账号聊天不得导出到本机文件
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart:298:9)
+<asynchronous suspension>
+#5      _withReader (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart:206:5)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart:271:5)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart line 298
+The test description was:
+  导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +0 -2: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件 [E]
+  Test failed. See exception logs above.
+  The test description was: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+  
+00:02 +0 -2: 同一会话勾选确认后仍可正常复制导出内容
+00:02 +1 -2: (tearDownAll)
+00:02 +1 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+  T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件

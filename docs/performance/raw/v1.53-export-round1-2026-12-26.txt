@@ -1,0 +1,15 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:01 +1: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:02 +2: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+00:02 +3: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+00:02 +4: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+00:02 +5: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:03 +6: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:03 +7: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:03 +8: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:03 +9: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+00:04 +10: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+00:04 +11: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: exportMimeType 三格式
+00:04 +12: All tests passed!

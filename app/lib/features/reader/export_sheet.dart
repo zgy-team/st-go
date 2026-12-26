@@ -17,6 +17,8 @@ Future<void> showExportDialog(
   required String characterName,
   required List<ChatMessage> messages,
   ShareFileCallback? shareFile,
+  bool Function()? canExport,
+  Listenable? invalidation,
 }) {
   // 确认弹窗中的预览、字符数和最终写出的文件必须来自同一份快照，
   // 避免后台列表在确认期间变化导致“确认的内容”和“导出的内容”不一致。
@@ -27,6 +29,8 @@ Future<void> showExportDialog(
       characterName: characterName,
       messages: snapshot,
       shareFile: shareFile,
+      canExport: canExport,
+      invalidation: invalidation,
     ),
   );
 }
@@ -45,11 +49,15 @@ class _ExportDialog extends StatefulWidget {
     required this.characterName,
     required this.messages,
     this.shareFile,
+    this.canExport,
+    this.invalidation,
   });
 
   final String characterName;
   final List<ChatMessage> messages;
   final ShareFileCallback? shareFile;
+  final bool Function()? canExport;
+  final Listenable? invalidation;
 
   @override
   State<_ExportDialog> createState() => _ExportDialogState();
@@ -66,6 +74,38 @@ class _ExportDialogState extends State<_ExportDialog> {
   bool? _cachedIncludeDates;
   List<ChatMessage>? _cachedMessages;
   String? _cachedCharacterName;
+
+  bool get _allowed => widget.canExport?.call() ?? true;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.invalidation?.addListener(_onInvalidated);
+  }
+
+  @override
+  void dispose() {
+    widget.invalidation?.removeListener(_onInvalidated);
+    super.dispose();
+  }
+
+  void _onInvalidated() {
+    if (!mounted) return;
+    setState(() {});
+    if (!_allowed && !_busy) Navigator.of(context).maybePop();
+  }
+
+  bool _ensureAllowed() {
+    if (_allowed) return true;
+    if (mounted && !_busy) Navigator.of(context).maybePop();
+    return false;
+  }
+
+  void _abortRevoked() {
+    if (!mounted) return;
+    _busy = false;
+    Navigator.of(context).pop();
+  }
 
   String get _content {
     final cached = _cachedContent;
@@ -89,7 +129,7 @@ class _ExportDialogState extends State<_ExportDialog> {
   }
 
   Future<void> _copy() async {
-    if (_busy) return;
+    if (_busy || !_ensureAllowed()) return;
     final messenger = ScaffoldMessenger.of(context);
     final content = _content;
     setState(() {
@@ -99,6 +139,10 @@ class _ExportDialogState extends State<_ExportDialog> {
     try {
       await Clipboard.setData(ClipboardData(text: content));
       if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       Navigator.of(context).pop();
       messenger.showSnackBar(
         SnackBar(
@@ -118,7 +162,7 @@ class _ExportDialogState extends State<_ExportDialog> {
   }
 
   Future<void> _save() async {
-    if (_busy) return;
+    if (_busy || !_ensureAllowed()) return;
     final messenger = ScaffoldMessenger.of(context);
     final content = _content;
     setState(() {
@@ -127,13 +171,32 @@ class _ExportDialogState extends State<_ExportDialog> {
     });
     try {
       final dir = await getApplicationDocumentsDirectory();
+      if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       final out = Directory('${dir.path}/exports');
       await out.create(recursive: true);
+      if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       final file = File(
         '${out.path}/${exportFileName(_format, characterName: widget.characterName, includeDates: _includeDates)}',
       );
       await file.writeAsString(content, flush: true);
       if (!mounted) return;
+      if (!_allowed) {
+        try {
+          await file.delete();
+        } on Object {
+          // 会话失效后的导出文件清理失败不应覆盖“取消导出”的结果。
+        }
+        _abortRevoked();
+        return;
+      }
       Navigator.of(context).pop();
       messenger.showSnackBar(SnackBar(content: Text('已导出到 ${file.path}')));
     } catch (e) {
@@ -147,7 +210,7 @@ class _ExportDialogState extends State<_ExportDialog> {
   }
 
   Future<void> _share() async {
-    if (_busy) return;
+    if (_busy || !_ensureAllowed()) return;
     final messenger = ScaffoldMessenger.of(context);
     final content = _content;
     setState(() {
@@ -156,8 +219,18 @@ class _ExportDialogState extends State<_ExportDialog> {
     });
     try {
       final dir = await getTemporaryDirectory();
+      if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       final out = Directory('${dir.path}/exports');
       await out.create(recursive: true);
+      if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       final name = exportFileName(
         _format,
         characterName: widget.characterName,
@@ -165,12 +238,26 @@ class _ExportDialogState extends State<_ExportDialog> {
       );
       final file = File('${out.path}/$name');
       await file.writeAsString(content, flush: true);
+      if (!mounted) return;
+      if (!_allowed) {
+        try {
+          await file.delete();
+        } on Object {
+          // 会话失效后的临时文件清理失败不应覆盖“取消导出”的结果。
+        }
+        _abortRevoked();
+        return;
+      }
       final share =
           widget.shareFile ??
           (String p, String n) =>
               _shareWithSystem(p, n, exportMimeType(_format));
       await share(file.path, name);
       if (!mounted) return;
+      if (!_allowed) {
+        _abortRevoked();
+        return;
+      }
       Navigator.of(context).pop();
       messenger.showSnackBar(const SnackBar(content: Text('已交给系统分享')));
     } catch (e) {
@@ -208,7 +295,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                   ),
                 ],
                 selected: {_format},
-                onSelectionChanged: _busy
+                onSelectionChanged: _busy || !_allowed
                     ? null
                     : (s) => setState(() => _format = s.first),
               ),
@@ -216,7 +303,7 @@ class _ExportDialogState extends State<_ExportDialog> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 value: _includeDates,
-                onChanged: _busy
+                onChanged: _busy || !_allowed
                     ? null
                     : (v) => setState(() => _includeDates = v ?? true),
                 title: const Text('包含时间戳'),
@@ -234,11 +321,16 @@ class _ExportDialogState extends State<_ExportDialog> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 value: _confirmed,
-                onChanged: _busy
+                onChanged: _busy || !_allowed
                     ? null
                     : (v) => setState(() => _confirmed = v ?? false),
                 title: const Text('我确认这份内容可以离开手机'),
               ),
+              if (!_allowed)
+                Text(
+                  '账号或会话已变化，此导出已失效。',
+                  style: TextStyle(color: scheme.error, fontSize: 12),
+                ),
               if (_saveError.isNotEmpty)
                 Text(
                   _saveError,
@@ -253,15 +345,15 @@ class _ExportDialogState extends State<_ExportDialog> {
             child: const Text('取消'),
           ),
           TextButton(
-            onPressed: !_confirmed || _busy ? null : _copy,
+            onPressed: !_confirmed || _busy || !_allowed ? null : _copy,
             child: const Text('复制'),
           ),
           FilledButton.tonal(
-            onPressed: !_confirmed || _busy ? null : _share,
+            onPressed: !_confirmed || _busy || !_allowed ? null : _share,
             child: const Text('分享'),
           ),
           FilledButton(
-            onPressed: !_confirmed || _busy ? null : _save,
+            onPressed: !_confirmed || _busy || !_allowed ? null : _save,
             child: _busy
                 ? const SizedBox(
                     width: 16,

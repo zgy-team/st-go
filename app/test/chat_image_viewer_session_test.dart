@@ -427,6 +427,74 @@ void main() {
     );
   });
 
+  testWidgets('改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功', (tester) async {
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-image-viewer-post-rename-',
+    );
+    final previousPathProvider = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
+    addTearDown(() {
+      PathProviderPlatform.instance = previousPathProvider;
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+
+    // 会话在改名落盘前一直有效；最终图片一出现就模拟收到注销通知。
+    // 旧实现改名后不再复核，会把旧账号的图片留在磁盘上。
+    var invalidated = false;
+    bool stillAllowed() {
+      if (invalidated) return false;
+      final finalFiles = _savedImages(
+        tempDir,
+      ).where((file) => !file.uri.pathSegments.last.startsWith('.stgo-save-'));
+      if (finalFiles.isNotEmpty) {
+        invalidated = true;
+        return false;
+      }
+      return true;
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: IconButton(
+                tooltip: '打开配图',
+                onPressed: () {
+                  unawaited(
+                    showChatImageViewer(
+                      context,
+                      bytes: _pngBytes,
+                      path: _imagePath,
+                      canSave: stillAllowed,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.image),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('打开配图'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byTooltip('保存图片'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('保存图片'));
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+
+    expect(_savedImages(tempDir), isEmpty, reason: '改名落盘后才发现会话失效，旧账号的新图片必须被撤销');
+    expect(find.textContaining('已保存图片'), findsNothing);
+  });
+
   testWidgets('同一会话仍可正常保存配图并提示路径', (tester) async {
     await _withReader(
       tester,

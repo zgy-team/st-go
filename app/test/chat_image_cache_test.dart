@@ -602,5 +602,39 @@ void main() {
       expect(saved, hasLength(1));
       expect(saved.single.path, first);
     });
+
+    test('配图改名落盘后会话才失效，撤销新文件且不提示成功', () async {
+      final temp = Directory.systemTemp.createTempSync('stgo-chat-image-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final original = _bytes(6, 3);
+      final replacement = _bytes(7, 9);
+      final first = await saveChatImageBytes(
+        original,
+        '/user/images/alice/cat.png',
+        directory: temp,
+      );
+      var checks = 0;
+
+      await expectLater(
+        saveChatImageBytes(
+          replacement,
+          '/user/images/bob/cat.png',
+          directory: temp,
+          // 入参、读取目录、创建目录、写临时文件后仍有权限；改名落盘后
+          // 账号才被注销，原本的已保存图片不能被覆盖或删除。
+          isAllowed: () => ++checks <= 4,
+        ),
+        throwsA(isA<ChatImageSaveCancelled>()),
+      );
+
+      final file = File(first);
+      expect(file.existsSync(), isTrue, reason: '之前保存的图片必须保留');
+      expect(file.readAsBytesSync(), original);
+      final saved = Directory(
+        '${temp.path}${Platform.pathSeparator}chat_images',
+      ).listSync().whereType<File>().toList();
+      expect(saved, hasLength(1), reason: '改名落盘后才发现会话失效，刚写入的新文件也必须撤销');
+      expect(saved.single.path, first);
+    });
   });
 }

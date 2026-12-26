@@ -204,7 +204,7 @@ class ChatImageSaveCancelled implements Exception {
 
 /// 保存配图到应用文档目录 `chat_images/` 下；返回实际文件路径。
 ///
-/// [isAllowed] 在读取目录、创建目录、写入前后复核；账号切换或注销后返回
+/// [isAllowed] 在读取目录、创建目录、写入前后及改名落盘后复核；账号切换或注销后返回
 /// false，此时抛出 [ChatImageSaveCancelled]，不留下旧账号的配图文件，也不
 /// 覆盖之前已经保存成功的同名图片。不同来源的同名图片使用编号后的文件名，
 /// 内容完全相同的重复保存复用已有文件。
@@ -256,6 +256,16 @@ Future<String> saveChatImageBytes(
     checkAllowed();
     await temp.rename(target.path);
     renamed = true;
+    // 改名本身也是异步落盘：期间可能已经注销或切换账号。此时新文件
+    // 已经出现，必须撤销本次新文件，不能把旧账号的图片当保存成功留下。
+    if (!(isAllowed?.call() ?? true)) {
+      try {
+        await target.delete();
+      } on Object {
+        // 即使清理失败也不能把已撤销的保存报告为成功。
+      }
+      throw const ChatImageSaveCancelled();
+    }
     return target.path;
   } finally {
     if (!renamed) {

@@ -1,0 +1,62 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:01 +5: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 进程重启后从未确认请求恢复核对：原 requestId 查到终态，不重发
+00:01 +6: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:01 +7: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 回前台时后台 observe 仍在飞：完成后立即补一轮，不等空闲定时器
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 失败保留错误并自动重试，恢复后清理错误且不丢缓存
+00:02 +9: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+00:02 +10: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账
+00:02 +11: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+00:02 +12: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:02 +13: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:02 +14: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成
+00:02 +15: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:02 +16: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+00:04 +16: T:/Github/SillyTavern/APP/st-go/app/test/remote_live_status_test.dart: (setUpAll)
+00:05 +16: T:/Github/SillyTavern/APP/st-go/app/test/remote_live_status_test.dart: 电脑页自动刷新状态，被路由盖住暂停轮询，返回立即刷新
+00:06 +17: T:/Github/SillyTavern/APP/st-go/app/test/remote_live_status_test.dart: (tearDownAll)
+00:11 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:11 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:11 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:13 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:13 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+00:13 +21: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:14 +22: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:14 +23: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:14 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 向上滚动到占位入口才加载更早一页，前插后不跳回窗口顶部
+00:14 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 向上滚动到占位入口才加载更早一页，前插后不跳回窗口顶部
+00:14 +26: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时页面销毁，收尾不得使用已销毁 ref 抛异常
+00:14 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:14 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+00:14 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+00:14 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+00:15 +31: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+00:15 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:15 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:15 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:16 +35: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:16 +36: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:16 +37: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:16 +38: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:16 +39: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:16 +40: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:17 +41: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:17 +42: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:17 +43: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:17 +44: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:18 +45: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:18 +46: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态旧楼深链先补全缓存再跳到目标楼层并高亮
+00:18 +47: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态旧楼深链先补全缓存再跳到目标楼层并高亮
+00:18 +48: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 旧页迟到且快照已更新时拒绝混入，保留当前窗口并可重试/等待新快照
+00:19 +49: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+00:19 +50: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+00:20 +51: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 弹窗期间在线快照缩短：确认越界目标提示当前总楼数且不跳转
+00:21 +52: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+00:21 +53: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+00:21 +54: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: (tearDownAll)
+00:21 +54: All tests passed!

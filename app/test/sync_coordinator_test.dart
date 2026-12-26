@@ -1069,6 +1069,72 @@ void main() {
     await close();
   });
 
+  test('observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成', () async {
+    await open(idleInterval: const Duration(hours: 1));
+    var version = 'v1';
+    client.onObserve = (t) async => _obs(chatVersion: version);
+    client.onChat = (a, c) async => _msgs(const ['A']);
+    coordinator.attachReader(_target);
+    await _waitFor(() => hasSnapshot('v1'), reason: '首屏快照');
+    final baselineCalls = client.observeCalls;
+
+    var observeIndex = 0;
+    final firstCall = Completer<RemoteObserve>();
+    final secondCall = Completer<RemoteObserve>();
+    client.onObserve = (t) {
+      observeIndex++;
+      if (observeIndex == 1) return firstCall.future;
+      if (observeIndex == 2) return secondCall.future;
+      return Future.value(_obs(chatVersion: 'v99'));
+    };
+
+    final firstRefresh = coordinator.refreshNow(_target);
+    await _waitFor(
+      () => client.observeCalls == baselineCalls + 1,
+      reason: '第一轮 observe 发出',
+    );
+    final secondRefresh = coordinator.refreshNow(_target);
+    var firstDone = false;
+    var secondDone = false;
+    RemoteObserve? firstResult;
+    RemoteObserve? secondResult;
+    unawaited(
+      firstRefresh.then((value) {
+        firstResult = value;
+        firstDone = true;
+      }),
+    );
+    unawaited(
+      secondRefresh.then((value) {
+        secondResult = value;
+        secondDone = true;
+      }),
+    );
+
+    firstCall.complete(_obs(chatVersion: 'v2'));
+    await _waitFor(() => firstDone, reason: '第一等待者完成');
+    await _waitFor(
+      () => client.observeCalls == baselineCalls + 2,
+      reason: '第二轮 observe 发出',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(firstResult?.chatVersion, 'v2');
+    expect(secondDone, isFalse, reason: '第二个 refreshNow 不能被上一轮旧回执提前完成');
+    expect(coordinator.latestObserve(_target)?.chatVersion, 'v2');
+
+    secondCall.complete(_obs(chatVersion: 'v3'));
+    await secondRefresh;
+    expect(
+      secondResult?.chatVersion,
+      'v3',
+      reason: '第二个等待者需拿到自己触发的新一轮 observe 回执',
+    );
+    expect(secondDone, isTrue);
+    expect(client.observeCalls, baselineCalls + 2);
+    expect(coordinator.latestObserve(_target)?.chatVersion, 'v3');
+    await close();
+  });
+
   test('已知离线时 refreshNow 立即返回 null 且不发起网络 observe', () async {
     final network = _FakeNetwork();
     await open(network: network);

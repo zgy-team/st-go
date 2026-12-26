@@ -257,7 +257,9 @@ class SyncCoordinator {
   }) {
     if (_disposed) return Future.value(null);
     final s = _session(target);
-    final waiter = Completer<RemoteObserve?>();
+    // 在飞期间加入的等待者必须等到下一轮 observe；不能用当前这轮旧回执
+    // 提前完成它（否则手动刷新会把刷新前的结果当成刷新后的结果）。
+    final waiter = _ObserveWaiter(s.observeStarted + 1);
     s.waiters.add(waiter);
     s.refreshQueued = true;
     if (forceSnapshot) s.forceSnapshotNext = true;
@@ -265,7 +267,7 @@ class SyncCoordinator {
       _cancelTimer(s);
       unawaited(_cycle(s));
     }
-    return waiter.future;
+    return waiter.completer.future;
   }
 
   void dispose() {
@@ -281,7 +283,7 @@ class SyncCoordinator {
       s.timer?.cancel();
       s.timer = null;
       for (final w in s.waiters) {
-        if (!w.isCompleted) w.complete(null);
+        if (!w.completer.isCompleted) w.completer.complete(null);
       }
       s.waiters.clear();
     }
@@ -412,7 +414,7 @@ class SyncCoordinator {
     s.snapshotRunId++;
     _cancelTimer(s);
     for (final w in s.waiters) {
-      if (!w.isCompleted) w.complete(null);
+      if (!w.completer.isCompleted) w.completer.complete(null);
     }
     s.waiters.clear();
     _syncKeepAlive();
@@ -495,7 +497,9 @@ class SyncCoordinator {
         s.refreshQueued = false;
         final force = s.forceSnapshotNext;
         s.forceSnapshotNext = false;
+        final observeSeq = ++s.observeStarted;
         final observe = await _observeOnce(s, gen, forceSnapshot: force);
+        s.observeFinished = observeSeq;
         _completeWaiters(s, observe);
         if (s.refreshQueued && _valid(s, gen)) {
           continue;
@@ -519,11 +523,17 @@ class SyncCoordinator {
 
   void _completeWaiters(_Session s, RemoteObserve? result) {
     if (s.waiters.isEmpty) return;
-    final waiters = List<Completer<RemoteObserve?>>.of(s.waiters);
-    s.waiters.clear();
-    for (final w in waiters) {
-      if (!w.isCompleted) w.complete(result);
+    final remaining = <_ObserveWaiter>[];
+    for (final w in s.waiters) {
+      if (w.observe <= s.observeFinished) {
+        if (!w.completer.isCompleted) w.completer.complete(result);
+      } else {
+        remaining.add(w);
+      }
     }
+    s.waiters
+      ..clear()
+      ..addAll(remaining);
   }
 
   Future<RemoteObserve?> _observeOnce(
@@ -884,12 +894,14 @@ class _Session {
   bool inFlight = false;
   bool refreshQueued = false;
   bool forceSnapshotNext = false;
+  int observeStarted = 0;
+  int observeFinished = 0;
   Duration? nextDelay;
   int retryAttempt = 0;
   RemoteObserve? observe;
   StException? error;
   int observeUpdatedAt = 0;
-  final List<Completer<RemoteObserve?>> waiters = [];
+  final List<_ObserveWaiter> waiters = [];
 
   bool pendingLoaded = false;
   PendingRequest? pending;
@@ -902,4 +914,11 @@ class _Session {
   bool hasSeenVersion = false;
   String? seenVersion;
   String? fetchedVersion;
+}
+
+class _ObserveWaiter {
+  _ObserveWaiter(this.observe);
+
+  final int observe;
+  final Completer<RemoteObserve?> completer = Completer<RemoteObserve?>();
 }

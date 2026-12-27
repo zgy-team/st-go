@@ -1,0 +1,36 @@
+00:00 +0: loading test/render_cache_test.dart
+00:00 +0: RenderCache hit returns the same rendered result without recomputing
+00:00 +1: RenderCache renderWithKey reuses caller-provided request key without rehashing
+00:00 +2: RenderCache evicts least recently used entries above capacity
+00:00 +3: RenderCache input changes produce distinct entries and fresh results
+00:00 +4: RenderCache retainOnly drops off-window floors and keeps visible ones
+00:00 +5: RenderCache seed restores persisted results on hit statistics without blocking misses
+00:00 +6: RenderCache seed evicts oldest persisted entries above capacity without touching new ones
+00:00 +7: RenderCache 字段边界出现分隔符时不同请求仍使用不同缓存项
+00:00 +7 -1: RenderCache 字段边界出现分隔符时不同请求仍使用不同缓存项 [E]
+  Expected: 'Hello|a'
+    Actual: 'Hello'
+     Which: is different. Both strings start the same, but the actual value is missing the following trailing characters: |a
+  旧的 | 拼接会让 a 的 name 与 b 的 rawText 发生歧义并返回错误缓存
+
+  package:matcher                    expect
+  test\render_cache_test.dart 192:7  main.<fn>.<fn>
+
+00:00 +7 -1: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key
+00:00 +7 -2: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key [E]
+  Expected: 'PT::T'
+    Actual: 'P'
+     Which: is different. Both strings start the same, but the actual value is missing the following trailing characters: T::T
+  replaceString 与 trimStrings 的 : 拼接歧义不得复用另一规则的缓存
+
+  package:matcher                    expect
+  test\render_cache_test.dart 226:7  main.<fn>.<fn>
+
+00:00 +7 -2: Some tests failed.
+
+Failing tests:
+  test/render_cache_test.dart: RenderCache 字段边界出现分隔符时不同请求仍使用不同缓存项
+  test/render_cache_test.dart: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

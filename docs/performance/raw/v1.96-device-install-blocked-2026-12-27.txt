@@ -1,0 +1,22 @@
+=== adb devices ===
+List of devices attached
+5BK0225409000025       device product:PLR-AL50 model:PLR_AL50 device:HWPLR transport_id:1
+
+=== device identity ===
+PLR-AL50
+HUAWEI
+12
+31
+arm64-v8a
+Physical size: 1316x2832
+Physical density: 560
+=== existing package ===
+    versionCode=2001 minSdk=26 targetSdk=35
+    versionName=1.0.0
+    firstInstallTime=2026-12-25 09:01:12
+    lastUpdateTime=2026-12-25 09:01:12
+=== install attempt ===
+Performing Streamed Install
+adb.exe: failed to install T:/GitHub/SillyTavern/APP/st-go/app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package com.zgyteam.st_go signatures do not match previously installed version; ignoring!]
+
+INSTALL_EXIT=1

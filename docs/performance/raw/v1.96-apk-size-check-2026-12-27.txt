@@ -1,0 +1,3 @@
+$ python tooling/check_apk_size.py app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+apk=app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk bytes=13809120 mib=13.17 gate_mib=25 native_libs=4 compressed=True
+PASS: release APK download-size gate

@@ -9,8 +9,9 @@ SillyTavern 独立手机客户端 · Android 优先 · 原生阅读 · 远程控
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-Development-F59E0B)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
 
-[功能介绍](#功能介绍) · [快速开始](#快速开始) · [开发路线](#开发路线) · [开发指南](AGENTS.md)
+[功能介绍](#功能介绍) · [快速开始](#快速开始) · [开发路线](#开发路线) · [开发指南](AGENTS.md) · [开源许可](#开源许可证)
 
 </div>
 
@@ -219,6 +220,18 @@ docs/               技术设计、环境与验收记录
 ST-Go 以酒馆为聊天事实源，本地维护阅读快照与遥控记录。请勿公开会话正文、密码、Cookie 或包含个人信息的诊断文件。当前版本仍处于安全与账号隔离验收阶段。
 
 ST-Go 为独立项目，非 SillyTavern 官方客户端。第三方组件遵循其各自许可证。
+
+## 开源许可证
+
+本项目原创代码及文档采用 **GNU Affero General Public License v3.0 only（AGPL-3.0-only）**，完整英文条款见 [LICENSE](LICENSE)。各贡献者保留其依法享有的版权。
+
+- 欢迎使用、学习、修改、Fork、贡献与商业使用；分发本项目或其衍生程序时须按 AGPL v3 履行许可、版权与对应源代码义务。
+- 对本项目进行修改并通过网络提供交互服务时，应按许可证第 13 条向与该版本交互的用户提供获取对应源代码的机会。
+- 私人修改无需因单纯的修改行为而将代码上传至本仓库；开源不等于免除作者署名与其他许可义务。
+- ST-Go 名称与视觉标识用于识别本项目，不应使第三方衍生版本被误认为本项目官方发布或背书；这不限制 AGPL v3 已授予的软件权利。请清楚标识非官方构建与修改版。
+- 依赖、字体和其他第三方材料继续适用其原许可证，见 [第三方声明](THIRD_PARTY_NOTICES.md)。本许可不会自动变更配套 st-remote 或上游 SillyTavern 的许可证。
+
+发布构建需提供与实际发行版本对应的源代码与构建说明，并随发行物保留适用的许可证和声明。以上为便于理解的中文说明，具体权利与义务以 [AGPL v3 英文原文](LICENSE) 为准。
 
 ---
 

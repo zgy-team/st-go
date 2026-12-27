@@ -1,0 +1,7 @@
+OLD FAIL: missing required CI command for version check: python tooling/check_version_consistency.py
+OLD FAIL: missing required CI command for CI contract check: python tooling/check_ci_contract.py
+OLD FAIL: missing required CI command for tooling tests: python -m unittest discover -s tooling -p 'test_*.py'
+OLD FAIL: missing required CI command for lockfile check: git diff --exit-code -- '*.lock'
+OLD FAIL: windows-latest matrix missing
+OLD FAIL: deterministic pub.dev hosted URL missing
+OLD CONTRACT_FAILURES=6

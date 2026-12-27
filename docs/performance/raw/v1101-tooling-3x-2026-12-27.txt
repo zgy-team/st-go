@@ -1,0 +1,27 @@
+===== tooling tests round 1 =====
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.033s
+
+OK
+EXIT=0
+PASS: CI workflow contains all 13 required format/analyze/test/version checks
+EXIT=0
+===== tooling tests round 2 =====
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.037s
+
+OK
+EXIT=0
+PASS: CI workflow contains all 13 required format/analyze/test/version checks
+EXIT=0
+===== tooling tests round 3 =====
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.021s
+
+OK
+EXIT=0
+PASS: CI workflow contains all 13 required format/analyze/test/version checks
+EXIT=0

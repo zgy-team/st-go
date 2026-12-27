@@ -10,14 +10,38 @@ import 'package:st_go/features/reader/export_sheet.dart';
 import 'package:st_protocol/st_protocol.dart';
 
 class _FakePathProvider extends PathProviderPlatform {
-  _FakePathProvider(this.root);
+  _FakePathProvider(this.root, {this.delay = Duration.zero});
   final String root;
+  final Duration delay;
 
   @override
-  Future<String?> getTemporaryPath() async => root;
+  Future<String?> getTemporaryPath() async {
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    return root;
+  }
 
   @override
   Future<String?> getApplicationDocumentsPath() async => root;
+}
+
+/// 等待真实的异步文件/分享回调完成，同时推进 Widget 测试时钟与动画。
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() ready, {
+  required String reason,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!ready()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('$reason（等待超过 ${timeout.inSeconds}s）');
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  await tester.pump();
 }
 
 void main() {
@@ -40,6 +64,14 @@ void main() {
   });
 
   tearDown(() async {
+    for (var attempt = 0; attempt < 20 && tmp.existsSync(); attempt++) {
+      try {
+        await tmp.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
     if (tmp.existsSync()) await tmp.delete(recursive: true);
   });
 
@@ -87,17 +119,63 @@ void main() {
 
     await tester.tap(shareButton);
     await tester.pump();
-    for (var i = 0; i < 20 && sharedPath == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
+    await _pumpUntil(tester, () => sharedPath != null, reason: '等待第一次分享写出完成');
     expect(sharedPath, isNotNull);
     expect(sharedName, endsWith('.md'));
     expect(File(sharedPath!).readAsStringSync(), contains('你好'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('导出聊天'), findsNothing);
+  });
+
+  testWidgets('临时目录响应慢时仍等待分享结果并安全关闭', (tester) async {
+    PathProviderPlatform.instance = _FakePathProvider(
+      tmp.path,
+      delay: const Duration(milliseconds: 700),
+    );
+    String? sharedPath;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => Center(
+              child: ElevatedButton(
+                onPressed: () => showExportDialog(
+                  ctx,
+                  characterName: 'Alice',
+                  messages: messages,
+                  shareFile: (path, name) async {
+                    sharedPath = path;
+                  },
+                ),
+                child: const Text('打开'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我确认这份内容可以离开手机'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '分享'));
+    await tester.pump();
+    await _pumpUntil(
+      tester,
+      () => sharedPath != null,
+      reason: '临时目录延迟时仍等待分享写出完成',
+    );
+    expect(sharedPath, isNotNull);
+    final exported = File(sharedPath!).readAsStringSync();
+    expect(exported, contains('你好'));
+    await _pumpUntil(
+      tester,
+      () => find.text('导出聊天').evaluate().isEmpty,
+      reason: '临时目录延迟时仍等待弹窗自动关闭',
+    );
+    expect(find.text('导出聊天'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('已交给系统分享'), findsOneWidget);
   });
 
   testWidgets('复制失败时留在弹窗并显示错误，重试成功后关闭并提示', (tester) async {
@@ -264,12 +342,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '分享'));
     await tester.pump();
-    for (var i = 0; i < 20 && sharedPath == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await _pumpUntil(tester, () => sharedPath != null, reason: '等待分享回调进入在途状态');
     expect(sharedPath, isNotNull);
     expect(find.text('导出聊天'), findsOneWidget);
     await tester.tapAt(const Offset(5, 5));
@@ -278,12 +351,11 @@ void main() {
     expect(find.text('导出聊天'), findsOneWidget);
 
     gate.complete();
-    for (var i = 0; i < 20 && find.text('导出聊天').evaluate().isNotEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await _pumpUntil(
+      tester,
+      () => find.text('导出聊天').evaluate().isEmpty,
+      reason: '等待分享完成后关闭弹窗',
+    );
     expect(find.text('导出聊天'), findsNothing);
     expect(find.textContaining('已交给系统分享'), findsOneWidget);
   });
@@ -335,12 +407,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, '分享'));
     await tester.pump();
-    for (var i = 0; i < 20 && sharedPath == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await _pumpUntil(tester, () => sharedPath != null, reason: '等待快照分享写出完成');
     expect(sharedPath, isNotNull);
     final exported = File(sharedPath!).readAsStringSync();
     expect(exported, contains('你好'));
@@ -382,12 +449,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '分享'));
     await tester.pump();
-    for (var i = 0; i < 40 && sharedPath == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
+    await _pumpUntil(
+      tester,
+      () => sharedPath != null,
+      reason: '等待关闭时间戳后的分享写出完成',
+    );
     expect(sharedPath, isNotNull);
     expect(sharedName, 'st-go-Alice.json');
     expect(sharedPath!.endsWith('/st-go-Alice.json'), isTrue);
@@ -430,12 +496,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('导出到文件'));
     await tester.pump();
-    for (var i = 0; i < 40 && find.text('导出聊天').evaluate().isNotEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 20));
-    }
+    await _pumpUntil(
+      tester,
+      () => find.text('导出聊天').evaluate().isEmpty,
+      reason: '等待导出到文件完成并关闭弹窗',
+    );
     expect(find.text('导出聊天'), findsNothing);
     await tester.pump(const Duration(milliseconds: 500));
     expect(expected.existsSync(), isTrue);

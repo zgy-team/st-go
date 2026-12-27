@@ -1,0 +1,41 @@
+# Old session_store.dart result with the two new regression tests (+11 -2)
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart
+00:00 +0: 安全存储往返，且不再写明文 session.json
+00:00 +1: 安全存储写失败：抛错且绝不静默写明文
+00:00 +2: 安全存储读失败：不读取也不激活遗留明文
+00:00 +3: 旧明文会话仅在成功迁移进安全存储后删除并激活
+00:00 +4: 旧明文迁移写入失败：保留旧文件但不把明文会话当已登录
+00:00 +5: clear 同时清理安全存储与遗留明文
+00:00 +6: 按旧 sessionId 条件清理只作废旧会话，不删除已落盘的新登录
+00:00 +7: 按旧 sessionId 条件清理读校验失败时只留旧墓碑并报错，不盲删凭据
+00:00 +8: 最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号
+00:00 +9: 最近服务器跳过坏条目；损坏、读失败回退空列表而不崩溃
+00:00 +10: 并发记录最近服务器不会互相覆盖或丢失条目
+00:00 +10 -1: 并发记录最近服务器不会互相覆盖或丢失条目 [E]
+  Expected: ['https://b.example', 'https://a.example']
+    Actual: ['https://a.example']
+     Which: at location [0] is 'https://a.example' instead of 'https://b.example'
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\session_store_test.dart 242:5                  main.<fn>
+
+00:00 +10 -1: 读取最近服务器失败时不覆盖旧列表
+00:00 +10 -2: 读取最近服务器失败时不覆盖旧列表 [E]
+  Expected: throws <Instance of 'StateError'>
+    Actual: <Instance of 'Future<void>'>
+     Which: emitted <null>
+
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\session_store_test.dart 251:11                main.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         Zone.registerUnaryCallback
+  test\session_store_test.dart 249:5                 main.<fn>
+
+00:00 +10 -2: 最近服务器写失败向上抛，不触碰遗留明文会话文件
+00:00 +11 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 并发记录最近服务器不会互相覆盖或丢失条目
+  T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 读取最近服务器失败时不覆盖旧列表

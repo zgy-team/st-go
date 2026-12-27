@@ -11,6 +11,7 @@ import '../core/avatar_cache.dart';
 import '../core/device_profile.dart';
 import '../core/network_status.dart';
 import '../core/reader_style.dart';
+import '../core/reading_progress.dart';
 import '../core/remote_keepalive.dart';
 import '../core/repository.dart';
 import '../core/session_store.dart';
@@ -223,6 +224,15 @@ final repositoryProvider = Provider<StRepository?>((ref) {
     account: session.handle!,
   );
 });
+
+/// 当前服务器 + 已认证账号最近读过的聊天；未登录或未注入仓库时为空。
+/// autoDispose 让从阅读页返回对话页时重新读取最新的本地续读记录。
+final recentReadingProgressProvider =
+    FutureProvider.autoDispose<List<ReadingProgress>>((ref) async {
+      final repo = ref.watch(repositoryProvider);
+      if (repo == null) return const [];
+      return repo.listReadingProgress();
+    });
 
 /// 同步协调器：作用域与仓库一致（规范化服务器 + 已认证账号）。
 ///

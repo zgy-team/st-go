@@ -53,16 +53,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           final avatar = q['avatar'] ?? '';
           final chat = q['chat'] ?? '';
           final floor = q['floor'] ?? '';
+          final latest = q['latest'] == '1' || q['latest'] == 'true';
           // GoRouter 的 pageKey 只含 matchedPath，不含查询参数；同路径 go 到
           // 另一聊天时会复用 MaterialPage。按目标显式给 ReaderPage 换 key，
           // 让旧 State 被销毁并重新加载，避免新标题下残留旧聊天的正文与输入。
           return ReaderPage(
             key: ValueKey<String>(
-              'reader|${avatar.length}:$avatar|${chat.length}:$chat|$floor',
+              'reader|${avatar.length}:$avatar|${chat.length}:$chat|$floor|${latest ? 'latest' : 'restore'}',
             ),
             avatar: avatar,
             chat: chat,
             focusFloor: int.tryParse(floor),
+            latest: latest,
           );
         },
       ),

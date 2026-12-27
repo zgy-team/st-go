@@ -5,6 +5,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:st_protocol/st_protocol.dart';
 
+import 'reading_progress.dart';
+
 class _SnapshotStale implements Exception {
   const _SnapshotStale();
 }
@@ -13,13 +15,14 @@ class _SnapshotStale implements Exception {
 ///
 /// v4 起所有缓存行都带已认证账号 `account`；v3 及更早升级上来的旧行
 /// 标记为空串，永不自动归属给后来登录的账号。v5 增加按账号/聊天隔离的
-/// `render_cache`，让最近打开过的聊天在重启后也能复用显示投影结果。
+/// `render_cache`，让最近打开过的聊天在重启后也能复用显示投影结果；
+/// v6 增加按服务器 + 账号 + 角色 + 聊天隔离的 `reading_progress`。
 class AppDb {
   AppDb._(this._db);
 
   final Database _db;
 
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 
   /// 持久渲染缓存只保留最近使用的聊天；其它聊天重新解析即可恢复。
   static const int renderCacheMaxChats = 20;
@@ -49,6 +52,7 @@ class AppDb {
         await _createDraftTableV4(db);
         await db.execute('ALTER TABLE draft_v4 RENAME TO draft');
         await _ensureRenderCacheTable(db);
+        await _ensureReadingProgressTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // 旧结构迁移只针对 v3 及更早（或缺失待定请求表的半截旧库）。v4
@@ -110,12 +114,16 @@ class AppDb {
         if (newVersion >= 5) {
           await _ensureRenderCacheTable(db);
         }
+        if (newVersion >= 6) {
+          await _ensureReadingProgressTable(db);
+        }
       },
     );
     try {
       // 旧版本曾在 v1/v2 升级时只创建 draft_v4 却漏掉改名；库版本虽已是 4，
       // 仍需在打开后幂等修复，不能再次触发会清空账号归属的 v4 重建。
       await _ensureDraftTable(db);
+      await _ensureReadingProgressTable(db);
     } on Object {
       await db.close();
       rethrow;
@@ -220,6 +228,35 @@ class AppDb {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_render_cache_chat '
       'ON render_cache(base_url, account, chat_key, hit_at)',
+    );
+  }
+
+  /// v6：本地续读进度。仅派生数据，按规范化服务器 + 已认证账号 + 角色 +
+  /// 聊天隔离；旧库升级只建空表，不把历史记录归给任何账号。
+  static Future<void> _ensureReadingProgressTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS reading_progress(
+        base_url TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
+        avatar TEXT NOT NULL,
+        chat TEXT NOT NULL,
+        floor_index INTEGER NOT NULL,
+        send_date TEXT NOT NULL DEFAULT '',
+        is_user INTEGER NOT NULL DEFAULT 0,
+        swipe_id INTEGER NOT NULL DEFAULT 0,
+        content_version TEXT NOT NULL DEFAULT '',
+        viewed_swipe INTEGER NOT NULL DEFAULT 0,
+        viewed_content_version TEXT NOT NULL DEFAULT '',
+        stable_identity INTEGER NOT NULL DEFAULT 0,
+        anchor_fraction REAL NOT NULL DEFAULT 0,
+        total_floors INTEGER NOT NULL DEFAULT 0,
+        fetched_at INTEGER NOT NULL DEFAULT 0,
+        saved_at INTEGER NOT NULL,
+        PRIMARY KEY(base_url, account, avatar, chat)
+      )''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_reading_progress_recent '
+      'ON reading_progress(base_url, account, saved_at)',
     );
   }
 
@@ -906,6 +943,65 @@ class AppDb {
       'kv',
       where: 'key = ? AND account = ?',
       whereArgs: [key, account],
+    );
+  }
+
+  // ---- v6：本地阅读进度（续读派生数据） ----
+
+  Future<void> saveReadingProgress(ReadingProgress progress) async {
+    final row = progress.toDbRow();
+    // 写入键与读取/删除键保持同一规范化规则，避免 `.jsonl` 后缀产生
+    // 同聊的两条记录或让最近阅读列表出现重复项。
+    row['chat'] = normalizeChatName(row['chat'] as String);
+    await _db.insert(
+      'reading_progress',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<ReadingProgress?> loadReadingProgress(
+    String baseUrl,
+    String account,
+    String avatar,
+    String chat,
+  ) async {
+    final rows = await _db.query(
+      'reading_progress',
+      where: 'base_url = ? AND account = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, account, avatar, chat],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return ReadingProgress.fromDbRow(rows.first);
+  }
+
+  /// 当前服务器 + 已认证账号最近读过的聊天（新的在前）。
+  Future<List<ReadingProgress>> listReadingProgress(
+    String baseUrl,
+    String account, {
+    int limit = 20,
+  }) async {
+    final rows = await _db.query(
+      'reading_progress',
+      where: 'base_url = ? AND account = ?',
+      whereArgs: [baseUrl, account],
+      orderBy: 'saved_at DESC',
+      limit: limit,
+    );
+    return [for (final row in rows) ReadingProgress.fromDbRow(row)];
+  }
+
+  Future<void> deleteReadingProgress(
+    String baseUrl,
+    String account,
+    String avatar,
+    String chat,
+  ) async {
+    await _db.delete(
+      'reading_progress',
+      where: 'base_url = ? AND account = ? AND avatar = ? AND chat = ?',
+      whereArgs: [baseUrl, account, avatar, chat],
     );
   }
 }

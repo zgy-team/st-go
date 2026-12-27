@@ -10,6 +10,7 @@ import 'package:st_render_assets/st_render_assets.dart';
 
 import '../../core/format.dart';
 import '../../core/app_db.dart';
+import '../../core/reading_progress.dart';
 import '../../core/repository.dart';
 import '../../core/safe_markdown.dart';
 import '../../core/sync_coordinator.dart';
@@ -82,6 +83,7 @@ class ReaderPage extends ConsumerStatefulWidget {
     required this.avatar,
     required this.chat,
     this.focusFloor,
+    this.latest = false,
   });
 
   final String avatar;
@@ -90,11 +92,15 @@ class ReaderPage extends ConsumerStatefulWidget {
   /// 深链要定位的楼层下标（0 = 第一楼）；null 表示不跳。
   final int? focusFloor;
 
+  /// 用户显式选择“最新回复”：不自动恢复续读进度，首次加载后定位到尾部。
+  final bool latest;
+
   @override
   ConsumerState<ReaderPage> createState() => _ReaderPageState();
 }
 
-class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
+class _ReaderPageState extends ConsumerState<ReaderPage>
+    with RouteAware, WidgetsBindingObserver {
   List<ChatMessage>? _messages;
   int _fetchedAt = 0;
   bool _fromCache = false;
@@ -120,6 +126,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   bool _searchOpen = false;
   int? _focusIndex;
   bool _floorJumped = false;
+  bool _focusAppliedInSync = false;
   bool _jumpToFloorDialogOpen = false;
   final Map<int, int> _swipeView = {};
 
@@ -153,6 +160,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   /// 电脑主动追加新楼层但未强制跳底时，累计尚未查看的新内容数量。
   int _newContentCount = 0;
+  bool _hasNewerAfterRestore = false;
+
+  /// Issue #7：本地续读进度。只在用户停顿/离页/后台时落盘，绝不写回服务器。
+  StRepository? _progressRepo;
+  Future<void>? _progressHydration;
+  ReadingProgress? _savedProgress;
+  bool _progressHydrated = false;
+  bool _restoreApplied = false;
+  Timer? _progressTimer;
+  bool _progressDirty = false;
+  bool _progressForceSave = false;
+  int _progressCaptureRetries = 0;
+  bool _latestRouteJumped = false;
+  bool _latestAppliedInSync = false;
+  String? _progressNotice;
 
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
@@ -179,6 +201,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final capacity = ref.read(readerCacheBudgetProvider).renderCacheCapacity;
     _cachePageSize = capacity;
     _renderCache = RenderCache(capacity: capacity);
@@ -199,6 +222,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   @override
   void dispose() {
+    _flushReadingProgress();
+    WidgetsBinding.instance.removeObserver(this);
     readerRouteObserver.unsubscribe(this);
     _subscribedRoute = null;
     unawaited(_syncSub?.cancel());
@@ -232,6 +257,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   void didPushNext() {
     if (_covered) return;
     _covered = true;
+    _flushReadingProgress();
     _coordinator?.detachReader(_target);
   }
 
@@ -245,7 +271,19 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   @override
   void didPop() {
     _covered = true;
+    _flushReadingProgress();
     _coordinator?.detachReader(_target);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 进入后台/锁屏前立即写回尚未到防抖期限的阅读位置；不依赖页面销毁。
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _flushReadingProgress();
+    }
   }
 
   // ---- 草稿：按聊天隔离，退出不清；发送成功即清（设计稿 §7） ----
@@ -652,6 +690,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         unawaited(_loadOlder());
       });
     }
+    _scheduleReadingProgressSave();
   }
 
   /// 供回归测试确认低内存通知确实释放了阅读器进程内渲染缓存。
@@ -712,6 +751,18 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     if (visible.isEmpty) return null;
     final top = visible.reduce((a, b) => a.index <= b.index ? a : b);
     return (index: top.index, alignment: top.itemLeadingEdge.clamp(0.0, 1.0));
+  }
+
+  /// 显式进入（最新回复/深链）的初始目标；用户尚未主动滚动前，后续快照
+  /// 也必须锚定在这个目标，不能把程序化滚动动画的中间帧当成用户位置。
+  ({int index, double alignment})? _explicitRouteAnchor(int count) {
+    if (count <= 0) return null;
+    if (widget.latest) return (index: count - 1, alignment: 0);
+    final floor = widget.focusFloor;
+    if (floor != null && floor >= 0 && floor < count) {
+      return (index: floor, alignment: 0.1);
+    }
+    return null;
   }
 
   /// 列表数据替换后保持原先可见楼层的视口位置（锚点越界时贴近新窗口边界）。
@@ -786,11 +837,226 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   bool _isCurrentRepo(StRepository repo) =>
       mounted && identical(ref.read(repositoryProvider), repo);
 
+  // ---- Issue #7：本地阅读进度（只读恢复 + 节流落盘，绝不写回服务器） ----
+
+  Future<void> _ensureReadingProgress(StRepository repo) {
+    if (_progressHydrated && identical(_progressRepo, repo)) {
+      return Future<void>.value();
+    }
+    if (identical(_progressRepo, repo) && _progressHydration != null) {
+      return _progressHydration!;
+    }
+    _progressRepo = repo;
+    final future = _loadReadingProgressFor(repo);
+    _progressHydration = future;
+    return future;
+  }
+
+  Future<void> _loadReadingProgressFor(StRepository repo) async {
+    // 显式“最新回复”或通知/链接指定楼层优先，不能被旧续读记录抢走位置。
+    if (widget.latest || widget.focusFloor != null) {
+      if (mounted && _isCurrentRepo(repo) && identical(_progressRepo, repo)) {
+        _progressHydrated = true;
+      }
+      return;
+    }
+    ReadingProgress? saved;
+    try {
+      saved = await repo.loadReadingProgress(widget.avatar, widget.chat);
+    } on Object {
+      // 本地续读记录缺失或损坏只当作没有记录，不阻塞进入聊天。
+      saved = null;
+    }
+    if (!mounted || !_isCurrentRepo(repo) || !identical(_progressRepo, repo)) {
+      return;
+    }
+    _savedProgress = saved;
+    _progressHydrated = true;
+  }
+
+  /// 在 setState 内应用恢复结果：只读候选仅当内容版本仍一致时恢复。
+  void _applyRestoredFields(
+    ReadingAnchorResolution restored,
+    List<ChatMessage> msgs,
+  ) {
+    final m = msgs[restored.floor];
+    final viewed = restored.viewedSwipe;
+    if (viewed != null) _swipeView[m.index] = viewed;
+    _hasNewerAfterRestore = restored.floor < msgs.length - 1;
+    _progressNotice = restored.notice;
+  }
+
+  /// 首次展示数据后的定位：续读、显式最新或深链楼层只执行一次。
+  void _applyInitialPosition({ReadingAnchorResolution? restored}) {
+    if (restored != null) {
+      _restoreAnchor((index: restored.floor, alignment: restored.alignment));
+      return;
+    }
+    if (widget.latest && !_latestRouteJumped) {
+      _latestRouteJumped = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _jumpToLatest();
+      });
+      return;
+    }
+    if (widget.focusFloor != null) {
+      _jumpToFocusFloor(_totalCount);
+      _progressForceSave = true;
+      _scheduleReadingProgressSave(force: true);
+      return;
+    }
+    // 没有旧记录（或显式重新进入）时，首次展示的位置就是本次阅读位置；
+    // 等首帧挂载/滚动完成后落一次，使“最近读过”能反映真实打开过的聊天。
+    _progressForceSave = true;
+    _scheduleReadingProgressSave(force: true);
+  }
+
+  ({StRepository repo, ReadingProgress progress})? _captureReadingProgress() {
+    final repo = _progressRepo;
+    final msgs = _messages;
+    if (repo == null || msgs == null || msgs.isEmpty) return null;
+    final anchor = _visibleTopAnchor();
+    if (anchor == null) return null;
+    final m = _messageAt(anchor.index);
+    if (m == null) return null;
+    // 只有完整快照才能证明原楼 send_date 全局唯一；窗口化列表只按附近位置
+    // 保存（stableIdentity=false），不把局部唯一冒充全局稳定身份。
+    final full = _windowStart == 0 && msgs.length == _totalCount;
+    final localIndex = anchor.index - _windowStart;
+    final stable =
+        full &&
+        localIndex >= 0 &&
+        localIndex < msgs.length &&
+        isStableReadingIdentity(msgs, localIndex);
+    final maxSwipe = swipeTexts(m).length - 1;
+    var shown = _swipeView[m.index] ?? initialSwipeIndex(m);
+    if (shown < 0 || shown > maxSwipe) {
+      shown = initialSwipeIndex(m).clamp(0, maxSwipe).toInt();
+    }
+    return (
+      repo: repo,
+      progress: ReadingProgress(
+        baseUrl: repo.baseUrl,
+        account: repo.account,
+        avatar: widget.avatar,
+        chat: normalizeChatName(widget.chat),
+        floorIndex: anchor.index,
+        sendDate: m.sendDate,
+        isUser: m.isUser,
+        swipeId: m.swipeId,
+        contentVersion: contentVersion(
+          mes: m.mes,
+          name: m.name,
+          type: m.extraType,
+        ),
+        viewedSwipe: shown,
+        viewedContentVersion: contentVersion(
+          mes: swipeText(m, shown),
+          name: m.name,
+          type: m.extraType,
+        ),
+        stableIdentity: stable,
+        anchorFraction: anchor.alignment.clamp(0.0, 1.0),
+        totalFloors: _totalCount,
+        fetchedAt: _fetchedAt,
+        savedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  /// 防抖保存：滚动期间只重置定时器，停顿 600ms 后才写一次 SQLite。
+  void _scheduleReadingProgressSave({bool force = false}) {
+    if (force) _progressForceSave = true;
+    if (!_progressHydrated ||
+        _progressRepo == null ||
+        _messages == null ||
+        _messages!.isEmpty) {
+      return;
+    }
+    // 初始恢复/后台快照刷新不是用户主动改变阅读位置，不覆盖原记录；
+    // 用户真实拖动、切换候选、跳楼或显式选择最新后才开始记录。
+    if (!_userScrolled && !_progressForceSave) return;
+    _progressDirty = true;
+    _progressCaptureRetries = 0;
+    _progressTimer?.cancel();
+    _progressTimer = Timer(const Duration(milliseconds: 600), () {
+      _progressTimer = null;
+      _writeReadingProgressNow();
+    });
+  }
+
+  void _writeReadingProgressNow() {
+    _progressTimer?.cancel();
+    _progressTimer = null;
+    if (!_progressDirty) return;
+    final captured = _captureReadingProgress();
+    if (captured == null) {
+      // 首帧尚未挂载、或可视化列表正在重建时，不能先清掉待保存标记；
+      // 否则首次打开聊天会一直缺少“最近阅读”。短暂重试，离页仍会 flush。
+      if (mounted && _progressDirty && _progressCaptureRetries < 20) {
+        _progressCaptureRetries++;
+        _progressTimer = Timer(const Duration(milliseconds: 150), () {
+          _progressTimer = null;
+          _writeReadingProgressNow();
+        });
+      }
+      return;
+    }
+    _progressDirty = false;
+    _progressForceSave = false;
+    _progressCaptureRetries = 0;
+    unawaited(_persistReadingProgress(captured.repo, captured.progress));
+  }
+
+  /// 离页、被新路由盖住、进后台或销毁时立即写回未到期记录。
+  void _flushReadingProgress() {
+    _progressTimer?.cancel();
+    _progressTimer = null;
+    if (!_progressDirty) return;
+    final captured = _captureReadingProgress();
+    if (captured == null) return;
+    _progressDirty = false;
+    _progressForceSave = false;
+    _progressCaptureRetries = 0;
+    unawaited(_persistReadingProgress(captured.repo, captured.progress));
+  }
+
+  Future<void> _persistReadingProgress(
+    StRepository repo,
+    ReadingProgress progress,
+  ) async {
+    try {
+      await repo.saveReadingProgress(progress);
+      if (mounted && _isCurrentRepo(repo)) {
+        ref.invalidate(recentReadingProgressProvider);
+      }
+    } on Object {
+      // 续读记录是本地派生缓存；写入失败不影响阅读与服务器聊天。
+    }
+  }
+
   /// 绑定/切换同步协调器。只在 build 或生命周期回调中调用；
   /// 切换账号时立刻丢弃上一个仓库的展示数据，避免短暂串号。
   void _bindCoordinator(SyncCoordinator? next) {
     final old = _coordinator;
     if (identical(old, next)) return;
+    // 先以旧仓库、旧消息与旧 swipe 视图落盘，再重置新账号作用域。
+    _flushReadingProgress();
+    _progressTimer?.cancel();
+    _progressTimer = null;
+    _progressDirty = false;
+    _progressForceSave = false;
+    _progressCaptureRetries = 0;
+    _progressRepo = null;
+    _progressHydration = null;
+    _savedProgress = null;
+    _progressHydrated = false;
+    _restoreApplied = false;
+    _latestRouteJumped = false;
+    _latestAppliedInSync = false;
+    _progressNotice = null;
+    _hasNewerAfterRestore = false;
     final oldSub = _syncSub;
     _syncSub = null;
     if (oldSub != null) unawaited(oldSub.cancel());
@@ -830,6 +1096,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     _clearSearchMemo();
     _focusIndex = null;
     _floorJumped = false;
+    _focusAppliedInSync = false;
     _swipeView.clear();
     _pending = null;
     _sendStatus = '';
@@ -866,12 +1133,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     final repo = ref.read(repositoryProvider);
     _renderRepo = repo;
     final hydration = _ensureRenderCacheHydrated(repo);
+    final progressHydration = repo == null
+        ? Future<void>.value()
+        : _ensureReadingProgress(repo);
     if (repo != null) unawaited(_loadCache(repo));
     if (!_covered) {
       // 首次挂接同步协调器前先恢复本聊天的持久渲染缓存，确保首帧就能命中，
       // 不会先按未命中渲染一遍再被迟到结果覆盖。
       unawaited(
-        hydration.whenComplete(() {
+        Future.wait<void>([hydration, progressHydration]).whenComplete(() {
           if (!mounted || !identical(_coordinator, next) || _covered) return;
           next.attachReader(_target);
         }),
@@ -881,20 +1151,40 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   /// 先展示本地缓存；协调器随后推送的新快照会无缝替换，不打断滚动。
   Future<void> _loadCache(StRepository repo) async {
+    await _ensureReadingProgress(repo);
     final hydration = _ensureRenderCacheHydrated(repo);
     MessageWindow? cached;
     try {
-      cached = await repo.cachedChatWindow(
-        widget.avatar,
-        widget.chat,
-        limit: _cachePageSize,
-      );
+      final saved = _savedProgress;
+      if (saved != null) {
+        // 有续读记录时先读完整本地快照以校验原楼全局唯一身份与候选版本；
+        // 只读本地缓存，不发网络请求，也不改变服务器聊天。
+        final full = await repo.cachedChat(widget.avatar, widget.chat);
+        if (full != null) {
+          cached = MessageWindow(
+            messages: full.messages,
+            fetchedAt: full.fetchedAt,
+            hasMore: false,
+            oldestIndex: full.messages.isEmpty
+                ? null
+                : full.messages.first.index,
+            totalCount: full.messages.length,
+          );
+        }
+      } else {
+        cached = await repo.cachedChatWindow(
+          widget.avatar,
+          widget.chat,
+          limit: _cachePageSize,
+        );
+      }
     } on Object {
       cached = null;
     }
     await hydration;
     if (!mounted ||
         !identical(ref.read(repositoryProvider), repo) ||
+        !identical(_progressRepo, repo) ||
         _messages != null) {
       return;
     }
@@ -903,6 +1193,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     final start = window.messages.isEmpty
         ? 0
         : (window.oldestIndex ?? window.totalCount - window.messages.length);
+    ReadingAnchorResolution? restored;
+    final saved = _savedProgress;
+    if (saved != null && !_restoreApplied && window.messages.isNotEmpty) {
+      restored = resolveReadingProgress(saved, window.messages);
+      _restoreApplied = true;
+    }
     setState(() {
       _messages = window.messages;
       _depthByIndex = _computeDepths(window.messages);
@@ -917,7 +1213,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       _windowFailed = false;
       _olderLoadScheduled = false;
       _userScrolled = false;
+      _hasNewerAfterRestore = false;
+      _progressNotice = null;
+      if (restored != null) _applyRestoredFields(restored, window.messages);
     });
+    if (restored != null) {
+      _applyInitialPosition(restored: restored);
+      return;
+    }
     final floor = widget.focusFloor;
     if (floor != null && !_floorJumped && floor >= 0 && floor < _windowStart) {
       // 深链目标在缓存窗口之外：先补齐全量缓存，再跳转并高亮。
@@ -925,7 +1228,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       if (!mounted) return;
     }
     if (_windowStart == 0 || floor == null || floor >= _windowStart) {
-      _jumpToFocusFloor(_totalCount);
+      _applyInitialPosition();
     }
   }
 
@@ -945,12 +1248,26 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       final appended = old == null
           ? 0
           : _appendedFloorCount(old, msgs, oldStart);
-      final anchor = oldStart > 0 ? _visibleTopAnchor() : null;
+      // 全量替换（编辑、删除、迟到图片或追加）都会保持当前可见真实楼层：
+      // 主动阅读历史时新楼/图/编辑不得把读者强行拉到底。
+      final explicitAnchor = !_restoreApplied && !_userScrolled
+          ? _explicitRouteAnchor(msgs.length)
+          : null;
+      final anchor =
+          explicitAnchor ?? (old != null ? _visibleTopAnchor() : null);
       final nextSwipeView = remapSwipeViews(
         oldMessages: old ?? const <ChatMessage>[],
         newMessages: msgs,
         views: _swipeView,
       );
+      ReadingAnchorResolution? restored;
+      final saved = _savedProgress;
+      if (saved != null && !_restoreApplied) {
+        _restoreApplied = true;
+        if (msgs.isNotEmpty) {
+          restored = resolveReadingProgress(saved, msgs);
+        }
+      }
       final sameDepthLayout = old != null && _sameDepthLayout(old, msgs);
       setState(() {
         _windowGeneration++;
@@ -981,9 +1298,30 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         _swipeView
           ..clear()
           ..addAll(nextSwipeView);
+        if (restored != null) _applyRestoredFields(restored, msgs);
       });
+      if (restored != null) {
+        _applyInitialPosition(restored: restored);
+        return;
+      }
+      // 显式“最新回复”/深链楼层优先于旧位置；即使首屏先展示了本地缓存，
+      // 第一份在线快照也必须落回显式目标，不能被缓存锚点拉走。
+      if (widget.latest && !_restoreApplied && !_latestAppliedInSync) {
+        _latestAppliedInSync = true;
+        _jumpToLatest();
+        return;
+      }
+      if (widget.focusFloor != null &&
+          !_restoreApplied &&
+          !_focusAppliedInSync) {
+        _focusAppliedInSync = true;
+        _floorJumped = false;
+        _jumpToFocusFloor(msgs.length);
+        return;
+      }
       if (anchor != null) _restoreAnchor(anchor);
       _jumpToFocusFloor(msgs.length);
+      if (old == null) _applyInitialPosition();
       return;
     }
     if (event is SyncSnapshotErrorEvent) {
@@ -1034,14 +1372,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
   void _jumpToLatest() {
     final msgs = _messages;
     if (msgs == null || _totalCount <= 0) return;
-    setState(() => _newContentCount = 0);
-    if (!_itemScroll.isAttached) return;
+    setState(() {
+      _newContentCount = 0;
+      _hasNewerAfterRestore = false;
+      _progressNotice = null;
+    });
+    _progressForceSave = true;
+    if (!_itemScroll.isAttached) {
+      _scheduleReadingProgressSave(force: true);
+      return;
+    }
     _itemScroll.scrollTo(
       index: _totalCount - 1,
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOut,
       alignment: 0,
     );
+    _scheduleReadingProgressSave(force: true);
   }
 
   /// 向上滚动触发：从同一快照读取紧邻当前窗口的更早一页并前插。
@@ -1334,6 +1681,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         alignment: 0.1,
       );
     });
+    _progressForceSave = true;
+    _scheduleReadingProgressSave(force: true);
   }
 
   // ---- 发送与待定请求（设计稿 §6.2） ----
@@ -1745,6 +2094,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     final next = shiftSwipe(m, shown, delta);
     if (next == shown) return;
     setState(() => _swipeView[m.index] = next);
+    _scheduleReadingProgressSave(force: true);
   }
 
   /// 指定楼层当前是否显示服务器当前 swipe 之外的只读候选版本。
@@ -1762,6 +2112,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       _search.clear();
       _clearSearchMemo();
       _focusIndex = index;
+      _progressNotice = null;
     });
     // 搜索结果视图里没有消息列表：等这一帧重建出列表后再跳。
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1772,6 +2123,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
         alignment: 0.1,
       );
     });
+    _progressForceSave = true;
+    _scheduleReadingProgressSave(force: true);
   }
 
   static final RegExp _searchHtmlTag = RegExp(r'<[^>]*>');
@@ -2055,6 +2408,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
                   ),
                 if (_online && _error == null && _fromCache)
                   _Banner(text: '离线缓存 · 更新于 ${formatDateTime(_fetchedAt)}'),
+                if (_progressNotice != null)
+                  _Banner(
+                    key: const ValueKey('reader-progress-notice'),
+                    text: _progressNotice!,
+                    onDismiss: () => setState(() => _progressNotice = null),
+                  ),
                 if (_searchOpen)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -2193,7 +2552,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
                                 ),
                               ),
                       ),
-                      if (_newContentCount > 0 &&
+                      if ((_newContentCount > 0 || _hasNewerAfterRestore) &&
                           !(_searchOpen && _search.text.trim().isNotEmpty))
                         Positioned(
                           left: 0,
@@ -2208,7 +2567,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
                                 children: [
                                   const Icon(Icons.arrow_downward, size: 18),
                                   const SizedBox(width: 6),
-                                  Text('有新内容 ($_newContentCount)'),
+                                  Text(
+                                    _newContentCount > 0
+                                        ? '有新内容 ($_newContentCount)'
+                                        : '有新内容',
+                                  ),
                                 ],
                               ),
                             ),
@@ -2225,10 +2588,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.text, this.onRetry});
+  const _Banner({super.key, required this.text, this.onRetry, this.onDismiss});
 
   final String text;
   final VoidCallback? onRetry;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -2247,6 +2611,12 @@ class _Banner extends StatelessWidget {
             ),
             if (onRetry != null)
               TextButton(onPressed: onRetry, child: const Text('重试')),
+            if (onDismiss != null)
+              IconButton(
+                tooltip: '关闭',
+                onPressed: onDismiss,
+                icon: const Icon(Icons.close, size: 18),
+              ),
           ],
         ),
       ),

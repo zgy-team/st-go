@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_go/core/app_db.dart';
+import 'package:st_go/core/reading_progress.dart';
 
 const _base = 'https://chat.example';
 const _avatar = 'alice.png';
@@ -579,5 +580,133 @@ void main() {
     expect(tables, contains('render_cache'));
     expect(tables, contains('draft'));
     expect(tables, isNot(contains('draft_v4')));
+  });
+
+  test('v5→v6 只为新表建空结构，旧数据原样保留且不自动归属阅读进度', () async {
+    final path = await _newPath('v5_to_v6');
+    await _createDb(path, 5, (db) async {
+      await _createSnapshotTables(db, v4: true);
+      await db.execute('''
+        CREATE TABLE draft(
+          base_url TEXT NOT NULL,
+          account TEXT NOT NULL DEFAULT '',
+          avatar TEXT NOT NULL,
+          chat TEXT NOT NULL,
+          text TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY(base_url, account, avatar, chat)
+        )''');
+      final sid = await db.insert('snapshots', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat_file': _chat,
+        'fetched_at': 10,
+      });
+      await db.insert('messages', {
+        'snapshot_id': sid,
+        'idx': 0,
+        'payload': jsonEncode({
+          'name': 'Alice',
+          'is_user': false,
+          'send_date': 'd',
+          'mes': '升级前 alice 的聊天',
+          'swipe_id': 0,
+        }),
+      });
+      await db.insert('kv', {
+        'key': 'alice-key',
+        'account': 'alice',
+        'json': jsonEncode('升级前 alice 缓存'),
+        'fetched_at': 10,
+      });
+      await db.insert('draft', {
+        'base_url': _base,
+        'account': 'alice',
+        'avatar': _avatar,
+        'chat': _chat,
+        'text': '升级前 alice 草稿',
+        'updated_at': 1,
+      });
+    });
+
+    final db = await AppDb.open(path: path);
+    expect(await db.listReadingProgress(_base, 'alice'), isEmpty);
+    expect(await db.loadReadingProgress(_base, '', _avatar, _chat), isNull);
+    expect(
+      (await db.loadSnapshot(
+        _base,
+        'alice',
+        _avatar,
+        _chat,
+      ))?.messages.single.raw['mes'],
+      '升级前 alice 的聊天',
+    );
+    expect(await db.loadDraft(_base, 'alice', _avatar, _chat), isNotNull);
+    expect(await db.loadKv('alice-key', account: 'alice'), isNotNull);
+
+    ReadingProgress record(
+      String account,
+      String chat,
+      int floor,
+      int savedAt,
+    ) => ReadingProgress(
+      baseUrl: _base,
+      account: account,
+      avatar: _avatar,
+      chat: chat,
+      floorIndex: floor,
+      sendDate: 'd-$floor',
+      isUser: false,
+      swipeId: 0,
+      contentVersion: 'v$floor',
+      viewedSwipe: 0,
+      viewedContentVersion: 'v$floor',
+      stableIdentity: true,
+      anchorFraction: 0.5,
+      totalFloors: 2000,
+      fetchedAt: 20,
+      savedAt: savedAt,
+    );
+    await db.saveReadingProgress(record('alice', 'chat-a', 300, 100));
+    await db.saveReadingProgress(record('bob', 'chat-b', 7, 200));
+    expect(
+      await db.loadReadingProgress(_base, 'alice', _avatar, 'chat-a'),
+      isNotNull,
+    );
+    expect(
+      await db.loadReadingProgress(_base, 'bob', _avatar, 'chat-a'),
+      isNull,
+    );
+    expect(
+      (await db.listReadingProgress(_base, 'alice')).single.chat,
+      'chat-a',
+    );
+    expect(
+      (await db.listReadingProgress('https://other.example', 'alice')),
+      isEmpty,
+    );
+    await db.close();
+
+    final tables = await _tableNames(path);
+    expect(tables, containsAll(['reading_progress', 'draft', 'snapshots']));
+    expect(tables, isNot(contains('draft_v4')));
+    final reopened = await AppDb.open(path: path);
+    expect(
+      (await reopened.loadReadingProgress(
+        _base,
+        'alice',
+        _avatar,
+        'chat-a',
+      ))?.floorIndex,
+      300,
+    );
+    await reopened.deleteReadingProgress(_base, 'alice', _avatar, 'chat-a');
+    expect(
+      await reopened.loadReadingProgress(_base, 'alice', _avatar, 'chat-a'),
+      isNull,
+    );
+    expect(await reopened.listReadingProgress(_base, 'bob'), hasLength(1));
+    await reopened.close();
   });
 }

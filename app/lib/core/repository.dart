@@ -5,6 +5,7 @@ import 'package:st_protocol/st_protocol.dart';
 import 'package:st_render_assets/st_render_assets.dart';
 
 import 'app_db.dart';
+import 'reading_progress.dart';
 
 /// 数据仓库：网络优先，失败时退回本地缓存。
 ///
@@ -144,6 +145,39 @@ class StRepository {
 
   Future<void> deleteDraft(String avatar, String chat) =>
       db.deleteDraft(baseUrl, account, avatar, _stripJsonl(chat));
+
+  // ---- 本地续读进度（派生数据；绝不写回服务器聊天） ----
+
+  Future<void> saveReadingProgress(ReadingProgress progress) {
+    // 调用方从当前仓库捕获分组字段；此处仍以仓库身份为准，拒绝误写到
+    // 另一服务器/账号的分区。
+    if (progress.baseUrl != baseUrl ||
+        progress.account != account ||
+        progress.avatar.isEmpty ||
+        progress.chat.isEmpty) {
+      return Future<void>.error(StateError('READING_PROGRESS_SCOPE_MISMATCH'));
+    }
+    return db.saveReadingProgress(progress);
+  }
+
+  Future<ReadingProgress?> loadReadingProgress(String avatar, String chat) =>
+      db.loadReadingProgress(
+        baseUrl,
+        account,
+        avatar,
+        normalizeChatName(_stripJsonl(chat)),
+      );
+
+  Future<List<ReadingProgress>> listReadingProgress({int limit = 20}) =>
+      db.listReadingProgress(baseUrl, account, limit: limit);
+
+  Future<void> deleteReadingProgress(String avatar, String chat) =>
+      db.deleteReadingProgress(
+        baseUrl,
+        account,
+        avatar,
+        normalizeChatName(_stripJsonl(chat)),
+      );
 
   // ---- 持久渲染缓存（派生数据；按 requestKey 校验，账号隔离） ----
 

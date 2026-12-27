@@ -266,6 +266,37 @@ class SillyTavernClient {
     }
     final status = response.statusCode ?? 0;
     if (status >= 300 && status < 400) {
+      final rawLocation = response.headers.value('location')?.trim();
+      final parsed = rawLocation == null || rawLocation.isEmpty
+          ? null
+          : Uri.tryParse(rawLocation);
+      if (parsed == null) {
+        throw StException(
+          StChannel.protocol,
+          'GATEWAY_BAD_RESPONSE',
+          statusCode: status,
+        );
+      }
+      // 只有跳回本站非认证页才可能是站点登录成功；被 302 送回
+      // /__auth/login（密码错误/会话未建立）或送往其他源都不是成功。
+      final target = Uri.parse(baseUrl).resolveUri(parsed).normalizePath();
+      if (!_isSameOrigin(target)) {
+        throw StException(
+          StChannel.network,
+          'REDIRECT_BLOCKED',
+          statusCode: status,
+          detail: _short(rawLocation),
+        );
+      }
+      final path = target.path;
+      if (path == '/__auth' || path.startsWith('/__auth/')) {
+        throw StException(
+          StChannel.protocol,
+          'GATEWAY_BAD_RESPONSE',
+          statusCode: status,
+          detail: _short(rawLocation),
+        );
+      }
       _csrf = null;
       _handle = user.trim();
       return;

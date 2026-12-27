@@ -12,6 +12,7 @@ void main() {
   late String baseUrl;
   var requireTotp = false;
   var loggedInAtGateway = false;
+  String? gatewayRedirectLocation;
 
   Future<void> respondJson(
     HttpResponse res,
@@ -62,6 +63,10 @@ void main() {
               '<input id="c" name="code"></form>',
             );
             await req.response.close();
+            return;
+          }
+          if (gatewayRedirectLocation != null) {
+            redirect(req.response, gatewayRedirectLocation!);
             return;
           }
           loggedInAtGateway = true;
@@ -116,6 +121,7 @@ void main() {
   setUp(() {
     requireTotp = false;
     loggedInAtGateway = false;
+    gatewayRedirectLocation = null;
   });
 
   test('没有站点 cookie 时报 GATEWAY_REQUIRED，站点登录后 ST 登录成功', () async {
@@ -181,6 +187,47 @@ void main() {
       pending: pending,
     );
     await client.login(handle: 'u', password: 'p');
+    client.close();
+  });
+
+  test('站点登录被重定向回认证页时不能把 3xx 当作成功', () async {
+    gatewayRedirectLocation = '/__auth/login?error=1';
+    final client = SillyTavernClient(baseUrl: baseUrl);
+    try {
+      await client.gatewayLogin(user: 'u', password: 'p');
+      fail('should throw');
+    } on StException catch (e) {
+      expect(e.code, 'GATEWAY_BAD_RESPONSE');
+    }
+    // 失败的 3xx 不能伪报站点已登录。
+    expect(client.exportSession()['handle'], isNull);
+    expect(client.exportSession()['csrf'], isNull);
+    client.close();
+  });
+
+  test('站点登录重定向到其他来源时拒绝且不当作成功', () async {
+    gatewayRedirectLocation = 'https://evil.example/after-login';
+    final client = SillyTavernClient(baseUrl: baseUrl);
+    try {
+      await client.gatewayLogin(user: 'u', password: 'p');
+      fail('should throw');
+    } on StException catch (e) {
+      expect(e.code, 'REDIRECT_BLOCKED');
+    }
+    expect(client.exportSession()['handle'], isNull);
+    client.close();
+  });
+
+  test('站点登录 3xx 缺少 Location 时按异常响应处理', () async {
+    gatewayRedirectLocation = '';
+    final client = SillyTavernClient(baseUrl: baseUrl);
+    try {
+      await client.gatewayLogin(user: 'u', password: 'p');
+      fail('should throw');
+    } on StException catch (e) {
+      expect(e.code, 'GATEWAY_BAD_RESPONSE');
+    }
+    expect(client.exportSession()['handle'], isNull);
     client.close();
   });
 }

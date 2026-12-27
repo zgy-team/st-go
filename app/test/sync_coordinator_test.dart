@@ -638,7 +638,12 @@ void main() {
     // 重复 attach 不产生重复定时器/并发 observe。
     coordinator.attachReader(_target);
     coordinator.attachReader(_target);
-    await Future<void>.delayed(const Duration(milliseconds: 90));
+    // 快照事件可能先于本轮 observe 收尾与下一次定时器挂接发出；
+    // 固定 90ms 在慢机器上会误报无定时器，改为等待目标真正进入调度。
+    await _waitFor(
+      () => coordinator.scheduledTargets.contains(_target),
+      reason: '重复挂接后只保留一个目标定时器',
+    );
     expect(coordinator.scheduledTargets, {_target});
     expect(client.maxActiveObserves, 1);
 

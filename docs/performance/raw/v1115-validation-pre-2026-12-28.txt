@@ -1,0 +1,1965 @@
+
+===== bash -c cd packages/st_protocol && dart analyze =====
+Analyzing st_protocol...
+No issues found!
+
+===== bash -c cd packages/st_protocol && dart test =====
+00:00 +0: loading test\chat_images_test.dart
+00:00 +0: test\chat_images_test.dart: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +1: test\chat_images_test.dart: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +2: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +3: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +4: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +5: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +6: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +7: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +8: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +9: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +10: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +11: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +12: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +13: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +14: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +15: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +16: test\remote_test.dart: RemoteObserve.fromJson 缺省值与离线
+00:00 +17: test\remote_test.dart: RemoteJobStates 终态与活跃判断
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+
+===== bash -c cd packages/st_protocol && dart test =====
+00:00 +0: loading test\chat_images_test.dart
+00:00 +0: test\errors_test.dart: 离线网络错误提供自动恢复提示，不改变已有网络错误语义
+00:00 +1: test\chat_images_test.dart: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +2: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +3: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +4: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +5: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +6: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +7: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +8: test\models_test.dart: parseSnapshot 与插件同语义
+00:00 +9: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +10: test\goldens_test.dart: floorRef 金样
+00:00 +11: test\models_test.dart: parseSnapshot 不可用输入
+00:00 +12: test\models_test.dart: parseSnapshot 不可用输入
+00:00 +13: test\goldens_test.dart: requestId 是 32 位小写 hex 且不重复
+00:00 +14: test\goldens_test.dart: requestId 是 32 位小写 hex 且不重复
+00:00 +15: test\goldens_test.dart: requestId 是 32 位小写 hex 且不重复
+00:00 +16: test\models_test.dart: parseSnapshotJson 非 JSON → SNAPSHOT_UNAVAILABLE
+00:00 +17: test\models_test.dart: CharacterCard 解析浅/深两种形状
+00:00 +18: test\models_test.dart: ChatSummary 处理缺 file_id
+00:00 +19: All tests passed!
+
+===== bash -c cd packages/st_protocol && dart test =====
+00:00 +0: loading test\chat_images_test.dart
+00:00 +0: test\chat_images_test.dart: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +1: test\chat_images_test.dart: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +2: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +3: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +4: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +5: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +6: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +7: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +8: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +9: test\models_test.dart: parseSnapshot 不可用输入
+00:00 +10: test\goldens_test.dart: floorRef 金样
+00:00 +11: test\goldens_test.dart: floorRef 金样
+00:00 +12: test\goldens_test.dart: floorRef 金样
+00:00 +13: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +14: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +15: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +16: test\remote_test.dart: RemoteObserve.fromJson 缺省值与离线
+00:00 +17: test\remote_test.dart: RemoteJobStates 终态与活跃判断
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+
+===== bash -c cd packages/st_client && dart analyze =====
+Analyzing st_client...
+No issues found!
+
+===== bash -c cd packages/st_client && dart test =====
+00:00 +0: loading test\chat_image_client_test.dart
+00:00 +0: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +1: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +2: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +3: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +4: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +5: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +6: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +7: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +8: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +9: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +10: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +11: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +12: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +13: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +14: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +15: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +16: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +17: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +18: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +19: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +20: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +21: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +22: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +23: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +24: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +25: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +26: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +27: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +28: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +29: test\chat_image_client_test.dart: 取消在途慢速配图立即以 CANCELED 结束，不落半张图
+00:00 +30: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +31: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +32: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +33: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +34: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +35: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +36: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +37: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +38: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +39: test\client_test.dart: 连接失败 → NO_ROUTE
+00:02 +40: test\client_test.dart: (tearDownAll)
+00:02 +40: All tests passed!
+
+===== bash -c cd packages/st_client && dart test =====
+00:00 +0: loading test\chat_image_client_test.dart
+00:00 +0: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +1: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +2: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +3: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +4: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +5: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +6: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +7: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +8: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +9: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +10: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +11: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +12: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +13: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +14: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +15: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +16: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +17: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +18: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +19: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +20: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +21: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +22: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +23: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +24: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +25: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +26: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +27: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +28: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +29: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +30: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +31: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +32: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +33: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +34: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +35: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +36: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +37: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +38: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +39: test\client_test.dart: 连接失败 → NO_ROUTE
+00:02 +40: test\client_test.dart: (tearDownAll)
+00:02 +40: All tests passed!
+
+===== bash -c cd packages/st_client && dart test =====
+00:00 +0: loading test\chat_image_client_test.dart
+00:00 +0: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +1: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +2: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +3: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +4: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +5: test\chat_image_client_test.dart: 同源 GET 带会话 cookie 与图片 Accept，返回位图字节
+00:00 +6: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +7: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +8: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +9: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +10: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +11: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +12: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +13: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +14: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +15: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +16: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +17: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +18: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +19: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +20: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +21: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +22: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +23: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +24: test\client_security_test.dart: 3xx 不自动跟随：跨源重定向被拦下，目标站收不到 cookie
+00:00 +25: test\settings_test.dart: settingsGet sends csrf and parses direct settings object
+00:00 +26: test\settings_test.dart: settingsGet sends csrf and parses direct settings object
+00:00 +27: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +28: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +29: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +30: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +31: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +32: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +33: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +34: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +35: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +36: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +37: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +38: test\client_test.dart: 连接失败 → NO_ROUTE
+00:00 +39: test\client_test.dart: 连接失败 → NO_ROUTE
+00:02 +40: test\client_test.dart: (tearDownAll)
+00:02 +40: All tests passed!
+
+===== bash -c cd packages/st_render_assets && dart analyze =====
+Analyzing st_render_assets...
+No issues found!
+
+===== bash -c cd packages/st_render_assets && dart test =====
+00:00 +0: loading test\display_pipeline_placement_test.dart
+00:00 +0: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +1: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +2: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +3: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +4: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +5: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +6: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +7: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +8: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +9: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test\fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +21: test\reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +22: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +23: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +24: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +25: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +26: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +27: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +28: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +29: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +30: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +31: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +32: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +33: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +34: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +35: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +36: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +37: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +38: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +39: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +40: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +41: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +42: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +43: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +44: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +45: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +46: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +47: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +48: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +49: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +50: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +51: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +52: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +53: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +54: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +55: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +56: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +57: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +58: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +59: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +60: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +61: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +62: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +63: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +64: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +65: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +66: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +67: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +68: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +69: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +70: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +71: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +72: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +73: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +74: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +75: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +76: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +77: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +78: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +79: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +80: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +81: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +82: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +83: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +84: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +85: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +86: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +87: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +88: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +89: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +90: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +91: test\render_test.dart: projectReaderText projects selected tags and drops thought blocks
+00:00 +92: test\render_test.dart: projectReaderText keeps scaffold only at top level for thought tags
+00:00 +93: test\render_test.dart: projectReaderText returns null when selected body is missing or empty
+00:00 +94: test\render_test.dart: projectReaderText ignores tags inside fenced code, inline code and comments
+00:00 +95: test\render_test.dart: projectReaderText supports nested selected tags and custom tags
+00:00 +96: test\render_test.dart: projectReaderText drops script/style/iframe raw content
+00:00 +97: test\render_test.dart: projectReaderText unwraps tags and separates adjacent selected tags
+00:00 +98: test\render_test.dart: projectReaderText handles unclosed selected tag at end of input
+00:00 +99: test\render_test.dart: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:00 +100: test\render_test.dart: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +101: test\render_test.dart: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +102: test\render_test.dart: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +103: test\render_test.dart: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +104: test\render_test.dart: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +105: test\render_test.dart: DisplayRegexConfig invalid regex is skipped safely
+00:00 +106: test\render_test.dart: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +107: test\render_test.dart: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +108: test\render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +109: test\render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:00 +110: test\render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +111: test\render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +112: test\render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +113: test\render_test.dart: renderDisplay user messages are not body-projected
+00:00 +114: test\render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:00 +115: test\render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +116: test\render_test.dart: renderDisplay renders HTML message safely and drops script
+00:00 +117: test\render_test.dart: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +118: test\render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:00 +119: test\render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +120: test\render_test.dart: renderDisplay computes depths only for non-system messages
+00:00 +121: test\render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +122: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +123: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +124: All tests passed!
+
+===== bash -c cd packages/st_render_assets && dart test =====
+00:00 +0: loading test\display_pipeline_placement_test.dart
+00:00 +0: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +1: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +2: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +3: test\display_regex_st119_golden_test.dart: ST 1.19 regexFromString 兼容 裸 pattern 按正则执行而不是被跳过
+00:00 +4: test\display_regex_cache_test.dart: 显示正则编译缓存 缓存有界并按 LRU 淘汰；非法 pattern 也缓存跳过且不破坏正文
+00:00 +5: test\display_regex_cache_test.dart: 显示正则编译缓存 缓存有界并按 LRU 淘汰；非法 pattern 也缓存跳过且不破坏正文
+00:00 +6: test\display_regex_cache_test.dart: 显示正则编译缓存 缓存有界并按 LRU 淘汰；非法 pattern 也缓存跳过且不破坏正文
+00:00 +7: test\display_regex_cache_test.dart: 显示正则编译缓存 缓存有界并按 LRU 淘汰；非法 pattern 也缓存跳过且不破坏正文
+00:00 +8: test\display_regex_cache_test.dart: 显示正则编译缓存 缓存有界并按 LRU 淘汰；非法 pattern 也缓存跳过且不破坏正文
+00:00 +9: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +21: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +22: test\reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +23: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +24: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +25: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +26: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +27: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +28: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +29: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +30: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +31: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +32: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +33: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +34: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +35: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +36: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +37: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +38: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +39: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +40: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +41: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +42: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +43: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +44: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +45: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +46: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +47: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +48: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +49: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +50: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +51: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +52: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +53: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +54: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +55: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +56: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +57: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +58: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +59: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +60: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +61: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +62: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +63: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +64: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +65: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +66: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +67: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +68: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +69: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +70: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +71: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +72: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +73: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +74: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +75: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +76: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +77: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +78: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +79: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +80: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +81: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +82: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +83: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +84: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +85: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +86: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +87: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +88: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +89: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +90: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +91: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +92: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +93: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +94: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +95: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +96: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +97: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +98: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +99: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +100: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +101: test\render_test.dart: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +102: test\render_test.dart: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +103: test\render_test.dart: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +104: test\render_test.dart: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +105: test\render_test.dart: DisplayRegexConfig invalid regex is skipped safely
+00:00 +106: test\render_test.dart: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +107: test\render_test.dart: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +108: test\render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +109: test\render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:00 +110: test\render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +111: test\render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +112: test\render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +113: test\render_test.dart: renderDisplay user messages are not body-projected
+00:00 +114: test\render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:00 +115: test\render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +116: test\render_test.dart: renderDisplay renders HTML message safely and drops script
+00:00 +117: test\render_test.dart: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +118: test\render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:00 +119: test\render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +120: test\render_test.dart: renderDisplay computes depths only for non-system messages
+00:00 +121: test\render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +122: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +123: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +124: All tests passed!
+
+===== bash -c cd packages/st_render_assets && dart test =====
+00:00 +0: loading test\display_pipeline_placement_test.dart
+00:00 +0: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +1: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +2: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +3: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +4: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +5: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +6: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +7: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +8: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +9: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test\fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +21: test\reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +22: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +23: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +24: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +25: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +26: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +27: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +28: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +29: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +30: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +31: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +32: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +33: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +34: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +35: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +36: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +37: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +38: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +39: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +40: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +41: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +42: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +43: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +44: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +45: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +46: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +47: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +48: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +49: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +50: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +51: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +52: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +53: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +54: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +55: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +56: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +57: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +58: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +59: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +60: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +61: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +62: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +63: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +64: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +65: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +66: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +67: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +68: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +69: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +70: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +71: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +72: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +73: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +74: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +75: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +76: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +77: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +78: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +79: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +80: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +81: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +82: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +83: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +84: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +85: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +86: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +87: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +88: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +89: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +90: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +91: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +92: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +93: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +94: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +95: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +96: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +97: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +98: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +99: test\render_test.dart: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:00 +100: test\render_test.dart: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +101: test\render_test.dart: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +102: test\render_test.dart: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +103: test\render_test.dart: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +104: test\render_test.dart: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +105: test\render_test.dart: DisplayRegexConfig invalid regex is skipped safely
+00:00 +106: test\render_test.dart: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +107: test\render_test.dart: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +108: test\render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +109: test\render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:00 +110: test\render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +111: test\render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +112: test\render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +113: test\render_test.dart: renderDisplay user messages are not body-projected
+00:00 +114: test\render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:00 +115: test\render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +116: test\render_test.dart: renderDisplay renders HTML message safely and drops script
+00:00 +117: test\render_test.dart: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +118: test\render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:00 +119: test\render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +120: test\render_test.dart: renderDisplay computes depths only for non-system messages
+00:00 +121: test\render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +122: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +123: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +124: All tests passed!
+
+===== bash -c cd app && flutter analyze --no-pub =====
+Analyzing app...
+No issues found! (ran in 2.4s)
+
+===== app full flutter test round 1 =====
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v1 旧库升级后草稿表可用，旧快照/KV 仍隔离在空账号桶
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v2 旧库升级后草稿表可用，旧待定请求迁入空账号隔离区
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v2 旧库升级后草稿表可用，旧待定请求迁入空账号隔离区
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v2 旧库升级后草稿表可用，旧待定请求迁入空账号隔离区
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +17: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 人工解除占用后放行新发送，旧核对迟到也不复活
+00:01 +18: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 健康 v4 打开保持账号快照/KV/草稿/待定请求不变
+00:01 +19: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 健康 v4 打开保持账号快照/KV/草稿/待定请求不变
+00:01 +20: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+00:01 +21: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5→v6 只为新表建空结构，旧数据原样保留且不自动归属阅读进度
+00:01 +22: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v5 回滚打开不删库：旧表、草稿与待定保留，再升级可读回进度
+00:01 +23: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:01 +24: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：2000 楼从尾部向前稳定分页，不重不漏
+00:02 +25: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：服务器、账号、角色、聊天文件互不串读
+00:02 +26: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：差量更新与删除后窗口只反映新快照，旧版本兼容读取
+00:02 +27: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：空快照、越界翻页与非法 limit 的边界行为
+00:02 +28: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +29: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +30: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +31: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +32: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +33: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +34: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +35: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +36: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id
+00:02 +37: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id
+00:02 +38: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (tearDownAll)
+00:03 +38: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按字节上限淘汰最久未使用条目，命中会刷新 LRU
+00:03 +39: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按条目上限淘汰最久未使用条目
+00:03 +40: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 单张超限图片不缓存，也不挤掉已有缓存
+00:03 +41: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 同路径并发加载合并为一次下载
+00:03 +42: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 跳过旧缓存与旧在途请求，迟到旧结果不写入缓存
+00:03 +43: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 立即取消旧请求，原调用方复用替代请求结果
+00:03 +44: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后替代请求失败时旧调用方收到同一错误且不写缓存
+00:03 +45: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 连续 refresh 时旧调用方跟随最新请求
+00:03 +46: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后离屏取消替代请求，所有旧调用方返回 null 且不写缓存
+00:03 +47: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片
+00:03 +48: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节
+00:03 +49: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果为空或失败时释放旧条目与字节
+00:03 +50: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 404/空结果不缓存，下次仍会尝试（等待迟到图）
+00:03 +51: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 加载失败会清理在途请求，可重新加载成功
+00:03 +52: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 清空内存并拒绝迟到写入与后续加载
+00:03 +53: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache clear 让旧在途结果失效，但缓存实例可继续使用
+00:03 +54: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 可见引用归零才取消在途请求，重新进入可视区会重新下载
+00:03 +55: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 取消所有在途可取消请求并拒绝迟到缓存
+00:03 +56: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 文件名取受限路径基名并替换跨平台非法字符
+00:03 +57: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 saveChatImageBytes 写入应用文档目录下的 chat_images
+00:03 +58: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同名不同配图保存到不同文件，不覆盖已保存图片
+00:03 +59: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同一配图重复保存复用已有文件，不重复落盘
+00:03 +60: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 覆盖同名图片途中会话失效，取消保存且保留原图片
+00:03 +61: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 配图改名落盘后会话才失效，撤销新文件且不提示成功
+00:03 +62: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 并发保存同名不同配图各自编号落盘，不互相覆盖
+00:03 +63: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 复用已有相同配图返回前复核会话，失效时取消保存
+00:05 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: (setUpAll)
+00:05 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +65: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +66: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +67: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +68: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +69: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +70: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +71: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +72: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:07 +73: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:07 +74: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:07 +75: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:07 +76: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:07 +77: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:08 +78: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+00:08 +79: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+00:08 +80: T:/Github/SillyTavern/APP/st-go/app/test/diagnostics_test.dart: buildDiagnosticsText 输出脱敏信息并排序待定请求状态
+00:08 +81: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 读取保存目录期间注销，迟到保存不得落盘且查看器收尾关闭
+00:08 +82: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 读取保存目录期间注销，迟到保存不得落盘且查看器收尾关闭
+00:09 +83: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:11 +84: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:12 +85: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功
+00:12 +86: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 同一会话仍可正常保存配图并提示路径
+00:13 +87: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +88: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +89: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +90: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +91: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +92: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +93: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +94: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:15 +95: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:15 +96: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:15 +97: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:15 +98: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:15 +99: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:15 +100: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:15 +101: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:16 +102: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+00:16 +103: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+00:16 +104: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+00:16 +105: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+00:16 +106: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+00:16 +107: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+00:16 +108: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+00:16 +109: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+00:17 +110: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +111: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +112: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +113: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +114: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +115: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +116: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +117: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +118: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +119: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +120: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +121: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +122: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +123: T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: CharacterAvatar fallback renders a complete emoji initial
+00:17 +124: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+00:18 +125: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+00:18 +126: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 损坏 KV JSON 按缓存未命中处理，健康键与其他账号不受影响且写入可自愈
+00:18 +127: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 损坏 KV JSON 按缓存未命中处理，健康键与其他账号不受影响且写入可自愈
+00:18 +128: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 离线加载角色遇到损坏的角色缓存时保留网络错误语义，不泄漏 FormatException
+00:18 +129: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: (tearDownAll)
+00:18 +129: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录成功后 ST 密码错误，修正重试不重复提交站点认证
+00:20 +130: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:20 +131: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:20 +132: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:20 +133: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:21 +134: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:21 +135: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 安全存储读取失败时隐藏最近服务器且登录页不抛异常
+00:21 +136: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 登录进行中再次点击不会发起第二条登录请求
+00:21 +137: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 登录进行中再次点击不会发起第二条登录请求
+00:21 +138: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战
+00:21 +139: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改站点账号，放弃旧账号挑战
+00:22 +140: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:22 +141: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:22 +142: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:22 +143: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:22 +144: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:22 +145: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:23 +146: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:23 +147: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+00:23 +148: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: (tearDownAll)
+00:23 +148: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget avatar 与 chat 都非空才成立
+00:23 +149: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget floor 只接受非负整数（数字或字符串），其余丢弃
+00:23 +150: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: NotificationTarget.path 编码成 /chat 查询参数，floor 可选
+00:23 +151: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: 没有原生宿主时 takePending 静默返回 null
+00:24 +152: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:25 +153: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:25 +154: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:25 +155: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:25 +156: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +157: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +158: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +159: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +160: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +161: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +162: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +163: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:25 +164: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +165: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录期间连续收到通知时只打开最新目标
+00:26 +166: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:26 +167: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: (setUpAll)
+00:26 +167: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 迟到旧 observe 不能把已终态 send 回退为旧状态或旧时间戳
+00:26 +168: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 迟到精确回执不能把已终态的非 send 任务回退
+00:26 +169: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: epoch 重置后的 unknown 不被迟到旧 epoch observe 复活
+00:26 +170: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 插件升级不匹配后的 unknown 不被旧版本 observe 复活
+00:26 +171: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 临时查无回执的 unknown 仍可在之后同作用域收到真实回执
+00:26 +172: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 已收到终态回执后 epoch 或插件版本变化不把结果改成 unknown
+00:26 +173: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: (tearDownAll)
+00:27 +173: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 单换行中文正文提升为段落，已有空行不重复
+00:27 +174: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 围栏代码内保留原始换行，不插入空行
+00:27 +175: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 标题、列表与引用容器保持原结构，只整理外层正文
+00:27 +176: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 忽略行内代码中的强调符，只整理未闭合强调与硬换行之外的行
+00:27 +177: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 表格、数学块、原始 HTML 与缩进代码保持原样
+00:27 +178: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 统一换行表示，保留末尾换行，不改变非换行字符
+00:28 +179: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: (setUpAll)
+00:28 +179: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: 320dp 大字体：阅读器正文、操作面板均不溢出
+00:30 +180: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:31 +181: T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart: 长按楼层复制正文：复制当前 swipe 原始正文，关闭弹层且不发远端请求
+00:32 +182: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:32 +183: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:32 +184: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:32 +185: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:33 +186: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:33 +187: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:33 +188: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:33 +189: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:34 +190: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:34 +191: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:34 +192: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:34 +193: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:34 +194: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:35 +195: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:35 +196: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:35 +197: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:35 +198: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:36 +199: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 同一账号编辑仍正常入队到当前账号
+00:36 +200: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:36 +201: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:37 +202: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:37 +203: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:37 +204: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:38 +205: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:38 +206: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:39 +207: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:39 +208: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:39 +209: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:39 +210: T:/Github/SillyTavern/APP/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+00:39 +211: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:39 +212: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:40 +213: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:40 +214: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:40 +215: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:40 +216: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:40 +217: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:41 +218: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:41 +219: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:41 +220: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:42 +221: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:42 +222: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +223: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +224: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:43 +225: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:43 +226: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:43 +227: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 阅读器：系统楼层的名字与正文含分隔符时不串用渲染缓存
+00:43 +228: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 阅读器：系统楼层的名字与正文含分隔符时不串用渲染缓存
+00:44 +229: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:44 +230: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:44 +231: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:45 +232: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:45 +233: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:45 +234: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:45 +235: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:45 +236: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:45 +237: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:45 +238: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:46 +239: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:46 +240: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+00:46 +241: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+00:46 +242: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:46 +243: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:46 +244: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:46 +245: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:46 +246: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:47 +247: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:47 +248: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:47 +249: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:47 +250: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:48 +251: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:50 +252: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:51 +253: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:51 +254: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:51 +255: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:51 +256: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:52 +257: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:52 +258: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+00:56 +259: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+00:56 +260: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+00:56 +261: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:56 +262: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:57 +263: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:57 +263: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_bench_test.dart: 主机微基准：2000 楼全量读取与尾窗读取（非真机门禁）
+[bench] floorCount=2000 seed=0.14s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+[bench] loadSnapshot(full) p50=8.91ms p95=11.46ms p99=11.46ms
+[bench] loadSnapshotWindow(limit=20) p50=1.12ms p95=1.28ms p99=1.28ms
+[bench] loadSnapshotWindow(limit=80) p50=1.36ms p95=1.59ms p99=1.59ms
+[bench] loadSnapshotWindow(limit=160) p50=1.72ms p95=1.92ms p99=1.92ms
+00:57 +264: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:57 +265: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:58 +266: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+00:59 +267: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:01 +268: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:02 +269: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:04 +270: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:04 +271: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #1 多标签保留完整父正文、隔离示例并自动接续迟到回复
+01:06 +272: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #1 多标签保留完整父正文、隔离示例并自动接续迟到回复
+01:06 +273: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:06 +274: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:06 +275: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:07 +276: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 向上滚动到占位入口才加载更早一页，前插后不跳回窗口顶部
+01:08 +277: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:09 +278: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:09 +279: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:09 +280: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +281: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +282: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +283: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +284: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +285: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +286: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +287: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +288: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +289: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:09 +290: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +291: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +292: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +293: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +294: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +295: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +296: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +297: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +298: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +299: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +300: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:10 +301: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:11 +302: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+01:13 +303: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+01:13 +304: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +305: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +306: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +307: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +308: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +309: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +310: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +311: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +312: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +313: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +314: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +315: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +316: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:13 +317: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:14 +318: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:14 +319: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:15 +320: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:15 +321: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:15 +322: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:16 +323: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:16 +324: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+01:16 +325: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+01:17 +326: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+01:17 +327: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+01:17 +328: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:18 +329: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:18 +330: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:18 +331: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:18 +332: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:18 +333: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:19 +334: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:22 +335: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:23 +336: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:23 +337: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:23 +338: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:23 +339: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:25 +340: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+01:25 +341: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 仓库层映射 markdown/html/缺失正文并跳过未来未知 kind
+01:26 +342: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: (tearDownAll)
+01:27 +342: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 空查询和空白查询返回空表
+01:27 +343: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 不区分大小写，按楼层顺序返回第一次命中的位置
+01:27 +344: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要只留命中前后一小段，带省略号且命中下标对得上
+01:27 +345: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 换行压成空格，摘要里不出现换行
+01:27 +346: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 把查询当字面量，不当正则
+01:27 +347: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 查询内部空白按任意空白匹配正文，并高亮实际命中的整段文本
+01:27 +348: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 的多行与连续空白也按查询分词命中
+01:27 +349: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 多词查询中间的标点不是空白时跳过该处，继续寻找后面的合法命中
+01:27 +350: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情后）
+01:27 +351: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情前）
+01:27 +352: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 只用显示正文判断命中并生成摘要
+01:27 +353: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 返回 null 的缺失正文楼层不参与搜索
+01:27 +354: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 新增原文没有的词时仍按显示正文命中并高亮
+01:28 +355: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话
+01:28 +356: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号
+01:28 +357: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 注销标记与残留 legacy 明文并存时不会迁移旧账号
+01:28 +358: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+01:28 +359: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+01:29 +360: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败且凭据删除失败，仍向上报错且旧会话不激活
+01:30 +361: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储往返，且不再写明文 session.json
+01:30 +362: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储写失败：抛错且绝不静默写明文
+01:30 +363: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储读失败：不读取也不激活遗留明文
+01:30 +364: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 旧明文会话仅在成功迁移进安全存储后删除并激活
+01:30 +365: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 旧明文迁移写入失败：保留旧文件但不把明文会话当已登录
+01:30 +366: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: clear 同时清理安全存储与遗留明文
+01:30 +367: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理只作废旧会话，不删除已落盘的新登录
+01:30 +368: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理读校验失败时只留旧墓碑并报错，不盲删凭据
+01:30 +369: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号
+01:30 +370: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器跳过坏条目；损坏、读失败回退空列表而不崩溃
+01:30 +371: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 并发记录最近服务器不会互相覆盖或丢失条目
+01:30 +372: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 读取最近服务器失败时不覆盖旧列表
+01:30 +373: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器写失败向上抛，不触碰遗留明文会话文件
+01:31 +374: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: (setUpAll)
+01:31 +374: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+01:33 +375: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+01:33 +376: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+01:33 +377: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 统计读取未完成时连续点击诊断只打开一个弹窗
+01:33 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: (tearDownAll)
+01:34 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (setUpAll)
+01:34 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+01:35 +379: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +380: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +381: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +382: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +383: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +384: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +385: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +386: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +387: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:36 +388: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+01:36 +389: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:37 +390: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:37 +391: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:37 +392: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 诊断复制在途时切换账号，立即关闭且不提示成功
+01:37 +393: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案
+01:37 +394: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:37 +395: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:37 +396: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:37 +397: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+01:37 +398: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题加载按当前账号作用域，切换账号与注销立即回默认且不沿用旧主题
+01:38 +399: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+01:38 +400: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题初始加载晚到不覆盖用户刚选的主题，切换账号后旧加载不写错账号
+01:38 +401: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题初始加载晚到不覆盖用户刚选的主题，切换账号后旧加载不写错账号
+01:38 +402: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:38 +403: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:38 +404: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:38 +405: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:38 +406: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:39 +407: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:39 +408: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:39 +409: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+*** sqflite warning ***
+
+You are changing sqflite default factory.
+Be aware of the potential side effects. Any library using sqflite
+will have this factory as the default for all operations.
+
+*** sqflite warning ***
+
+01:39 +410: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动探测迟到的旧在线结果不覆盖随后到达的离线事件
+01:39 +411: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动探测迟到的旧离线结果不覆盖随后到达的在线事件
+01:39 +412: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+01:39 +413: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账
+01:39 +414: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+01:40 +415: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+01:40 +416: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+01:40 +417: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成
+01:40 +418: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+01:40 +419: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+01:40 +419: All tests passed!
+
+===== app full flutter test round 2 =====
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v1 旧库升级后草稿表可用，旧快照/KV 仍隔离在空账号桶
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:01 +17: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 人工解除占用后放行新发送，旧核对迟到也不复活
+00:01 +18: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 健康 v4 打开保持账号快照/KV/草稿/待定请求不变
+00:01 +19: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 健康 v4 打开保持账号快照/KV/草稿/待定请求不变
+00:01 +20: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：2000 楼从尾部向前稳定分页，不重不漏
+00:01 +21: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：2000 楼从尾部向前稳定分页，不重不漏
+00:02 +22: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5→v6 只为新表建空结构，旧数据原样保留且不自动归属阅读进度
+00:02 +23: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5→v6 只为新表建空结构，旧数据原样保留且不自动归属阅读进度
+00:02 +24: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：差量更新与删除后窗口只反映新快照，旧版本兼容读取
+00:02 +25: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v5 回滚打开不删库：旧表、草稿与待定保留，再升级可读回进度
+00:02 +26: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v5 回滚打开不删库：旧表、草稿与待定保留，再升级可读回进度
+00:02 +27: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:02 +28: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +29: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +30: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +31: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +32: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +33: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +34: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: (tearDownAll)
+00:03 +34: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (setUpAll)
+00:03 +34: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼稳定身份命中：位置变化仍跟随原楼，正文版本变化仅提示不跳别楼
+00:03 +35: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 只读候选版本在内容一致时恢复，候选被改写或删掉时回退当前版本
+00:03 +36: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼被删后明确缺失，绝不凭旧下标跳另一楼
+00:03 +37: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id
+00:04 +38: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (tearDownAll)
+00:05 +38: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按字节上限淘汰最久未使用条目，命中会刷新 LRU
+00:05 +39: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按条目上限淘汰最久未使用条目
+00:05 +40: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 单张超限图片不缓存，也不挤掉已有缓存
+00:05 +41: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 同路径并发加载合并为一次下载
+00:05 +42: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 跳过旧缓存与旧在途请求，迟到旧结果不写入缓存
+00:05 +43: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 立即取消旧请求，原调用方复用替代请求结果
+00:05 +44: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后替代请求失败时旧调用方收到同一错误且不写缓存
+00:05 +45: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 连续 refresh 时旧调用方跟随最新请求
+00:05 +46: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后离屏取消替代请求，所有旧调用方返回 null 且不写缓存
+00:05 +47: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片
+00:05 +48: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节
+00:05 +49: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果为空或失败时释放旧条目与字节
+00:05 +50: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 404/空结果不缓存，下次仍会尝试（等待迟到图）
+00:05 +51: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 加载失败会清理在途请求，可重新加载成功
+00:05 +52: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 清空内存并拒绝迟到写入与后续加载
+00:05 +53: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache clear 让旧在途结果失效，但缓存实例可继续使用
+00:05 +54: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 可见引用归零才取消在途请求，重新进入可视区会重新下载
+00:05 +55: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 取消所有在途可取消请求并拒绝迟到缓存
+00:05 +56: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 文件名取受限路径基名并替换跨平台非法字符
+00:05 +57: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 saveChatImageBytes 写入应用文档目录下的 chat_images
+00:05 +58: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同名不同配图保存到不同文件，不覆盖已保存图片
+00:05 +59: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同一配图重复保存复用已有文件，不重复落盘
+00:05 +60: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 覆盖同名图片途中会话失效，取消保存且保留原图片
+00:05 +61: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 配图改名落盘后会话才失效，撤销新文件且不提示成功
+00:05 +62: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 并发保存同名不同配图各自编号落盘，不互相覆盖
+00:05 +63: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 复用已有相同配图返回前复核会话，失效时取消保存
+00:07 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: (setUpAll)
+00:07 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +65: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +66: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +67: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +68: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +69: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +70: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +71: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +72: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +73: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:09 +74: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:10 +75: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:10 +76: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:10 +77: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 配图滚出被销毁时取消在途下载，不把离屏结果写入缓存
+00:10 +78: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:10 +79: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:10 +80: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:11 +81: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+00:11 +82: T:/Github/SillyTavern/APP/st-go/app/test/draft_test.dart: AppDb：draft 按服务器+账号+角色+聊天隔离，v3 旧草稿不归属账号
+00:11 +83: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 读取保存目录期间注销，迟到保存不得落盘且查看器收尾关闭
+00:12 +84: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +85: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +86: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +87: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +88: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +89: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +90: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+00:13 +91: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:14 +92: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:14 +93: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:14 +94: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:14 +95: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +96: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:14 +97: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +98: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +99: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +100: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +101: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +102: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +103: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +104: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +105: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +106: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +107: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +108: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +109: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +110: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +111: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +112: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +113: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+00:15 +114: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 同一会话仍可正常保存配图并提示路径
+00:15 +115: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 同一会话仍可正常保存配图并提示路径
+00:15 +116: T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: CharacterAvatar fallback renders a complete emoji initial
+00:15 +117: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+00:15 +118: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+00:16 +119: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+00:16 +120: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+00:16 +121: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:16 +122: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +123: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:17 +124: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+00:17 +125: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 离线加载角色遇到损坏的角色缓存时保留网络错误语义，不泄漏 FormatException
+00:17 +126: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+00:17 +127: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录成功后 ST 密码错误，修正重试不重复提交站点认证
+00:18 +128: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录成功后 ST 密码错误，修正重试不重复提交站点认证
+00:18 +129: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录成功后 ST 密码错误，修正重试不重复提交站点认证
+00:19 +130: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:19 +131: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:19 +132: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:19 +133: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:19 +134: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:20 +135: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:20 +136: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:20 +137: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 登录进行中再次点击不会发起第二条登录请求
+00:20 +138: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战
+00:20 +139: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改站点账号，放弃旧账号挑战
+00:21 +140: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改站点密码，不沿用旧验证码
+00:21 +141: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:21 +142: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:22 +143: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器
+00:22 +144: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器
+00:22 +145: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器
+00:22 +146: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+00:22 +147: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:22 +148: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget avatar 与 chat 都非空才成立
+00:23 +149: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget floor 只接受非负整数（数字或字符串），其余丢弃
+00:23 +150: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: NotificationTarget.path 编码成 /chat 查询参数，floor 可选
+00:23 +151: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: 没有原生宿主时 takePending 静默返回 null
+00:24 +152: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:25 +153: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:25 +154: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:25 +155: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:26 +156: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +157: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +158: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +159: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +160: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +161: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +162: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +163: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +164: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:26 +165: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录期间连续收到通知时只打开最新目标
+00:26 +166: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录期间连续收到通知时只打开最新目标
+00:26 +167: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 迟到精确回执不能把已终态的非 send 任务回退
+00:26 +168: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:26 +169: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:26 +170: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:26 +171: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:26 +172: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:27 +173: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 单换行中文正文提升为段落，已有空行不重复
+00:27 +174: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 围栏代码内保留原始换行，不插入空行
+00:27 +175: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 标题、列表与引用容器保持原结构，只整理外层正文
+00:27 +176: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 忽略行内代码中的强调符，只整理未闭合强调与硬换行之外的行
+00:27 +177: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 表格、数学块、原始 HTML 与缩进代码保持原样
+00:27 +178: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 统一换行表示，保留末尾换行，不改变非换行字符
+00:28 +179: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: (setUpAll)
+00:28 +179: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: 320dp 大字体：阅读器正文、操作面板均不溢出
+00:30 +180: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:32 +181: T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart: 长按楼层复制正文：复制当前 swipe 原始正文，关闭弹层且不发远端请求
+00:33 +182: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签从列表进入对应聊天并定位原楼；原楼丢失仅提示不跳别楼
+00:33 +183: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:34 +184: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:34 +185: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:34 +186: T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart: 楼层菜单打开期间正文被电脑端改写：不得把旧快照正文复制到剪贴板
+00:34 +187: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:35 +188: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:35 +189: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:35 +190: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:35 +191: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:35 +192: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:36 +193: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:36 +194: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:36 +195: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:36 +196: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:37 +197: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:37 +198: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:37 +199: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:38 +200: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:38 +201: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:38 +202: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:38 +203: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:39 +204: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:40 +205: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:40 +206: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:40 +207: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:41 +208: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:41 +209: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:41 +210: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:41 +211: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:42 +212: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:42 +213: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:42 +214: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:42 +215: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:42 +216: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:43 +217: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:43 +218: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:44 +219: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:44 +220: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:44 +221: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:44 +222: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:45 +223: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:45 +224: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:45 +225: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:46 +226: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 阅读器：系统楼层的名字与正文含分隔符时不串用渲染缓存
+00:46 +227: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 阅读器：系统楼层的名字与正文含分隔符时不串用渲染缓存
+00:46 +228: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:46 +229: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:47 +230: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:47 +231: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:47 +232: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:47 +233: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:47 +234: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:47 +235: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:48 +236: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:48 +237: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:49 +238: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:49 +239: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+00:50 +240: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+00:53 +241: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+00:56 +242: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+00:57 +243: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+00:57 +244: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+00:57 +245: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+00:57 +246: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+00:59 +247: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:59 +248: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+01:00 +249: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+01:01 +250: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+01:03 +251: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+01:05 +252: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+01:06 +253: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+01:06 +254: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+01:06 +255: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 超长正文折叠并可展开全文
+01:06 +256: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 超长正文折叠并可展开全文
+01:06 +257: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 超长正文折叠并可展开全文
+01:06 +258: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:07 +259: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:07 +260: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:07 +261: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:07 +262: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+01:07 +263: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+01:08 +264: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 低内存档设备打开阅读器时，渲染窗口容量按预算减半且正文正常
+01:08 +265: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+01:09 +266: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+01:09 +267: T:/Github/SillyTavern/APP/st-go/app/test/reader_tag_session_test.dart: 同一会话正文标签弹窗正常写入当前账号
+01:09 +268: T:/Github/SillyTavern/APP/st-go/app/test/reader_tag_session_test.dart: 同一会话正文标签弹窗正常写入当前账号
+01:09 +269: T:/Github/SillyTavern/APP/st-go/app/test/reader_tag_session_test.dart: 同一会话正文标签弹窗正常写入当前账号
+01:09 +270: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_bench_test.dart: 主机微基准：2000 楼全量读取与尾窗读取（非真机门禁）
+[bench] floorCount=2000 seed=0.15s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+[bench] loadSnapshot(full) p50=9.29ms p95=12.45ms p99=12.45ms
+[bench] loadSnapshotWindow(limit=20) p50=1.14ms p95=1.39ms p99=1.39ms
+[bench] loadSnapshotWindow(limit=80) p50=1.48ms p95=1.74ms p99=1.74ms
+[bench] loadSnapshotWindow(limit=160) p50=1.75ms p95=1.94ms p99=1.94ms
+01:09 +271: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+01:10 +272: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+01:10 +273: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+01:10 +274: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+01:11 +275: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:12 +276: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 向上滚动到占位入口才加载更早一页，前插后不跳回窗口顶部
+01:14 +277: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:15 +278: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:15 +279: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: repository reading progress is scoped by server and authenticated account
+01:15 +280: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +281: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +282: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +283: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +284: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +285: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +286: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +287: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +288: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +289: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:15 +290: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +291: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +292: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +293: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +294: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +295: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +296: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +297: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +298: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +299: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +300: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +301: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:17 +302: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+01:19 +303: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+01:19 +304: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:20 +305: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +306: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +307: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +308: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +309: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +310: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +311: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +312: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +313: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +314: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +315: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +316: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +317: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +318: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:21 +319: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:21 +320: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:22 +321: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:22 +322: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:23 +323: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:24 +324: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+01:24 +325: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 持久缓存按服务器、账号、聊天、请求 key 隔离，覆盖写入并保留缺失正文标记
+01:24 +326: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时页面销毁，收尾不得使用已销毁 ref 抛异常
+01:24 +327: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 弹窗期间在线快照缩短：确认越界目标提示当前总楼数且不跳转
+01:25 +328: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 弹窗期间在线快照缩短：确认越界目标提示当前总楼数且不跳转
+01:25 +329: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:25 +330: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:26 +331: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:26 +332: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:28 +333: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:31 +334: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:32 +335: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:32 +336: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一聊天最多保留最近 300 条，超出后淘汰最旧请求
+01:33 +337: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:34 +338: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:34 +339: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:34 +340: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+01:35 +341: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 仓库层映射 markdown/html/缺失正文并跳过未来未知 kind
+01:35 +342: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: (tearDownAll)
+01:35 +342: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 空查询和空白查询返回空表
+01:35 +343: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 不区分大小写，按楼层顺序返回第一次命中的位置
+01:35 +344: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要只留命中前后一小段，带省略号且命中下标对得上
+01:35 +345: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 换行压成空格，摘要里不出现换行
+01:35 +346: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 把查询当字面量，不当正则
+01:35 +347: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 查询内部空白按任意空白匹配正文，并高亮实际命中的整段文本
+01:35 +348: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 的多行与连续空白也按查询分词命中
+01:35 +349: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 多词查询中间的标点不是空白时跳过该处，继续寻找后面的合法命中
+01:35 +350: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情后）
+01:35 +351: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情前）
+01:35 +352: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 只用显示正文判断命中并生成摘要
+01:35 +353: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 返回 null 的缺失正文楼层不参与搜索
+01:35 +354: T:/Github/SillyTavern/APP/st-go/app/test/search_test.dart: displayText 新增原文没有的词时仍按显示正文命中并高亮
+01:36 +355: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话
+01:37 +356: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号
+01:37 +357: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 注销标记与残留 legacy 明文并存时不会迁移旧账号
+01:37 +358: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+01:37 +359: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+01:37 +360: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败且凭据删除失败，仍向上报错且旧会话不激活
+01:37 +361: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储往返，且不再写明文 session.json
+01:37 +362: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储写失败：抛错且绝不静默写明文
+01:37 +363: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储读失败：不读取也不激活遗留明文
+01:37 +364: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 旧明文会话仅在成功迁移进安全存储后删除并激活
+01:38 +365: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 旧明文迁移写入失败：保留旧文件但不把明文会话当已登录
+01:38 +366: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: clear 同时清理安全存储与遗留明文
+01:38 +367: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理只作废旧会话，不删除已落盘的新登录
+01:38 +368: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理读校验失败时只留旧墓碑并报错，不盲删凭据
+01:38 +369: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号
+01:38 +370: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器跳过坏条目；损坏、读失败回退空列表而不崩溃
+01:38 +371: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 并发记录最近服务器不会互相覆盖或丢失条目
+01:38 +372: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 读取最近服务器失败时不覆盖旧列表
+01:38 +373: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器写失败向上抛，不触碰遗留明文会话文件
+01:39 +374: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: (setUpAll)
+01:39 +374: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+01:39 +375: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+01:40 +376: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+01:40 +377: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 统计读取未完成时连续点击诊断只打开一个弹窗
+01:41 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: (tearDownAll)
+01:41 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (setUpAll)
+01:41 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+01:42 +379: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (tearDownAll)
+01:42 +379: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: (setUpAll)
+01:42 +379: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +380: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +381: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +382: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +383: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +384: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +385: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +386: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +387: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:43 +388: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+01:43 +389: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 统计读取在途时切换账号，不打开旧请求的诊断弹窗
+01:43 +390: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 同一会话内诊断复制仍正常工作
+01:44 +391: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:44 +392: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:44 +393: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案
+01:44 +394: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧插件拒绝精确核对：转人工核对停止轮询与保活，但本地仍阻塞新发送
+01:44 +395: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 人工解除占用事件清空待定状态，不发起观察或核对
+01:45 +396: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: (setUpAll)
+01:45 +396: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+01:45 +397: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:45 +398: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:45 +399: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存
+01:45 +400: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题加载按当前账号作用域，切换账号与注销立即回默认且不沿用旧主题
+01:45 +401: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:45 +402: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:45 +403: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:45 +404: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:46 +405: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:46 +406: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:47 +407: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:47 +408: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:47 +409: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:47 +410: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+*** sqflite warning ***
+
+You are changing sqflite default factory.
+Be aware of the potential side effects. Any library using sqflite
+will have this factory as the default for all operations.
+
+*** sqflite warning ***
+
+01:47 +411: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动探测迟到的旧离线结果不覆盖随后到达的在线事件
+01:47 +412: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+01:47 +413: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账
+01:47 +414: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+01:47 +415: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+01:47 +416: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+01:48 +417: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成
+01:48 +418: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+01:48 +419: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+01:48 +419: All tests passed!
+
+===== app full flutter test round 3 =====
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v2 旧库升级后草稿表可用，旧待定请求迁入空账号隔离区
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 健康 v4 打开保持账号快照/KV/草稿/待定请求不变
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 快照窗口：2000 楼从尾部向前稳定分页，不重不漏
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+00:01 +17: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+00:01 +18: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +19: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +20: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +21: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +22: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +23: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +24: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +25: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+00:01 +26: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5→v6 只为新表建空结构，旧数据原样保留且不自动归属阅读进度
+00:02 +27: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5→v6 只为新表建空结构，旧数据原样保留且不自动归属阅读进度
+00:02 +28: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v5 回滚打开不删库：旧表、草稿与待定保留，再升级可读回进度
+00:02 +29: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +30: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +31: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +32: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +33: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+00:02 +34: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: (tearDownAll)
+00:03 +34: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (setUpAll)
+00:03 +34: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼稳定身份命中：位置变化仍跟随原楼，正文版本变化仅提示不跳别楼
+00:03 +35: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 只读候选版本在内容一致时恢复，候选被改写或删掉时回退当前版本
+00:03 +36: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼被删后明确缺失，绝不凭旧下标跳另一楼
+00:04 +37: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id
+00:04 +38: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (tearDownAll)
+00:04 +38: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按字节上限淘汰最久未使用条目，命中会刷新 LRU
+00:04 +39: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按条目上限淘汰最久未使用条目
+00:04 +40: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 单张超限图片不缓存，也不挤掉已有缓存
+00:04 +41: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 同路径并发加载合并为一次下载
+00:04 +42: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 跳过旧缓存与旧在途请求，迟到旧结果不写入缓存
+00:04 +43: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 立即取消旧请求，原调用方复用替代请求结果
+00:04 +44: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后替代请求失败时旧调用方收到同一错误且不写缓存
+00:04 +45: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 连续 refresh 时旧调用方跟随最新请求
+00:04 +46: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后离屏取消替代请求，所有旧调用方返回 null 且不写缓存
+00:04 +47: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片
+00:04 +48: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节
+00:04 +49: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果为空或失败时释放旧条目与字节
+00:04 +50: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 404/空结果不缓存，下次仍会尝试（等待迟到图）
+00:04 +51: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 加载失败会清理在途请求，可重新加载成功
+00:04 +52: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 清空内存并拒绝迟到写入与后续加载
+00:04 +53: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache clear 让旧在途结果失效，但缓存实例可继续使用
+00:04 +54: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 可见引用归零才取消在途请求，重新进入可视区会重新下载
+00:04 +55: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 取消所有在途可取消请求并拒绝迟到缓存
+00:04 +56: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 文件名取受限路径基名并替换跨平台非法字符
+00:04 +57: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 saveChatImageBytes 写入应用文档目录下的 chat_images
+00:04 +58: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同名不同配图保存到不同文件，不覆盖已保存图片
+00:04 +59: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同一配图重复保存复用已有文件，不重复落盘
+00:04 +60: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 覆盖同名图片途中会话失效，取消保存且保留原图片
+00:04 +61: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 配图改名落盘后会话才失效，撤销新文件且不提示成功
+00:04 +62: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 并发保存同名不同配图各自编号落盘，不互相覆盖
+00:04 +63: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 复用已有相同配图返回前复核会话，失效时取消保存
+00:05 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: (setUpAll)
+00:05 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +65: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +66: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +67: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +68: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +69: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +70: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:06 +71: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+00:07 +72: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 同路径旧请求挂起时重试会取消旧请求，两个可见楼层都显示新图
+00:07 +73: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +74: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +75: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +76: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +77: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +78: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +79: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +80: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+00:07 +81: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+00:07 +82: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 读取保存目录期间注销，迟到保存不得落盘且查看器收尾关闭
+00:08 +83: T:/Github/SillyTavern/APP/st-go/app/test/draft_test.dart: AppDb：draft 按服务器+账号+角色+聊天隔离，v3 旧草稿不归属账号
+00:08 +84: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:10 +85: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+00:10 +86: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +87: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +88: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +89: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +90: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +91: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +92: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +93: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +94: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +95: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +96: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:11 +97: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:12 +98: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:12 +99: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+00:12 +100: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 复制在途时禁用重复提交并阻止关闭，完成后提示
+00:12 +101: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+00:13 +102: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:13 +103: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:13 +104: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:13 +105: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:13 +106: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+00:13 +107: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+00:13 +108: T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: CharacterAvatar fallback renders a complete emoji initial
+00:13 +109: T:/Github/SillyTavern/APP/st-go/app/test/first_char_test.dart: CharacterAvatar fallback renders a complete emoji initial
+00:13 +110: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +111: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +112: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +113: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +114: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +115: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +116: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +117: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +118: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +119: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +120: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +121: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:13 +122: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:14 +123: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:14 +124: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+00:14 +125: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+00:14 +126: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: exportMimeType 三格式
+00:14 +127: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: (setUpAll)
+00:14 +127: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 损坏 KV JSON 按缓存未命中处理，健康键与其他账号不受影响且写入可自愈
+00:15 +128: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: 离线加载角色遇到损坏的角色缓存时保留网络错误语义，不泄漏 FormatException
+00:15 +129: T:/Github/SillyTavern/APP/st-go/app/test/kv_corruption_test.dart: (tearDownAll)
+00:15 +129: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录成功后 ST 密码错误，修正重试不重复提交站点认证
+00:16 +130: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:17 +131: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:17 +132: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+00:17 +133: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:17 +134: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:17 +135: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:17 +136: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+00:17 +137: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 登录进行中再次点击不会发起第二条登录请求
+00:18 +138: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战
+00:18 +139: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改站点账号，放弃旧账号挑战
+00:18 +140: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:19 +141: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:19 +142: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+00:19 +143: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器
+00:19 +144: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器
+00:19 +145: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器
+00:19 +146: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+00:19 +147: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+00:20 +148: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget avatar 与 chat 都非空才成立
+00:20 +149: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: parseNotificationTarget floor 只接受非负整数（数字或字符串），其余丢弃
+00:20 +150: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: NotificationTarget.path 编码成 /chat 查询参数，floor 可选
+00:20 +151: T:/Github/SillyTavern/APP/st-go/app/test/notification_links_test.dart: 没有原生宿主时 takePending 静默返回 null
+00:20 +152: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:21 +153: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:22 +154: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+00:22 +155: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:22 +156: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +157: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +158: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +159: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +160: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +161: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +162: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +163: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +164: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+00:22 +165: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 未登录期间连续收到通知时只打开最新目标
+00:22 +166: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 迟到旧 observe 不能把已终态 send 回退为旧状态或旧时间戳
+00:22 +167: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:22 +168: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:23 +169: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:23 +170: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:23 +171: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:23 +172: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+00:23 +173: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 单换行中文正文提升为段落，已有空行不重复
+00:23 +174: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 围栏代码内保留原始换行，不插入空行
+00:23 +175: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 标题、列表与引用容器保持原结构，只整理外层正文
+00:23 +176: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 忽略行内代码中的强调符，只整理未闭合强调与硬换行之外的行
+00:23 +177: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 表格、数学块、原始 HTML 与缩进代码保持原样
+00:23 +178: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 统一换行表示，保留末尾换行，不改变非换行字符
+00:24 +179: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: (setUpAll)
+00:24 +179: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: 320dp 大字体：阅读器正文、操作面板均不溢出
+00:27 +180: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:28 +181: T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart: 长按楼层复制正文：复制当前 swipe 原始正文，关闭弹层且不发远端请求
+00:29 +182: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:30 +183: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:30 +184: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:30 +185: T:/Github/SillyTavern/APP/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+00:30 +186: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:30 +187: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:31 +188: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:31 +189: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:31 +190: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:32 +191: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+00:32 +192: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:32 +193: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:33 +194: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:33 +195: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:33 +196: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:33 +197: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:34 +198: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:34 +199: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:34 +200: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:34 +201: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 沉浸输入按需展开并发送，收起回到紧凑栏；系统返回先退出沉浸而非关闭页面
+00:34 +202: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 沉浸输入按需展开并发送，收起回到紧凑栏；系统返回先退出沉浸而非关闭页面
+00:35 +203: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+00:35 +204: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+00:35 +205: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:37 +206: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:37 +207: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:38 +208: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:38 +209: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:38 +210: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:38 +211: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 较早发起的书签列表读取迟到返回时，不覆盖较新的列表和楼层菜单
+00:38 +212: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:38 +213: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:39 +214: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:39 +215: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:39 +216: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:40 +217: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:40 +218: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:40 +219: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+00:41 +220: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:41 +221: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:41 +222: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:41 +223: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:41 +224: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +225: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +226: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +227: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +228: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +229: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+00:42 +230: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 阅读器：系统楼层的名字与正文含分隔符时不串用渲染缓存
+00:43 +231: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:43 +232: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:43 +233: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:44 +234: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:44 +235: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:44 +236: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:44 +237: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:44 +238: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+00:45 +239: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:45 +240: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:45 +241: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:45 +242: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:45 +243: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:45 +244: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:45 +245: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:45 +246: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:46 +247: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:47 +248: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:49 +249: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:49 +250: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:50 +251: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:51 +252: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:52 +253: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:56 +254: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:57 +255: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+00:59 +256: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+01:00 +257: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+01:00 +258: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+01:01 +259: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+01:01 +260: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+01:01 +261: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+01:02 +262: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+01:02 +262: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_bench_test.dart: 主机微基准：2000 楼全量读取与尾窗读取（非真机门禁）
+[bench] floorCount=2000 seed=0.14s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+[bench] loadSnapshot(full) p50=9.02ms p95=11.78ms p99=11.78ms
+[bench] loadSnapshotWindow(limit=20) p50=1.15ms p95=1.33ms p99=1.33ms
+[bench] loadSnapshotWindow(limit=80) p50=1.37ms p95=1.69ms p99=1.69ms
+[bench] loadSnapshotWindow(limit=160) p50=1.79ms p95=2.00ms p99=2.00ms
+01:02 +263: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+01:02 +264: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+01:02 +265: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:02 +266: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:02 +267: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:02 +268: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+01:03 +269: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #1 多标签保留完整父正文、隔离示例并自动接续迟到回复
+01:03 +270: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+01:03 +271: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:03 +272: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:03 +273: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:04 +274: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:04 +275: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+01:04 +276: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:04 +277: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +278: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +279: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +280: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +281: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +282: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +283: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +284: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +285: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +286: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +287: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +288: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+01:05 +289: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:05 +290: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +291: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +292: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +293: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +294: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +295: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +296: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +297: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +298: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +299: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +300: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+01:06 +301: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:08 +302: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+01:08 +303: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +304: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +305: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +306: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +307: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +308: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +309: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +310: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +311: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +312: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +313: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +314: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +315: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+01:10 +316: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+01:10 +317: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+01:11 +318: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 迟到的旧核对结果不得覆盖已经登记的新待办任务
+01:11 +319: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:11 +320: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:12 +321: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:12 +322: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:12 +323: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+01:12 +324: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:13 +325: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:13 +326: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+01:13 +327: T:/Github/SillyTavern/APP/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+01:13 +328: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:14 +329: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:14 +330: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:14 +331: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:14 +332: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:15 +333: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:16 +334: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:16 +335: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:16 +336: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:16 +337: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:18 +338: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:19 +339: T:/Github/SillyTavern/APP/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+01:19 +340: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +341: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +342: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +343: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +344: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +345: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +346: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +347: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +348: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +349: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +350: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +351: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +352: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:20 +353: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+01:22 +354: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+01:23 +355: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: (tearDownAll)
+01:23 +355: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话
+01:23 +356: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号
+01:24 +357: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 注销标记与残留 legacy 明文并存时不会迁移旧账号
+01:24 +358: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储往返，且不再写明文 session.json
+01:24 +359: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+01:24 +360: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+01:24 +361: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 安全存储读失败：不读取也不激活遗留明文
+01:24 +362: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+01:24 +363: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+01:24 +364: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+01:24 +365: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: clear 同时清理安全存储与遗留明文
+01:24 +366: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败且凭据删除失败，仍向上报错且旧会话不激活
+01:24 +367: T:/Github/SillyTavern/APP/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败且凭据删除失败，仍向上报错且旧会话不激活
+01:24 +368: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理读校验失败时只留旧墓碑并报错，不盲删凭据
+01:24 +369: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号
+01:24 +370: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器跳过坏条目；损坏、读失败回退空列表而不崩溃
+01:24 +371: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 并发记录最近服务器不会互相覆盖或丢失条目
+01:24 +372: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 读取最近服务器失败时不覆盖旧列表
+01:24 +373: T:/Github/SillyTavern/APP/st-go/app/test/session_store_test.dart: 最近服务器写失败向上抛，不触碰遗留明文会话文件
+01:24 +374: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: (setUpAll)
+01:24 +374: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+01:25 +375: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+01:25 +376: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+01:25 +377: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: 统计读取未完成时连续点击诊断只打开一个弹窗
+01:26 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_diagnostics_dialog_test.dart: (tearDownAll)
+01:26 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (setUpAll)
+01:26 +378: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+01:27 +379: T:/Github/SillyTavern/APP/st-go/app/test/settings_logout_dialog_test.dart: (tearDownAll)
+01:28 +379: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: (setUpAll)
+01:28 +379: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +380: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +381: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +382: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +383: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +384: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +385: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +386: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:28 +387: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+01:29 +388: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:29 +389: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:29 +390: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+01:29 +391: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 同一会话内诊断复制仍正常工作
+01:29 +392: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案
+01:29 +393: T:/Github/SillyTavern/APP/st-go/app/test/settings_session_guard_test.dart: 诊断复制在途时切换账号，立即关闭且不提示成功
+01:30 +394: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧插件拒绝精确核对：转人工核对停止轮询与保活，但本地仍阻塞新发送
+01:30 +395: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 人工解除占用事件清空待定状态，不发起观察或核对
+01:30 +396: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+01:30 +397: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:30 +398: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:30 +399: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+01:30 +400: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:30 +401: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:30 +402: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:30 +403: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:30 +404: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+01:31 +405: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:31 +406: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:31 +407: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:31 +408: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:31 +409: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:32 +410: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+01:32 +411: T:/Github/SillyTavern/APP/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+*** sqflite warning ***
+
+You are changing sqflite default factory.
+Be aware of the potential side effects. Any library using sqflite
+will have this factory as the default for all operations.
+
+*** sqflite warning ***
+
+01:32 +412: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+01:32 +413: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账
+01:32 +414: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+01:32 +415: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+01:32 +416: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+01:32 +417: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成
+01:32 +418: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+01:33 +419: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+01:33 +419: All tests passed!
+
+===== dart format --output=none --set-exit-if-changed packages app/lib app/test =====
+Formatted 158 files (0 changed) in 0.79 seconds.
+
+===== python tooling/check_version_consistency.py =====
+PASS: version 1.115.0+120 matches pubspec.yaml, config.dart and Android Gradle wiring
+
+===== git diff --exit-code -- app/pubspec.lock =====
+VALIDATION PRE OK v1.115.0+120

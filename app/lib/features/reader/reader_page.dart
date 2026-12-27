@@ -2312,6 +2312,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     // 正文或操作目标。所有 await 返回后都要确认仍是同一会话。
     final session = ref.read(sessionProvider);
     final repo = ref.read(repositoryProvider);
+    // 等待补全窗口或书签读取期间快照可能前插/删除楼层；先记下长按的原楼，
+    // 返回后复核同下标仍是原楼，不能把操作悄悄施加到移位后的相邻楼。
+    final original = _messageAt(index);
+    if (original == null) return;
     if (repo != null && _isWindowed) {
       final full = await _ensureFullMessages(repo);
       if (full == null || !mounted || !_isCurrentSession(session)) return;
@@ -2322,8 +2326,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       if (!_isCurrentRepo(repo)) return;
     }
     final messages = _messages;
-    if (messages == null || index < 0 || index >= messages.length) return;
+    if (messages == null || index < 0 || index >= messages.length) {
+      _showSnack('这一楼已经变了，请重新选择');
+      return;
+    }
     final msg = messages[index];
+    if (msg.index != original.index ||
+        msg.sendDate != original.sendDate ||
+        msg.isUser != original.isUser ||
+        msg.swipeId != original.swipeId ||
+        msg.mes != original.mes ||
+        msg.name != original.name ||
+        msg.extraType != original.extraType) {
+      _showSnack('这一楼已经变了，请重新选择');
+      return;
+    }
     final shownSwipe = _swipeView[msg.index] ?? initialSwipeIndex(msg);
     final options = availableFloorActions(
       messages,

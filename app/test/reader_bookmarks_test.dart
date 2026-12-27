@@ -1185,6 +1185,124 @@ void main() {
       if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('书签读取挂起期间前楼插入，长按旧楼不得对移位后的楼层展示或执行操作', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-floor-action-stale-index-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final initial = _messages('移位保护');
+    client.chats['chat1'] = initial;
+    final repo = _DelayedBookmarkRepo(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    try {
+      // 初始书签读取被挂起；首屏聊天已可用，长按操作必须等它完成。
+      repo.delayNext = 1;
+      await tester.pumpWidget(_app(repo, coordinator, chat: 'chat1'));
+      await _pumpUntil(
+        tester,
+        () =>
+            repo.delayEntered &&
+            find
+                .textContaining('移位保护 第 2 楼正文', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+        reason: '首屏聊天就绪且书签读取挂起',
+      );
+      await tester.longPress(
+        find.textContaining('移位保护 第 2 楼正文', findRichText: true).first,
+      );
+      await tester.pump();
+      expect(repo.delayEntered, isTrue);
+
+      // 电脑端在前楼插入一楼并推送新快照：旧目标从下标 2 移到下标 3。
+      const insertedDate = '2026-12-25 09:59:59';
+      const insertedBody = '<content>移位保护 新插入的楼</content>';
+      final moved = <ChatMessage>[
+        ChatMessage(
+          index: 0,
+          name: 'Alice',
+          isUser: false,
+          sendDate: insertedDate,
+          mes: insertedBody,
+          swipeId: 0,
+          swipes: const [insertedBody],
+          raw: const {
+            'name': 'Alice',
+            'is_user': false,
+            'send_date': insertedDate,
+            'mes': insertedBody,
+            'swipe_id': 0,
+            'swipes': [insertedBody],
+          },
+        ),
+        for (var i = 0; i < initial.length; i++)
+          ChatMessage(
+            index: i + 1,
+            name: initial[i].name,
+            isUser: initial[i].isUser,
+            sendDate: initial[i].sendDate,
+            mes: initial[i].mes,
+            swipeId: initial[i].swipeId,
+            swipes: initial[i].swipes,
+            isSystem: initial[i].isSystem,
+            extraType: initial[i].extraType,
+            raw: initial[i].raw,
+          ),
+      ];
+      client.chatVersion = 'v2';
+      client.chats['chat1'] = moved;
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('移位保护 新插入的楼', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '含前楼插入的新快照落地',
+      );
+
+      // 旧书签读取迟到返回，不能继续用已经从 2 变成 1 的下标操作相邻楼。
+      repo.releaseDelayed();
+      await _pumpUntil(
+        tester,
+        () =>
+            find.text('这一楼已经变了，请重新选择').evaluate().isNotEmpty ||
+            find.text('第 3 楼 · You').evaluate().isNotEmpty,
+        reason: '旧长按要么被安全拒绝，要么旧码误开移位楼菜单',
+      );
+      expect(find.text('这一楼已经变了，请重新选择'), findsOneWidget);
+      expect(find.text('第 3 楼 · You'), findsNothing);
+      expect(find.text('加入书签'), findsNothing);
+      final saved = await tester.runAsync(
+        () => repo.listBookmarks(avatar: 'alice.png'),
+      );
+      expect(saved, isEmpty, reason: '原楼已移动，不得对移位后的相邻楼提供操作');
+      expect(client.enqueueCalls, 0);
+    } finally {
+      repo.releaseDelayed();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    }
+  });
 }
 
 Future<void> _expectMissingBookmarkFallback(

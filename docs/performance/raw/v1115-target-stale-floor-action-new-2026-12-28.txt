@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 书签读取挂起期间前楼插入，长按旧楼不得对移位后的楼层展示或执行操作
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

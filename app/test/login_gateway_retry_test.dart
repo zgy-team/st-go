@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:st_go/core/session_store.dart';
 import 'package:st_go/features/auth/login_page.dart';
 import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
@@ -67,14 +68,32 @@ class _LoginFlowSession extends SessionNotifier {
   }
 }
 
-Future<void> _pumpLogin(WidgetTester tester, _LoginFlowSession session) async {
+class _RecentServersStore extends SessionStore {
+  _RecentServersStore(this.servers);
+  final List<String> servers;
+
+  @override
+  Future<List<String>> loadRecentServers() async => servers;
+}
+
+Future<void> _pumpLogin(
+  WidgetTester tester,
+  _LoginFlowSession session, {
+  List<String> recentServers = const [],
+}) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sessionProvider.overrideWith(() => session)],
+      overrides: [
+        sessionProvider.overrideWith(() => session),
+        if (recentServers.isNotEmpty)
+          sessionStoreProvider.overrideWithValue(
+            _RecentServersStore(recentServers),
+          ),
+      ],
       child: const MaterialApp(home: LoginPage()),
     ),
   );
-  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
 Future<void> _enter(WidgetTester tester, int fieldIndex, String value) async {
@@ -84,11 +103,16 @@ Future<void> _enter(WidgetTester tester, int fieldIndex, String value) async {
 
 Future<void> _submit(WidgetTester tester) async {
   await tester.ensureVisible(find.byType(FilledButton));
-  await tester.pump();
+  await tester.pumpAndSettle();
   await tester.tap(find.byType(FilledButton));
   await tester.pump();
   await tester.pumpAndSettle();
 }
+
+String _fieldText(WidgetTester tester, int fieldIndex) => tester
+    .widget<EditableText>(find.byType(EditableText).at(fieldIndex))
+    .controller
+    .text;
 
 Future<void> _startWithGatewayRequired(
   WidgetTester tester,
@@ -162,7 +186,12 @@ void main() {
 
   testWidgets('站点登录通过后修改服务器地址，必须为新服务器重新过站点登录', (tester) async {
     final session = _LoginFlowSession()
-      ..loginErrors.addAll(['GATEWAY_REQUIRED', 'INVALID_CREDENTIALS', null])
+      ..loginErrors.addAll([
+        'GATEWAY_REQUIRED',
+        'INVALID_CREDENTIALS',
+        'GATEWAY_REQUIRED',
+        null,
+      ])
       ..gatewayErrors.addAll([null, null]);
     await _startWithGatewayRequired(tester, session, 'https://a.test');
 
@@ -171,15 +200,33 @@ void main() {
     expect(session.gatewayCalls, 1);
     expect(session.loginCalls, 2);
 
+    // 旧实现换服务器后直接带着旧站点密码请求新服务器的站点认证。
     await _enter(tester, 0, 'https://b.test');
+    expect(find.text('站点统一登录（home-auth）'), findsNothing);
+    await _submit(tester);
+
+    expect(session.loginCalls, 3);
+    expect(session.loginUrls.last, 'https://b.test');
+    expect(find.text('站点统一登录（home-auth）'), findsOneWidget);
+    expect(session.gatewayCalls, 1, reason: '旧站点密码不得自动发给新服务器');
+    expect(_fieldText(tester, 4), isEmpty);
+
+    await _submit(tester);
+    expect(find.text('填站点密码'), findsOneWidget);
+    expect(session.gatewayCalls, 1);
+
+    await _enter(tester, 4, 'new-gw');
     await _submit(tester);
 
     expect(session.gatewayCalls, 2);
     expect(session.gatewayUrls, ['https://a.test', 'https://b.test']);
-    expect(session.loginCalls, 3);
+    expect(session.gatewayPasswords, ['gw', 'new-gw']);
+    expect(session.gatewayUsers, ['u', 'u']);
+    expect(session.loginCalls, 4);
     expect(session.loginUrls, [
       'https://a.test',
       'https://a.test',
+      'https://b.test',
       'https://b.test',
     ]);
   });
@@ -205,7 +252,7 @@ void main() {
 
   testWidgets('站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战', (tester) async {
     final session = _LoginFlowSession()
-      ..loginErrors.addAll(['GATEWAY_REQUIRED', null])
+      ..loginErrors.addAll(['GATEWAY_REQUIRED', 'GATEWAY_REQUIRED', null])
       ..gatewayErrors.addAll(['GATEWAY_TOTP_REQUIRED', null]);
     await _startWithGatewayRequired(tester, session, 'https://a.test');
 
@@ -214,17 +261,30 @@ void main() {
     expect(session.gatewayCalls, 1);
     expect(find.text('两步验证码（6 位）'), findsOneWidget);
 
-    // 旧实现只在已通过站点认证时重置；两步验证待定期间换服务器，
-    // 仍要求输入旧服务器的验证码，并把旧 pending 提交给新服务器。
+    // 旧实现只在已通过站点认证时重置；两步验证待定期间换服务器，仍把
+    // 旧密码和旧 pending 带给新服务器。修复后旧站点上下文整体作废。
     await _enter(tester, 0, 'https://b.test');
     expect(find.text('两步验证码（6 位）'), findsNothing);
+    expect(find.text('站点统一登录（home-auth）'), findsNothing);
+    await _submit(tester);
+
+    expect(session.loginCalls, 2);
+    expect(session.loginUrls.last, 'https://b.test');
+    expect(session.gatewayCalls, 1, reason: '换服务器后不得复用旧站点密码');
+    expect(find.text('站点统一登录（home-auth）'), findsOneWidget);
+    expect(find.text('两步验证码（6 位）'), findsNothing);
+    expect(_fieldText(tester, 4), isEmpty);
+
+    await _enter(tester, 4, 'new-gw');
     await _submit(tester);
 
     expect(session.gatewayCalls, 2);
     expect(session.gatewayUrls, ['https://a.test', 'https://b.test']);
+    expect(session.gatewayPasswords, ['gw', 'new-gw']);
     expect(session.gatewayCodes, [null, null]);
     expect(session.gatewayPendings, [null, null]);
     expect(find.text('两步验证码（6 位）'), findsNothing);
+    expect(session.loginCalls, 3);
   });
 
   testWidgets('站点两步验证待定时修改站点账号，放弃旧账号挑战', (tester) async {
@@ -240,15 +300,21 @@ void main() {
     expect(session.gatewayPendings, [null]);
     expect(find.text('两步验证码（6 位）'), findsOneWidget);
 
-    // 旧实现只在站点认证已通过时重置；待验证码期间改站点账号，
-    // 仍保留旧 pending 并把新账号凭据配上旧挑战提交。
+    // 旧实现改站点账号后仍保留旧密码与旧挑战；新账号必须重新输入密码。
     await _enter(tester, 3, 'other');
     expect(find.text('两步验证码（6 位）'), findsNothing);
+    expect(_fieldText(tester, 4), isEmpty);
+
+    await _submit(tester);
+    expect(find.text('填站点密码'), findsOneWidget);
+    expect(session.gatewayCalls, 1, reason: '旧账号密码不得用于新站点账号');
+
+    await _enter(tester, 4, 'new-gw');
     await _submit(tester);
 
     expect(session.gatewayCalls, 2);
     expect(session.gatewayUsers, ['u', 'other']);
-    expect(session.gatewayPasswords, ['gw', 'gw']);
+    expect(session.gatewayPasswords, ['gw', 'new-gw']);
     expect(session.gatewayCodes, [null, null]);
     expect(session.gatewayPendings, [null, null]);
     expect(find.text('两步验证码（6 位）'), findsNothing);
@@ -277,5 +343,78 @@ void main() {
     expect(session.gatewayPendings, [null, null]);
     expect(find.text('两步验证码（6 位）'), findsNothing);
     expect(session.loginCalls, 2);
+  });
+
+  testWidgets('站点登录尚未提交时切换服务器，旧站点密码不得带入新服务器', (tester) async {
+    final session = _LoginFlowSession()
+      ..loginErrors.addAll(['GATEWAY_REQUIRED', 'GATEWAY_REQUIRED', null])
+      ..gatewayErrors.addAll([null]);
+    await _startWithGatewayRequired(tester, session, 'https://a.test');
+
+    await _enter(tester, 4, 'old-site-pw');
+    expect(_fieldText(tester, 4), 'old-site-pw');
+    expect(session.gatewayCalls, 0);
+
+    await _enter(tester, 0, 'https://b.test');
+    expect(find.text('站点统一登录（home-auth）'), findsNothing);
+
+    await _submit(tester);
+    expect(session.loginCalls, 2);
+    expect(session.loginUrls.last, 'https://b.test');
+    expect(session.gatewayCalls, 0, reason: '未提交的旧站点密码同样不得转发给新服务器');
+    expect(find.text('站点统一登录（home-auth）'), findsOneWidget);
+    expect(_fieldText(tester, 4), isEmpty);
+
+    await _submit(tester);
+    expect(find.text('填站点密码'), findsOneWidget);
+    expect(session.gatewayCalls, 0);
+
+    await _enter(tester, 4, 'new-site-pw');
+    await _submit(tester);
+    expect(session.gatewayCalls, 1);
+    expect(session.gatewayUrls, ['https://b.test']);
+    expect(session.gatewayUsers, ['u']);
+    expect(session.gatewayPasswords, ['new-site-pw']);
+    expect(session.loginCalls, 3);
+  });
+
+  testWidgets('站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器', (tester) async {
+    final session = _LoginFlowSession()
+      ..loginErrors.addAll(['GATEWAY_REQUIRED', 'GATEWAY_REQUIRED', null])
+      ..gatewayErrors.addAll([null]);
+    await _pumpLogin(
+      tester,
+      session,
+      recentServers: const ['https://a.test', 'https://b.test'],
+    );
+    await _enter(tester, 0, 'https://a.test');
+    await _enter(tester, 1, 'u');
+    await _enter(tester, 2, 'wrong');
+    await _submit(tester);
+    expect(session.loginCalls, 1);
+    expect(find.text('站点统一登录（home-auth）'), findsOneWidget);
+
+    await _enter(tester, 4, 'old-site-pw');
+    final recentB = find.byKey(const ValueKey('recent-server-https://b.test'));
+    await tester.ensureVisible(recentB);
+    await tester.pumpAndSettle();
+    await tester.tap(recentB);
+    await tester.pump();
+    expect(_fieldText(tester, 0), 'https://b.test');
+    expect(find.text('站点统一登录（home-auth）'), findsNothing);
+
+    await _submit(tester);
+    expect(session.loginCalls, 2);
+    expect(session.loginUrls.last, 'https://b.test');
+    expect(session.gatewayCalls, 0);
+    expect(find.text('站点统一登录（home-auth）'), findsOneWidget);
+    expect(_fieldText(tester, 4), isEmpty);
+
+    await _enter(tester, 4, 'new-site-pw');
+    await _submit(tester);
+    expect(session.gatewayCalls, 1);
+    expect(session.gatewayUrls, ['https://b.test']);
+    expect(session.gatewayPasswords, ['new-site-pw']);
+    expect(session.loginCalls, 3);
   });
 }

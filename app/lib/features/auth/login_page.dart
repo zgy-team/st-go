@@ -55,9 +55,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (_busy) return;
     setState(() {
       _server.text = server;
-      // 站点会话与服务器绑定：换地址后必须为新服务器重新过站点登录。
-      if (_gatewayAuthed || _totpPending != null) {
-        _resetGatewayAuthState();
+      // 站点挑战、登录会话与凭据都只属于原服务器；换地址时全部丢弃，
+      // 不得把旧站点的站点账号/密码或验证码带给新服务器。
+      if (_gatewayRequired ||
+          _gatewayAuthed ||
+          _totpPending != null ||
+          _gatewayUser.text.isNotEmpty ||
+          _gatewayPassword.text.isNotEmpty) {
+        _forgetGatewayContext();
       }
     });
   }
@@ -70,13 +75,37 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _gatewayCode.clear();
   }
 
-  void _onServerChanged(String _) {
-    if (!_gatewayAuthed && _totpPending == null) return;
-    setState(_resetGatewayAuthState);
+  /// 服务器或站点账号改变后，旧站点的整个登录上下文（含已输入的密码）
+  /// 不再属于新的目标，不能只撤销认证标记而把密码留给下一次提交。
+  void _forgetGatewayContext() {
+    _resetGatewayAuthState();
+    _gatewayRequired = false;
+    _gatewayUser.clear();
+    _gatewayPassword.clear();
   }
 
-  void _onGatewayIdentityChanged(String _) {
-    if (!_gatewayAuthed && _totpPending == null) return;
+  void _onServerChanged(String _) {
+    if (!_gatewayRequired &&
+        !_gatewayAuthed &&
+        _totpPending == null &&
+        _gatewayUser.text.isEmpty &&
+        _gatewayPassword.text.isEmpty) {
+      return;
+    }
+    setState(_forgetGatewayContext);
+  }
+
+  void _onGatewayUserChanged(String _) {
+    if (!_gatewayRequired && !_gatewayAuthed && _totpPending == null) return;
+    setState(() {
+      _resetGatewayAuthState();
+      // 站点账号变了，旧账号的密码不能继续用于新身份。
+      _gatewayPassword.clear();
+    });
+  }
+
+  void _onGatewayPasswordChanged(String _) {
+    if (!_gatewayRequired && !_gatewayAuthed && _totpPending == null) return;
     setState(_resetGatewayAuthState);
   }
 
@@ -302,7 +331,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         controller: _gatewayUser,
                         enabled: !_busy,
                         autocorrect: false,
-                        onChanged: _onGatewayIdentityChanged,
+                        onChanged: _onGatewayUserChanged,
                         decoration: const InputDecoration(
                           labelText: '站点账号',
                           prefixIcon: Icon(Icons.badge_outlined),
@@ -314,7 +343,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         controller: _gatewayPassword,
                         enabled: !_busy,
                         obscureText: true,
-                        onChanged: _onGatewayIdentityChanged,
+                        onChanged: _onGatewayPasswordChanged,
                         decoration: const InputDecoration(
                           labelText: '站点密码',
                           prefixIcon: Icon(Icons.key_outlined),

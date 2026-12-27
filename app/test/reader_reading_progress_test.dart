@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -12,6 +13,7 @@ import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/reading_progress.dart';
 import 'package:st_go/core/repository.dart';
 import 'package:st_go/core/sync_coordinator.dart';
+import 'package:st_go/features/chats/chats_page.dart';
 import 'package:st_go/features/reader/reader_page.dart';
 import 'package:st_go/features/reader/swipe.dart';
 import 'package:st_go/state/providers.dart';
@@ -302,6 +304,113 @@ void main() {
     } finally {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('从对话页进入真实阅读器后立即返回，最近阅读立即更新', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reading-return-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final messages = _buildMessages(_texts(20));
+    final client = _FakeClient()..onChat = (_, _) async => messages;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const ChatsPage()),
+        GoRoute(
+          path: '/chat',
+          builder: (context, state) {
+            final q = state.uri.queryParameters;
+            return ReaderPage(
+              key: ValueKey('return-test-${q['chat']}'),
+              avatar: q['avatar'] ?? '',
+              chat: q['chat'] ?? '',
+              latest: q['latest'] == '1',
+            );
+          },
+        ),
+        GoRoute(
+          path: '/character',
+          builder: (_, _) => const Scaffold(body: Text('角色页')),
+        ),
+      ],
+    );
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDbProvider.overrideWithValue(db),
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            charactersProvider.overrideWith(
+              (_) async => const [
+                CharacterCard(
+                  avatar: 'alice.png',
+                  name: 'Alice',
+                  chat: 'chat1',
+                  dateLastChat: 100,
+                ),
+              ],
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('最近阅读'), findsNothing);
+
+      await tester.tap(find.text('Alice'));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('第 0 楼 正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '真实阅读器首屏',
+        step: const Duration(milliseconds: 1),
+        maxPumps: 550,
+      );
+      // 600ms 停顿计时器尚未到期就返回：离开时由真实阅读器落盘，
+      // 对话页仍应在返回后立即显示这条最近阅读，而不是等待手动刷新。
+      await tester.tap(find.byType(BackButton));
+      await _pumpUntil(
+        tester,
+        () => find.text('最近阅读').evaluate().isNotEmpty,
+        reason: '返回对话页立即出现最近阅读',
+        maxPumps: 120,
+      );
+      expect(
+        find.byKey(const ValueKey('recent-reading-alice.png-chat1')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('读到第 1 楼 / 共 20 楼'), findsOneWidget);
+      final saved = await _loadProgress(tester, repo);
+      expect(saved, isNotNull);
+      expect(saved!.account, 'alice');
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      router.dispose();
       coordinator.dispose();
       client.close();
       await tester.runAsync(() => db.close());

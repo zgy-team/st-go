@@ -202,6 +202,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
   StreamSubscription<bool>? _onlineSub;
+  late final ProviderContainer _providerContainer;
   bool _online = true;
   ModalRoute<void>? _subscribedRoute;
   bool _covered = false;
@@ -225,6 +226,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _providerContainer = ProviderScope.containerOf(context, listen: false);
     final capacity = ref.read(readerCacheBudgetProvider).renderCacheCapacity;
     _cachePageSize = capacity;
     _renderCache = RenderCache(capacity: capacity);
@@ -1437,9 +1439,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   ) async {
     try {
       await repo.saveReadingProgress(progress);
-      if (mounted && _isCurrentRepo(repo)) {
-        ref.invalidate(recentReadingProgressProvider);
-      }
+      // dispose 时离页落盘仍在异步进行；保存完成后即使页面已卸载，
+      // 也要让仍挂载的对话页刷新最近阅读，不能要求用户手动刷新。
+      _providerContainer.invalidate(recentReadingProgressProvider);
     } on Object {
       // 续读记录是本地派生缓存；写入失败不影响阅读与服务器聊天。
     }

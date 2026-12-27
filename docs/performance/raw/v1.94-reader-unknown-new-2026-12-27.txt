@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!

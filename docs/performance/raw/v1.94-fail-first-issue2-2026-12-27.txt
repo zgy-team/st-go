@@ -1,0 +1,47 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+00:00 +0 -1: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发 [E]
+  Expected: <1>
+    Actual: <0>
+  列表未命中时必须只读精确查询
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\account_scope_test.dart 797:7                  main.<fn>.<fn>
+
+00:00 +0 -1: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed
+00:00 +0 -2: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed [E]
+  Expected: <1>
+    Actual: <0>
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\account_scope_test.dart 829:7                  main.<fn>.<fn>
+
+00:00 +0 -2: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送
+00:00 +0 -3: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送 [E]
+  Expected: <1>
+    Actual: <0>
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\account_scope_test.dart 855:7                  main.<fn>.<fn>
+
+00:00 +0 -3: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求
+00:00 +0 -4: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求 [E]
+  Expected: <1>
+    Actual: <0>
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\account_scope_test.dart 894:7                  main.<fn>.<fn>
+
+00:00 +0 -4: (tearDownAll)
+00:00 +0 -4: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed
+  T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送
+  T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+  T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求

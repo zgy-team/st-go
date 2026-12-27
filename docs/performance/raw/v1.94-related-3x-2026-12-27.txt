@@ -1,0 +1,262 @@
+===== related round 1 =====
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: AppDb：pending_request 存取、按聊天列表、v1 库升级
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 409 失败落 failed，错误码保留且只调一次
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 登录时安全存储失败：不进入已登录态、不写明文会话
+00:01 +17: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+00:01 +18: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed
+00:01 +19: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送
+00:01 +20: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求
+00:01 +21: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 人工解除占用后放行新发送，旧核对迟到也不复活
+00:02 +22: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 迟到的解除占用不覆盖已经核对到的终态
+00:02 +23: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (tearDownAll)
+00:02 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:02 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:02 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +31: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +35: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +36: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:05 +37: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:07 +38: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:07 +39: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+00:08 +40: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+00:08 +41: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:08 +42: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:08 +43: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:08 +44: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:08 +45: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 人工解除占用事件清空待定状态，不发起观察或核对
+00:09 +46: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:09 +47: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:09 +48: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:09 +49: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存
+00:09 +50: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:09 +51: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:09 +52: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:09 +53: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:10 +54: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 进程重启后从未确认请求恢复核对：原 requestId 查到终态，不重发
+00:10 +55: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+00:10 +56: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:10 +57: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:10 +58: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:10 +59: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:10 +60: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:10 +61: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+00:10 +62: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:11 +63: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:11 +64: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+00:11 +65: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:11 +66: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:11 +67: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:11 +68: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:11 +69: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:11 +70: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:11 +71: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:11 +72: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:11 +73: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:12 +74: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+00:12 +75: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:12 +76: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:13 +77: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:13 +78: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:13 +79: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:14 +80: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (tearDownAll)
+00:14 +80: All tests passed!
+===== related round 2 =====
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: (setUpAll)
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: AppDb：pending_request 存取、按聊天列表、v1 库升级
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:00 +10: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:00 +11: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+00:00 +12: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:00 +13: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:00 +14: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 登录时安全存储失败：不进入已登录态、不写明文会话
+00:01 +17: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+00:01 +18: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed
+00:01 +19: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送
+00:01 +20: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求
+00:01 +21: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 人工解除占用后放行新发送，旧核对迟到也不复活
+00:01 +22: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 迟到的解除占用不覆盖已经核对到的终态
+00:01 +23: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (tearDownAll)
+00:01 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:02 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:02 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +31: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +35: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +36: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +37: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +38: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +39: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +40: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +41: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +42: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +43: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +44: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +45: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +46: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:04 +47: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:05 +48: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:05 +49: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:05 +50: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 进程重启后从未确认请求恢复核对：原 requestId 查到终态，不重发
+00:05 +51: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+00:05 +52: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:05 +53: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:05 +54: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 回前台时后台 observe 仍在飞：完成后立即补一轮，不等空闲定时器
+00:05 +55: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:05 +56: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:06 +57: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+00:06 +58: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:06 +59: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:06 +60: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:06 +61: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:06 +62: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+00:06 +63: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:06 +64: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:06 +65: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:06 +66: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:06 +67: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:07 +68: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:07 +69: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:07 +70: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:07 +71: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:08 +72: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:08 +73: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:08 +74: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+00:08 +75: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:09 +76: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:09 +77: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:09 +78: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:09 +79: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:10 +80: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (tearDownAll)
+00:10 +80: All tests passed!
+===== related round 3 =====
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: AppDb：pending_request 存取、按聊天列表、v1 库升级
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:00 +10: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+00:00 +11: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 登录时安全存储失败：不进入已登录态、不写明文会话
+00:01 +17: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+00:01 +18: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed
+00:01 +19: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送
+00:01 +20: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求
+00:01 +21: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 人工解除占用后放行新发送，旧核对迟到也不复活
+00:01 +22: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 迟到的解除占用不覆盖已经核对到的终态
+00:01 +23: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (tearDownAll)
+00:02 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:02 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:02 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +31: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +35: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +36: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +37: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +38: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+00:04 +39: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+00:04 +40: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+00:04 +41: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+00:04 +42: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:04 +43: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:04 +44: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:04 +45: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:05 +46: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:05 +47: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:05 +48: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:05 +49: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:05 +50: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:05 +51: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:05 +52: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:05 +53: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:05 +54: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+00:06 +55: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:06 +56: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:06 +57: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:06 +58: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:06 +59: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:06 +60: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+00:06 +61: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:06 +62: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:06 +63: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+00:06 +64: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:07 +65: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:07 +66: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:07 +67: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:07 +68: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+00:07 +69: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:07 +70: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:07 +71: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:07 +72: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:07 +73: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:08 +74: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+00:08 +75: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:08 +76: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:08 +77: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:09 +78: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:09 +79: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:09 +80: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (tearDownAll)
+00:09 +80: All tests passed!

@@ -1,0 +1,10 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+00:00 +1: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed
+00:00 +2: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送
+00:00 +3: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求
+00:00 +4: send 精确回执与人工核对（Issue #2） 人工解除占用后放行新发送，旧核对迟到也不复活
+00:00 +5: send 精确回执与人工核对（Issue #2） 迟到的解除占用不覆盖已经核对到的终态
+00:00 +6: (tearDownAll)
+00:00 +6: All tests passed!

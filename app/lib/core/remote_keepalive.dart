@@ -38,7 +38,11 @@ class RemoteKeepAlive {
   Future<void> acquire(String text, {String avatar = '', String chat = ''}) {
     _armIdle();
     final key = '$text\u0000$avatar\u0000$chat';
-    if (_label != null && _lastKey == key) return Future.value();
+    if (_label != null && _lastKey == key) {
+      // 相同目标已经成功对齐时无需再走通道；若上一次启动/更新仍在途，
+      // 后来者必须等待同一个结果，不能在原生确认前提前报告保活成功。
+      return _drainFuture ?? Future<void>.value();
+    }
     _label = text;
     _lastKey = key;
     _lastAvatar = avatar;

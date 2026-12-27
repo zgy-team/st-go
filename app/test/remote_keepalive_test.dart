@@ -202,6 +202,76 @@ void main() {
     }
   });
 
+  test('同 key 并发 acquire 等待在途启动完成，不提前报告成功', () async {
+    final started = Completer<void>();
+    final finishStart = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'start') {
+            started.complete();
+            await finishStart.future;
+          }
+          return null;
+        });
+    final k = RemoteKeepAlive(idleTimeout: const Duration(seconds: 30));
+    try {
+      final first = k.acquire('角色 / chat');
+      await started.future;
+      var secondDone = false;
+      final second = k
+          .acquire('角色 / chat')
+          .whenComplete(() => secondDone = true);
+      await Future<void>.delayed(Duration.zero);
+      final earlyCompletion = secondDone;
+      finishStart.complete();
+      await Future.wait([first, second]);
+      expect(earlyCompletion, isFalse);
+      expect(secondDone, isTrue);
+      expect(k.running, isTrue);
+      expect(calls.map((c) => c.method), ['start']);
+    } finally {
+      await k.release();
+    }
+  });
+
+  test('同 key 并发 acquire 在首次启动失败时共同等待回滚，之后仍可重试', () async {
+    final started = Completer<void>();
+    final finishStart = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'start' && calls.length == 1) {
+            started.complete();
+            await finishStart.future;
+            throw PlatformException(code: 'UNAVAILABLE', message: 'system');
+          }
+          return null;
+        });
+    final k = RemoteKeepAlive(idleTimeout: const Duration(seconds: 30));
+    try {
+      final first = k.acquire('角色 / chat');
+      await started.future;
+      var secondDone = false;
+      final second = k
+          .acquire('角色 / chat')
+          .whenComplete(() => secondDone = true);
+      await Future<void>.delayed(Duration.zero);
+      final earlyCompletion = secondDone;
+      finishStart.complete();
+      await Future.wait([first, second]);
+      expect(earlyCompletion, isFalse);
+      expect(secondDone, isTrue);
+      expect(k.running, isFalse);
+      expect(k.label, isNull);
+      await k.acquire('角色 / chat');
+      expect(k.running, isTrue);
+      expect(calls.map((c) => c.method), ['start', 'start']);
+    } finally {
+      await k.release();
+    }
+  });
+
   test('通知文案：优先角色名，找不到退回头像名，聊天去掉 .jsonl', () {
     final chars = [const CharacterCard(avatar: 'Alice.png', name: '爱丽丝')];
     expect(remoteKeepAliveText('Alice.png', '酒馆之夜.jsonl', chars), '爱丽丝 / 酒馆之夜');

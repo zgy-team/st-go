@@ -1,0 +1,30 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart
+00:00 +0: 临时目录响应慢时仍等待分享结果并安全关闭
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not null
+  Actual: <null>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart:146:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart line 146
+The test description was:
+  临时目录响应慢时仍等待分享结果并安全关闭
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 临时目录响应慢时仍等待分享结果并安全关闭 [E]
+  Test failed. See exception logs above.
+  The test description was: 临时目录响应慢时仍等待分享结果并安全关闭
+  
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭

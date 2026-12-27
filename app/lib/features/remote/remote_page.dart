@@ -210,7 +210,11 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
       final resolved = await repo.resolvePending(p, observe);
       if (!_isCurrentRepo(repo)) return;
       if (p.target == _watching) {
-        _coordinator?.trackPending(resolved, initialObserve: observe);
+        _coordinator?.trackPending(
+          resolved,
+          initialObserve: observe,
+          ifCurrentRequestId: p.requestId,
+        );
       }
       _pendingLoadSeq++;
       setState(() {
@@ -261,7 +265,7 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
     try {
       final updated = await repo.acknowledgePending(p);
       if (!_isCurrentRepo(repo) || !mounted) return;
-      _coordinator?.trackPending(updated);
+      _coordinator?.trackPending(updated, ifCurrentRequestId: p.requestId);
       _pendingLoadSeq++;
       setState(() {
         _pendingRows = [

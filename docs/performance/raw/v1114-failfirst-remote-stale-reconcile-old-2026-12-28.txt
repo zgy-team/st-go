@@ -1,0 +1,38 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 迟到的旧核对结果不得覆盖已经登记的新待办任务
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: '21d0a4702f47690b2766d842e5811985'
+  Actual: 'req-stale-pending'
+   Which: is different.
+          Expected: 21d0a4702f ...
+            Actual: req-stale- ...
+                    ^
+           Differ at offset 0
+迟到的旧核对结果不能把协调器当前任务换回已完成的旧任务
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart:450:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart line 450
+The test description was:
+  迟到的旧核对结果不得覆盖已经登记的新待办任务
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 迟到的旧核对结果不得覆盖已经登记的新待办任务 [E]
+  Test failed. See exception logs above.
+  The test description was: 迟到的旧核对结果不得覆盖已经登记的新待办任务
+
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 迟到的旧核对结果不得覆盖已经登记的新待办任务

@@ -1,0 +1,80 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: validateSendText 对齐插件 send 规则
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: AppDb：pending_request 存取、按聊天列表、v1 库升级
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: (setUpAll)
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: epoch 重置后的 unknown 不被迟到旧 epoch observe 复活
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 409 失败落 failed，错误码保留且只调一次
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 409 失败落 failed，错误码保留且只调一次
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 409 失败落 failed，错误码保留且只调一次
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 已收到终态回执后 epoch 或插件版本变化不把结果改成 unknown
+00:00 +10: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+00:00 +11: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: resolvePending：epoch 变了 → unknown，不自动重发
+00:00 +12: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: resolvePending：send 从 observe.jobs 按 id 找回任务，不走 recovery-status
+00:00 +13: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: resolvePending：非 send 精确回执 requestId 不匹配 → unknown，不解除占用
+00:00 +14: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: resolvePending：非 send 精确回执 action 不匹配 → unknown，不采用别的动作
+00:00 +15: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: resolvePending：非 send 精确回执 id 与 action 均匹配时正常核对
+00:00 +16: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: enqueuePending：edit/delete/roll 带 ref 入队，本地校验不发网络
+00:00 +17: T:/Github/SillyTavern/APP/st-go/app/test/pending_request_test.dart: (tearDownAll)
+00:11 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: (setUpAll)
+00:11 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +21: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +22: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:12 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: (tearDownAll)
+00:13 +29: T:/Github/SillyTavern/APP/st-go/app/test/remote_live_status_test.dart: (setUpAll)
+00:13 +29: T:/Github/SillyTavern/APP/st-go/app/test/remote_live_status_test.dart: 电脑页自动刷新状态，被路由盖住暂停轮询，返回立即刷新
+00:14 +30: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +31: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +32: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +33: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +34: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +35: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +36: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +37: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +38: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +39: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +40: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +41: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:14 +42: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:15 +43: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对非当前观察目标的旧列表晚到，也不得重新显示已解决请求
+00:15 +44: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 迟到的旧核对结果不得覆盖已经登记的新待办任务
+00:16 +45: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:16 +46: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +47: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +48: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +49: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +50: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +51: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +52: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +53: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:17 +54: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:17 +55: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:18 +56: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:18 +57: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+00:18 +58: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 进程重启后从未确认请求恢复核对：原 requestId 查到终态，不重发
+00:18 +59: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:18 +60: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 回前台时后台 observe 仍在飞：完成后立即补一轮，不等空闲定时器
+00:18 +61: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 失败保留错误并自动重试，恢复后清理错误且不丢缓存
+00:18 +62: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动探测迟到的旧在线结果不覆盖随后到达的离线事件
+00:19 +63: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动探测迟到的旧离线结果不覆盖随后到达的在线事件
+00:19 +64: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+00:19 +65: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账
+00:19 +66: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+00:19 +67: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:19 +68: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:19 +69: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成
+00:19 +70: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:20 +71: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+00:20 +71: All tests passed!

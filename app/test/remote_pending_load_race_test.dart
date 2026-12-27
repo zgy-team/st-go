@@ -22,16 +22,37 @@ class _RaceClient extends SillyTavernClient {
 
   RemoteObserve observe = _obs();
   Future<RemoteObserve>? gate;
+  int observeCompleted = 0;
 
   @override
   Future<RemoteObserve> remoteObserve(RemoteTarget target) async {
     final held = gate;
     if (held != null) {
       gate = null;
-      return held;
+      final result = await held;
+      observeCompleted++;
+      return result;
     }
+    observeCompleted++;
     return observe;
   }
+
+  @override
+  Future<RemoteJob> remoteEnqueue({
+    required RemoteTarget target,
+    required String epoch,
+    required String requestId,
+    required String action,
+    String? text,
+    FloorRef? ref,
+    RemoteTarget? destination,
+  }) async => RemoteJob(
+    id: requestId,
+    action: action,
+    state: RemoteJobStates.queued,
+    created: 1,
+    updated: 1,
+  );
 
   @override
   Future<RemoteJob?> remoteRecoveryStatus({
@@ -351,6 +372,100 @@ void main() {
       expect(tester.takeException(), isNull);
     } finally {
       h.repo.releasePausedLoad();
+      await h.dispose(tester);
+    }
+  });
+
+  testWidgets('迟到的旧核对结果不得覆盖已经登记的新待办任务', (tester) async {
+    final h = await _pumpRemotePageWithPending(tester);
+    try {
+      final reconcileGate = Completer<RemoteObserve>();
+      h.client.gate = reconcileGate.future;
+      await tester.tap(find.widgetWithText(TextButton, '核对'));
+      await tester.pump();
+      expect(h.client.gate, isNull, reason: '手动核对的 observe 已挂起');
+
+      // 协调器自动核对把旧任务推进到 done；电脑页卡片随之消失。
+      final oldDone = _obs(
+        jobs: [_job(h.pending.requestId, RemoteJobStates.done, updated: 2)],
+      );
+      h.client.observe = oldDone;
+      await tester.tap(find.byTooltip('刷新'));
+      await _pumpUntil(
+        tester,
+        () =>
+            h.coordinator.pendingFor(_target)?.job?.state ==
+                RemoteJobStates.done &&
+            find.text('待确认请求（1）').evaluate().isEmpty,
+        reason: '协调器已自动确认旧任务终态',
+      );
+
+      // 发送新任务并登记到协调器；在途的手动核对此时仍拿到旧 observe。
+      late PendingRequest newer;
+      await tester.runAsync(() async {
+        newer = await h.repo.sendPending(
+          target: _target,
+          text: '新的待办请求',
+          epoch: 'ep-1',
+          serverVersion: '0.1.22',
+        );
+      });
+      final newerJob = _job(
+        newer.requestId,
+        RemoteJobStates.queued,
+        updated: 3,
+      );
+      h.client.observe = _obs(
+        jobs: [
+          _job(h.pending.requestId, RemoteJobStates.done, updated: 2),
+          newerJob,
+        ],
+      );
+      h.coordinator.trackPending(newer);
+      await tester.pump();
+      expect(h.coordinator.pendingFor(_target)?.requestId, newer.requestId);
+      expect(h.coordinator.hasPendingWork, isTrue);
+
+      // 放行更早发出的手动核对：它返回旧任务的旧回执（甚至时间戳更旧）。
+      final beforeRelease = h.client.observeCompleted;
+      reconcileGate.complete(
+        _obs(
+          jobs: [_job(h.pending.requestId, RemoteJobStates.done, updated: 1)],
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => h.client.observeCompleted > beforeRelease,
+        reason: '旧手动 observe 已返回',
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+
+      expect(
+        h.coordinator.pendingFor(_target)?.requestId,
+        newer.requestId,
+        reason: '迟到的旧核对结果不能把协调器当前任务换回已完成的旧任务',
+      );
+      expect(
+        h.coordinator.pendingFor(_target)?.job?.state,
+        RemoteJobStates.queued,
+      );
+      expect(h.coordinator.hasPendingWork, isTrue);
+      final rows = await tester.runAsync(() => h.repo.listPendingServer());
+      final oldRow = rows!.singleWhere(
+        (r) => r.requestId == h.pending.requestId,
+      );
+      final newRow = rows.singleWhere((r) => r.requestId == newer.requestId);
+      expect(oldRow.job?.state, RemoteJobStates.done);
+      expect(oldRow.job?.updated, 2);
+      expect(newRow.state, PendingRequestState.sent);
+      expect(newRow.job?.state, RemoteJobStates.queued);
+      expect(tester.takeException(), isNull);
+    } finally {
       await h.dispose(tester);
     }
   });

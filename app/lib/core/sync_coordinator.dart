@@ -226,9 +226,22 @@ class SyncCoordinator {
   }
 
   /// 页面入队/发送成功后登记待定请求；任务通道从此独立持续核对直到终态/unknown。
-  void trackPending(PendingRequest pending, {RemoteObserve? initialObserve}) {
+  ///
+  /// [ifCurrentRequestId] 用于异步核对/解除占用后的回写：只有协调器当前仍是
+  /// 发起操作时的那条任务才允许更新，避免迟到的旧回执覆盖期间新登记的任务。
+  /// 当前没有已登记任务时允许写入，以支持电脑页手动核对尚未加载的待办。
+  void trackPending(
+    PendingRequest pending, {
+    RemoteObserve? initialObserve,
+    String? ifCurrentRequestId,
+  }) {
     if (_disposed) return;
     final s = _session(pending.target);
+    if (ifCurrentRequestId != null &&
+        s.pending != null &&
+        s.pending!.requestId != ifCurrentRequestId) {
+      return;
+    }
     if (pending.state == PendingRequestState.acknowledged) {
       // 用户已人工解除占用：让读者清掉提示并释放保活，不自动发网络请求。
       s.pending = null;

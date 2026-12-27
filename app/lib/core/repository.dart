@@ -509,12 +509,25 @@ class StRepository {
       // 用户已在电脑确认结果并解除占用：迟到/并发的旧核对不能把它复活。
       if (stored?.state == PendingRequestState.acknowledged) return stored!;
       final base = stored ?? pending;
+      final existingJob = base.job;
+      final existingTerminal =
+          existingJob != null && RemoteJobStates.isTerminal(existingJob.state);
       if (base.epoch != observe.epoch) {
+        // 已拿到服务器终态回执的任务不会因队列重启而失去结果；但尚未终态的
+        // 旧任务必须进入人工核对，不能拿新 epoch 的书签回执去猜它。
+        if (existingTerminal) return base;
         return _markPendingUnknown(base, 'QUEUE_RESET');
       }
       if (base.serverVersion.isNotEmpty &&
           observe.serverVersion != base.serverVersion) {
+        if (existingTerminal) return base;
         return _markPendingUnknown(base, 'VERSION_MISMATCH');
+      }
+      // 队列代次/插件版本不匹配是已确认的阻断结论，迟到的旧作用域观察不能
+      // 把 unknown 改回 sent 并清掉占用；需要用户明确解除占用后重新核对。
+      if (base.state == PendingRequestState.unknown &&
+          (base.error == 'QUEUE_RESET' || base.error == 'VERSION_MISMATCH')) {
+        return base;
       }
       RemoteJob? job;
       if (base.action == RemoteActions.send) {
@@ -558,6 +571,14 @@ class StRepository {
       }
       if (job.id != base.requestId || job.action != base.action) {
         return _markPendingUnknown(base, 'RECOVERY_UNSUPPORTED');
+      }
+      if (existingJob != null) {
+        // 迟到/并发的旧 observe 或旧回执只能落后，不能把终态降回处理中，
+        // 也不能回退到更早的服务器更新时间。
+        if (job.updated < existingJob.updated) return base;
+        if (existingTerminal && !RemoteJobStates.isTerminal(job.state)) {
+          return base;
+        }
       }
       if (base.state == PendingRequestState.sent &&
           base.job?.state == job.state &&

@@ -1,0 +1,10 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 迟到旧 observe 不能把已终态 send 回退为旧状态或旧时间戳
+00:00 +1: 迟到精确回执不能把已终态的非 send 任务回退
+00:00 +2: epoch 重置后的 unknown 不被迟到旧 epoch observe 复活
+00:00 +3: 插件升级不匹配后的 unknown 不被旧版本 observe 复活
+00:00 +4: 临时查无回执的 unknown 仍可在之后同作用域收到真实回执
+00:00 +5: 已收到终态回执后 epoch 或插件版本变化不把结果改成 unknown
+00:00 +6: (tearDownAll)
+00:00 +6: All tests passed!

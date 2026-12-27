@@ -1,0 +1,67 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 迟到旧 observe 不能把已终态 send 回退为旧状态或旧时间戳
+00:00 +0 -1: 迟到旧 observe 不能把已终态 send 回退为旧状态或旧时间戳 [E]
+  Expected: 'done'
+    Actual: 'claimed'
+     Which: is different.
+            Expected: done
+              Actual: claimed
+                      ^
+             Differ at offset 0
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\pending_stale_resolve_test.dart 138:7          main.<fn>
+
+00:00 +0 -1: 迟到精确回执不能把已终态的非 send 任务回退
+00:00 +0 -2: 迟到精确回执不能把已终态的非 send 任务回退 [E]
+  Expected: 'done'
+    Actual: 'replied'
+     Which: is different.
+            Expected: done
+              Actual: replied
+                      ^
+             Differ at offset 0
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\pending_stale_resolve_test.dart 187:5          main.<fn>
+
+00:00 +0 -2: epoch 重置后的 unknown 不被迟到旧 epoch observe 复活
+00:00 +0 -3: epoch 重置后的 unknown 不被迟到旧 epoch observe 复活 [E]
+  Expected: 'unknown'
+    Actual: 'sent'
+     Which: is different.
+            Expected: unknown
+              Actual: sent
+                      ^
+             Differ at offset 0
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\pending_stale_resolve_test.dart 227:5          main.<fn>
+
+00:00 +0 -3: 插件升级不匹配后的 unknown 不被旧版本 observe 复活
+00:00 +0 -4: 插件升级不匹配后的 unknown 不被旧版本 observe 复活 [E]
+  Expected: 'unknown'
+    Actual: 'sent'
+     Which: is different.
+            Expected: unknown
+              Actual: sent
+                      ^
+             Differ at offset 0
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\pending_stale_resolve_test.dart 277:5          main.<fn>
+
+00:00 +0 -4: 临时查无回执的 unknown 仍可在之后同作用域收到真实回执
+00:00 +1 -4: (tearDownAll)
+00:00 +1 -4: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: epoch 重置后的 unknown 不被迟到旧 epoch observe 复活
+  T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 插件升级不匹配后的 unknown 不被旧版本 observe 复活
+  T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 迟到旧 observe 不能把已终态 send 回退为旧状态或旧时间戳
+  T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 迟到精确回执不能把已终态的非 send 任务回退

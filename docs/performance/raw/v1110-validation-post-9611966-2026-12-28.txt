@@ -1,0 +1,53 @@
+### round 1
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+00:02 +40: test\client_test.dart: (tearDownAll)
+00:02 +40: All tests passed!
+00:00 +123: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +124: All tests passed!
+01:03 +402: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: (tearDownAll)
+01:03 +402: All tests passed!
+### round 2
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+00:02 +40: test\client_test.dart: (tearDownAll)
+00:02 +40: All tests passed!
+00:00 +123: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +124: All tests passed!
+00:55 +402: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+00:55 +402: All tests passed!
+### round 3
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!
+00:02 +40: test\client_test.dart: (tearDownAll)
+00:02 +40: All tests passed!
+00:00 +123: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +124: All tests passed!
+01:14 +402: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+01:14 +402: All tests passed!
+== analyze_protocol
+Analyzing st_protocol...
+No issues found!
+== analyze_client
+Analyzing st_client...
+No issues found!
+== analyze_render
+Analyzing st_render_assets...
+No issues found!
+== analyze_app
+Analyzing app...
+No issues found! (ran in 2.3s)
+== tooling_version
+PASS: version 1.110.0+115 matches pubspec.yaml, config.dart and Android Gradle wiring
+== tooling_ci_contract
+PASS: CI workflow contains all 13 required format/analyze/test/version checks
+== tooling_tests
+----------------------------------------------------------------------
+Ran 9 tests in 0.014s
+
+OK
+== format
+Formatted 157 files (0 changed) in 0.74 seconds.
+== lock_diff
+== RESULT fail=0
+VALIDATION post_9611966 OK v1.110.0+115

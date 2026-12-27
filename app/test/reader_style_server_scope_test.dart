@@ -89,11 +89,11 @@ void main() {
 
     expect(
       (await reopened.loadKv(_serverKey(_baseA), account: _handle))?.value,
-      {'font': 22.0, 'line': 1.8},
+      {'font': 22.0, 'line': 1.8, 'para': 1.2},
     );
     expect(
       (await reopened.loadKv(_serverKey(_baseB), account: _handle))?.value,
-      {'font': 16.0, 'line': 1.6},
+      {'font': 16.0, 'line': 1.6, 'para': 1.2},
     );
 
     final containerAAgain = _container(reopened, _baseA);
@@ -152,7 +152,7 @@ void main() {
     await container.read(readerStyleProvider.notifier).setFontSize(18);
     expect(
       (await reopened.loadKv(_serverKey(_baseA), account: _handle))?.value,
-      {'font': 18.0, 'line': 1.45},
+      {'font': 18.0, 'line': 1.45, 'para': 1.2},
     );
     expect(
       (await reopened.loadKv('setting|reader_style', account: _handle))?.value,

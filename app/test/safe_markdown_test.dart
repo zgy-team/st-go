@@ -59,4 +59,25 @@ void main() {
     );
     expect(find.byType(HtmlElementView), findsNothing);
   });
+
+  testWidgets('SafeMarkdown 把单换行中文正文分段并留出段间距', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(width: 320, child: SafeMarkdown('雨停了。\n她推开门。')),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final first = find.textContaining('雨停了', findRichText: true);
+    final second = find.textContaining('她推开门', findRichText: true);
+    expect(first, findsOneWidget);
+    expect(second, findsOneWidget);
+    expect(
+      tester.getRect(second).top,
+      greaterThanOrEqualTo(tester.getRect(first).bottom + 8),
+      reason: '单换行的两段正文应有可见段间距，而不是挤在同一段内',
+    );
+  });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/reader_style.dart';
+import 'package:st_go/core/safe_markdown.dart';
 import 'package:st_go/core/session_store.dart';
 import 'package:st_go/features/settings/settings_page.dart';
 import 'package:st_go/state/providers.dart';
@@ -90,6 +91,28 @@ void main() {
     expect(db.rows['$_handle|${readerStyleKvKey(_base)}']!.value, {
       'font': 22.0,
       'line': 1.45,
+      'para': 1.2,
+    });
+  });
+
+  test('阅读样式：段间距调整立即保存，旧加载晚到不会改回', () async {
+    final db = _dbWithOldStyle();
+    final container = _container(db);
+
+    container.listen(readerStyleProvider, (_, _) {});
+    await Future<void>.delayed(Duration.zero);
+    await container
+        .read(readerStyleProvider.notifier)
+        .setParagraphSpacing(1.75);
+    expect(container.read(readerStyleProvider).paragraphSpacing, 1.75);
+
+    db.gate.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(readerStyleProvider).paragraphSpacing, 1.75);
+    expect(db.rows['$_handle|${readerStyleKvKey(_base)}']!.value, {
+      'font': 15.0,
+      'line': 1.45,
+      'para': 1.75,
     });
   });
 
@@ -112,6 +135,7 @@ void main() {
     expect(db.rows['$_handle|${readerStyleKvKey(_base)}']!.value, {
       'font': 15.0,
       'line': 1.45,
+      'para': 1.2,
     });
   });
 
@@ -147,6 +171,7 @@ void main() {
     expect(db.rows['$_handle|${readerStyleKvKey(_base)}']!.value, {
       'font': 24.0,
       'line': 1.45,
+      'para': 1.2,
     });
 
     // 旧样式加载随后返回：页面预览、滑杆值都不能被旧值覆盖。
@@ -158,9 +183,10 @@ void main() {
       24,
       reason: '设置页字号滑杆不能因旧加载晚到回退',
     );
-    final preview = tester.widget<Text>(
-      find.text('预览：她抬起头，窗外的雨还没停。\n第二行看看行高合不合适。'),
+    final preview = tester.widget<SafeMarkdown>(
+      find.byKey(const ValueKey('settings-paragraph-preview')),
     );
     expect(preview.style?.fontSize, 24);
+    expect(preview.paragraphSpacing, closeTo(24 * 1.2, 0.001));
   });
 }

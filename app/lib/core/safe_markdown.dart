@@ -2,6 +2,8 @@ import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:st_render_assets/st_render_assets.dart';
 
+import 'prose_paragraphs.dart';
+
 /// 正文中 Markdown/HTML 图片被屏蔽时的替代文字。
 ///
 /// 聊天里的同源配图由 bbi_image 槽位和 `ChatImageCache` 单独加载，不能
@@ -21,18 +23,25 @@ class SafeMarkdown extends StatelessWidget {
     super.key,
     this.style,
     this.sanitizeInput = false,
+    this.paragraphSpacing,
   });
 
   final String data;
   final TextStyle? style;
   final bool sanitizeInput;
 
+  /// 相邻段落之间的额外空白（逻辑像素）；为空时按正文字号取 1em。
+  final double? paragraphSpacing;
+
   @override
   Widget build(BuildContext context) {
     final source = sanitizeInput ? sanitizeHtml(data) : data;
+    final fontSize = style?.fontSize ?? 14;
+    final blockSpacing = paragraphSpacing ?? fontSize;
     return GptMarkdown(
-      source,
+      formatProseParagraphs(source),
       style: style,
+      styleSheet: GptMarkdownStyleSheet(blockSpacing: blockSpacing),
       imageBuilder: (context, imageUrl, width, height) =>
           const _BlockedMarkdownImage(),
       htmlTags: _safeHtmlTags,

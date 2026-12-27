@@ -7,6 +7,7 @@ import '../../core/app_db.dart';
 import '../../core/config.dart';
 import '../../core/diagnostics.dart';
 import '../../core/reader_style.dart';
+import '../../core/safe_markdown.dart';
 import '../../state/providers.dart';
 
 /// 「我的」：外观、服务器会话、关于。
@@ -203,6 +204,24 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ref.read(readerStyleProvider.notifier).setLineHeight(v),
           ),
           Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Row(
+              children: [
+                const Expanded(child: Text('段间距')),
+                Text('${reader.paragraphSpacing.toStringAsFixed(2)} 倍'),
+              ],
+            ),
+          ),
+          Slider(
+            value: reader.paragraphSpacing,
+            min: ReaderStyle.minParagraphSpacing,
+            max: ReaderStyle.maxParagraphSpacing,
+            divisions: 6,
+            label: '${reader.paragraphSpacing.toStringAsFixed(2)} 倍',
+            onChanged: (v) =>
+                ref.read(readerStyleProvider.notifier).setParagraphSpacing(v),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Container(
               width: double.infinity,
@@ -211,12 +230,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                '预览：她抬起头，窗外的雨还没停。\n第二行看看行高合不合适。',
+              child: SafeMarkdown(
+                key: const ValueKey('settings-paragraph-preview'),
+                '预览：她抬起头，窗外的雨还没停。\n'
+                '第二段看看行高和段间距合不合适。',
                 style: TextStyle(
                   fontSize: reader.fontSize,
                   height: reader.lineHeight,
                 ),
+                paragraphSpacing: reader.paragraphSpacing * reader.fontSize,
               ),
             ),
           ),

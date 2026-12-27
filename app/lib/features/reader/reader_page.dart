@@ -45,6 +45,7 @@ typedef _TileSignature = ({
   int swipeCount,
   bool highlight,
   TextStyle textStyle,
+  double paragraphSpacing,
   String imagePaths,
   int imageSlotCount,
   ChatImageCache? imageCache,
@@ -540,6 +541,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
     required bool Function()? imageCanSave,
     required Listenable? imageInvalidation,
     required TextStyle textStyle,
+    required double paragraphSpacing,
   }) {
     final multiple = count > 1;
     final signature = (
@@ -553,6 +555,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       swipeCount: multiple ? count : 1,
       highlight: _focusIndex == i,
       textStyle: textStyle,
+      paragraphSpacing: paragraphSpacing,
       imagePaths: imagePaths.join('\u0000'),
       imageSlotCount: imageSlotCount,
       imageCache: imageCache,
@@ -578,6 +581,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
       imageCanSave: imageCanSave,
       imageInvalidation: imageInvalidation,
       textStyle: textStyle,
+      paragraphSpacing: paragraphSpacing,
     );
     _tileCache[m.index] = (signature: signature, widget: widget);
     return widget;
@@ -2181,6 +2185,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
                                         fontSize: style.fontSize,
                                         height: style.lineHeight,
                                       ),
+                                      paragraphSpacing:
+                                          style.paragraphSpacing *
+                                          style.fontSize,
                                     );
                                   },
                                 ),
@@ -2300,6 +2307,7 @@ class _MessageTile extends StatefulWidget {
     required this.swipeCount,
     required this.onShiftSwipe,
     required this.textStyle,
+    required this.paragraphSpacing,
     required this.imagePaths,
     required this.imageSlotCount,
     required this.imageCache,
@@ -2319,6 +2327,7 @@ class _MessageTile extends StatefulWidget {
   final int swipeCount;
   final ValueChanged<int> onShiftSwipe;
   final TextStyle textStyle;
+  final double paragraphSpacing;
   final List<String> imagePaths;
   final int imageSlotCount;
   final ChatImageCache? imageCache;
@@ -2371,7 +2380,11 @@ class _MessageTileState extends State<_MessageTile> {
               textStyle: widget.textStyle,
               onTapUrl: (_) async => false,
             )
-          : SafeMarkdown(text, style: widget.textStyle);
+          : SafeMarkdown(
+              text,
+              style: widget.textStyle,
+              paragraphSpacing: widget.paragraphSpacing,
+            );
       children.add(
         foldable
             ? Column(

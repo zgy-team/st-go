@@ -9,6 +9,7 @@ import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/device_profile.dart';
 import 'package:st_go/core/repository.dart';
+import 'package:st_go/core/safe_markdown.dart';
 import 'package:st_go/core/session_store.dart';
 import 'package:st_go/core/sync_coordinator.dart';
 import 'package:st_go/features/reader/reader_page.dart';
@@ -1082,6 +1083,85 @@ void main() {
       );
       expect(find.textContaining('迟到正文', findRichText: true), findsWidgets);
       expect(find.textContaining('迟到未闭合'), findsNothing);
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('阅读器：单换行正文分段显示、原始消息不变且段间距偏好生效', (tester) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody = '<content>雨停了。\n她推开门，风从走廊尽头吹来。</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-prose-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+      await db.saveKv(readerStyleKvKey('https://st.test'), {
+        'font': 16.0,
+        'line': 1.6,
+        'para': 1.75,
+      }, account: 'alice');
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            tester
+                .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+                .any(
+                  (w) => w.data.contains('雨停了') && w.paragraphSpacing == 28.0,
+                ) &&
+            find
+                .textContaining('她推开门', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+        reason: '单换行正文与账号阅读样式完成渲染',
+      );
+      final first = find.textContaining('雨停了', findRichText: true);
+      final second = find.textContaining('她推开门', findRichText: true);
+      expect(first, findsOneWidget);
+      expect(second, findsOneWidget);
+      expect(
+        tester.getRect(second).top,
+        greaterThanOrEqualTo(tester.getRect(first).bottom + 20),
+        reason: '字号 16、段间距 1.75 倍应产生可见段间留白',
+      );
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .where((w) => w.data.contains('雨停了'))
+          .single;
+      expect(rendered.style?.fontSize, 16);
+      expect(rendered.style?.height, 1.6);
+      expect(rendered.paragraphSpacing, closeTo(16 * 1.75, 0.001));
+      expect(
+        client.messages.single.mes,
+        rawBody,
+        reason: '段落增强只发生在显示层，不能改写服务器原始正文',
+      );
     } finally {
       coordinator.dispose();
       await db.close();

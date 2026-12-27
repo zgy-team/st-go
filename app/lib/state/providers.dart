@@ -422,6 +422,12 @@ class ReaderStyleNotifier extends Notifier<ReaderStyle> {
     await _save();
   }
 
+  Future<void> setParagraphSpacing(double v) async {
+    _revision++;
+    state = state.copyWith(paragraphSpacing: v);
+    await _save();
+  }
+
   Future<void> reset() async {
     _revision++;
     state = const ReaderStyle();

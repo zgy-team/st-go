@@ -74,6 +74,12 @@ class _FakeClient extends SillyTavernClient {
 
   Future<RemoteObserve> Function(RemoteTarget target)? onObserve;
   Future<List<ChatMessage>> Function(String avatar, String chat)? onChat;
+  Future<RemoteJob?> Function({
+    required RemoteTarget target,
+    required String epoch,
+    required String requestId,
+  })?
+  onRecovery;
   Future<RemoteJob> Function({
     required RemoteTarget target,
     required String epoch,
@@ -88,6 +94,7 @@ class _FakeClient extends SillyTavernClient {
   int observeCalls = 0;
   int chatCalls = 0;
   int enqueueCalls = 0;
+  int recoveryCalls = 0;
   int imageFetches = 0;
 
   @override
@@ -116,6 +123,18 @@ class _FakeClient extends SillyTavernClient {
     final f = onChat;
     if (f == null) return _msgs(const ['默认']);
     return f(avatar, chat);
+  }
+
+  @override
+  Future<RemoteJob?> remoteRecoveryStatus({
+    required RemoteTarget target,
+    required String epoch,
+    required String requestId,
+  }) async {
+    recoveryCalls++;
+    final f = onRecovery;
+    if (f == null) return null;
+    return f(target: target, epoch: epoch, requestId: requestId);
   }
 
   @override
@@ -2177,6 +2196,139 @@ void main() {
       expect(clearedDraft, isNull);
     } finally {
       if (!releaseObserve.isCompleted) releaseObserve.complete();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      coordinator.dispose();
+      imageCache.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-reader-unknown-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(hours: 1),
+      backgroundInterval: const Duration(hours: 1),
+      queuePollInterval: const Duration(hours: 1),
+      repliedPollInterval: const Duration(hours: 1),
+    );
+    final imageCache = ChatImageCache(
+      scope: 'test',
+      fetch: client.fetchChatImage,
+    );
+    const target = RemoteTarget(avatar: 'alice.png', chat: 'chat1');
+    client.onRecovery = ({
+      required target,
+      required epoch,
+      required requestId,
+    }) async => _job(requestId, RemoteJobStates.queued);
+    final legacy = PendingRequest(
+      requestId: 'req-legacy',
+      target: target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.unknown,
+      text: '电脑可能已经收到',
+      error: 'RECOVERY_UNSUPPORTED',
+      account: 'alice',
+      serverVersion: '0.1.22',
+      createdAt: 1,
+      updatedAt: 2,
+    );
+    try {
+      await tester.runAsync(
+        () => db.savePending(repo.baseUrl, 'alice', legacy),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            syncCoordinatorProvider.overrideWithValue(coordinator),
+            chatImageCacheProvider.overrideWithValue(imageCache),
+          ],
+          child: const MaterialApp(
+            home: ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+          ),
+        ),
+      );
+      final composer = find.byWidgetPredicate(
+        (w) =>
+            w is TextField &&
+            w.decoration?.hintText == '输入消息…' &&
+            w.controller != null,
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            find.textContaining('默认').evaluate().isNotEmpty &&
+            composer.evaluate().isNotEmpty &&
+            find.textContaining('无法确认').evaluate().isNotEmpty,
+        reason: '旧请求被加载并显示待人工核对',
+      );
+      // 旧请求为 unknown 时仍挡住新发送，不额外发起 observe 或 enqueue。
+      await _pumpUntil(
+        tester,
+        () => client.observeCalls > 0,
+        reason: '阅读器首次自动对账',
+      );
+      final observesBefore = client.observeCalls;
+      await tester.enterText(composer, '人工解除后继续输入');
+      await tester.tap(find.byTooltip('发送'));
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('上一条请求还没有确认结果').evaluate().isNotEmpty,
+        reason: 'unknown 仍提示上一条未确认',
+      );
+      expect(client.observeCalls, observesBefore);
+      expect(client.enqueueCalls, 0);
+      expect(tester.widget<TextField>(composer).controller?.text, '人工解除后继续输入');
+
+      // 电脑页已把解除结果持久化为 acknowledged，并通知读者清掉提示。
+      final acknowledged = legacy.copyWith(
+        state: PendingRequestState.acknowledged,
+        updatedAt: 3,
+      );
+      await tester.runAsync(
+        () => db.savePending(repo.baseUrl, 'alice', acknowledged),
+      );
+      coordinator.trackPending(acknowledged);
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('无法确认').evaluate().isEmpty,
+        reason: '人工解除后清空旧提示',
+      );
+      await tester.tap(find.byTooltip('发送'));
+      await _pumpUntil(
+        tester,
+        () => client.enqueueCalls == 1,
+        reason: '人工解除后新发送进入入队',
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(client.enqueueCalls, 1);
+      final rows = await tester.runAsync(
+        () => repo.listPendingForTarget(target.avatar, target.chat),
+      );
+      expect(rows, hasLength(2));
+      final oldRow = rows!.singleWhere((r) => r.requestId == 'req-legacy');
+      expect(oldRow.state, PendingRequestState.acknowledged);
+      final newRow = rows.singleWhere((r) => r.requestId != 'req-legacy');
+      expect(newRow.state, PendingRequestState.sent);
+    } finally {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
       coordinator.dispose();

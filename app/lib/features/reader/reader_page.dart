@@ -1250,7 +1250,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   void _applyPending(PendingRequest? resolved) {
     if (!mounted) return;
-    if (resolved == null) {
+    if (resolved == null ||
+        resolved.state == PendingRequestState.acknowledged) {
       if (_pending == null) return;
       setState(() {
         _pending = null;
@@ -1335,7 +1336,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with RouteAware {
 
   bool _guardUnresolvedPending() {
     final active = _pending;
-    if (active != null && pendingNeedsReconcile(active)) {
+    if (active != null && StRepository.blocksNewRequest(active)) {
       _showSnack('上一条请求还没有确认结果，请先等待或到电脑页核对，不要重复发送');
       setState(() => _sendStatus = describePendingRequest(active));
       return false;

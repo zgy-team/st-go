@@ -1,5 +1,7 @@
 import 'package:st_protocol/st_protocol.dart';
 
+import '../../core/repository.dart';
+
 /// 状态卡的语义色调（界面据此选图标与颜色）。
 enum RemoteTone { ready, waiting, blocked, offline }
 
@@ -182,6 +184,9 @@ String remoteActionLabel(String action) {
 
 /// 待定请求在界面上的状态文案（阅读器输入条、电脑页恢复提示共用）。
 String describePendingRequest(PendingRequest p) {
+  if (p.state == PendingRequestState.acknowledged) {
+    return '${remoteActionLabel(p.action)}已在电脑核对，本地占用已解除；不会自动重发';
+  }
   if (p.state == PendingRequestState.unknown) {
     final why = p.error.isEmpty
         ? ''
@@ -215,15 +220,8 @@ String describePendingRequest(PendingRequest p) {
 }
 
 /// 这条待定请求还要再 observe 核对：queued，或 sent 且任务还没有终态。
-bool pendingNeedsReconcile(PendingRequest p) {
-  if (p.state == PendingRequestState.queued ||
-      p.state == PendingRequestState.unconfirmed) {
-    return true;
-  }
-  if (p.state != PendingRequestState.sent) return false;
-  final job = p.job;
-  return job == null || !RemoteJobStates.isTerminal(job.state);
-}
+bool pendingNeedsReconcile(PendingRequest p) =>
+    StRepository.needsLiveReconcile(p);
 
 /// 电脑页「待确认请求」要不要列出来：需核对，或者 failed / unknown 等用户去核对。
 bool pendingNeedsAttention(PendingRequest p) =>
@@ -234,7 +232,8 @@ bool pendingNeedsAttention(PendingRequest p) =>
 /// 请求已经有定论（终态、failed 或 unknown），不用再等回执。
 bool pendingSettled(PendingRequest p) {
   if (p.state == PendingRequestState.failed ||
-      p.state == PendingRequestState.unknown) {
+      p.state == PendingRequestState.unknown ||
+      p.state == PendingRequestState.acknowledged) {
     return true;
   }
   if (p.state != PendingRequestState.sent) return false;

@@ -25,6 +25,8 @@ class _FakeServer {
 
   int recoveryCalls = 0;
   Map<String, Object?>? recoveryJob;
+  int recoveryHttpStatus = 0;
+  String recoveryErrorCode = 'REQUEST_CONFLICT';
 
   int chatGetCalls = 0;
   String chatReply = '默认回复';
@@ -128,7 +130,12 @@ class _FakeServer {
       }
     } else if (path == '/api/plugins/st-remote-poc/recovery-status') {
       recoveryCalls++;
-      req.response.write(jsonEncode({'job': recoveryJob}));
+      if (recoveryHttpStatus != 0) {
+        req.response.statusCode = recoveryHttpStatus;
+        req.response.write(jsonEncode({'error': recoveryErrorCode}));
+      } else {
+        req.response.write(jsonEncode({'job': recoveryJob}));
+      }
     } else {
       req.response.statusCode = 404;
     }
@@ -741,5 +748,238 @@ void main() {
     );
     expect(container.read(sessionProvider).loggedIn, isFalse);
     expect(File(p.join(dir.path, 'session.json')).existsSync(), isFalse);
+  });
+
+  group('send 精确回执与人工核对（Issue #2）', () {
+    Future<({_FakeServer server, StRepository repo})> setup({
+      required String serverVersion,
+      required int enqueueStatus,
+      required RemoteTarget target,
+    }) async {
+      final server = _FakeServer();
+      await server.start();
+      addTearDown(server.stop);
+      final db = await AppDb.open(path: inMemoryDatabasePath);
+      addTearDown(db.close);
+      final client = SillyTavernClient(baseUrl: server.baseUrl);
+      addTearDown(client.close);
+      await client.login(handle: 'u', password: 'p');
+      final repo = StRepository(client: client, db: db, account: 'u');
+      server.enqueueHttpStatus = enqueueStatus;
+      return (server: server, repo: repo);
+    }
+
+    test('未确认发送被列表截断：按原 ID 精确查到终态，不重发', () async {
+      final env = await setup(
+        serverVersion: '0.1.23',
+        enqueueStatus: 503,
+        target: _target,
+      );
+      final pending = await env.repo.sendPending(
+        target: _target,
+        text: '结果在截断列表外',
+        epoch: 'ep-1',
+        serverVersion: '0.1.23',
+      );
+      expect(pending.state, PendingRequestState.unconfirmed);
+      env.server.recoveryJob = RemoteJob(
+        id: pending.requestId,
+        action: RemoteActions.send,
+        state: RemoteJobStates.done,
+        created: 1,
+        updated: 9,
+      ).toJson();
+
+      final resolved = await env.repo.resolvePending(
+        pending,
+        _observe(serverVersion: '0.1.23'),
+      );
+      expect(env.server.recoveryCalls, 1, reason: '列表未命中时必须只读精确查询');
+      expect(resolved.state, PendingRequestState.sent);
+      expect(resolved.job?.state, RemoteJobStates.done);
+      expect(env.server.enqueueCalls, 1, reason: '绝不能自动重发');
+      expect(StRepository.blocksNewRequest(resolved), isFalse);
+    });
+
+    test('已接单但列表截断：精确查询确认 done 后释放旧 claimed', () async {
+      final env = await setup(
+        serverVersion: '0.1.23',
+        enqueueStatus: 0,
+        target: _target,
+      );
+      final pending = await env.repo.sendPending(
+        target: _target,
+        text: '已完成但被截断',
+        epoch: 'ep-1',
+        serverVersion: '0.1.23',
+      );
+      expect(pending.state, PendingRequestState.sent);
+      env.server.recoveryJob = RemoteJob(
+        id: pending.requestId,
+        action: RemoteActions.send,
+        state: RemoteJobStates.textDone,
+        created: 1,
+        updated: 10,
+      ).toJson();
+
+      final resolved = await env.repo.resolvePending(
+        pending,
+        _observe(serverVersion: '0.1.23'),
+      );
+      expect(env.server.recoveryCalls, 1);
+      expect(resolved.state, PendingRequestState.sent);
+      expect(resolved.job?.state, RemoteJobStates.textDone);
+      expect(resolved.job?.state, isNot(RemoteJobStates.unknown));
+      expect(StRepository.blocksNewRequest(resolved), isFalse);
+      expect(env.server.enqueueCalls, 1);
+    });
+
+    test('旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送', () async {
+      final env = await setup(
+        serverVersion: '0.1.22',
+        enqueueStatus: 503,
+        target: _target,
+      );
+      final pending = await env.repo.sendPending(
+        target: _target,
+        text: '旧插件无法核对',
+        epoch: 'ep-1',
+        serverVersion: '0.1.22',
+      );
+      env.server.recoveryHttpStatus = 409;
+      env.server.recoveryErrorCode = 'REQUEST_CONFLICT';
+      final resolved = await env.repo.resolvePending(
+        pending,
+        _observe(serverVersion: '0.1.22'),
+      );
+      expect(env.server.recoveryCalls, 1);
+      expect(resolved.state, PendingRequestState.unknown);
+      expect(resolved.state, isNot(PendingRequestState.failed));
+      expect(resolved.error, 'RECOVERY_UNSUPPORTED');
+      expect(StRepository.blocksNewRequest(resolved), isTrue);
+      await expectLater(
+        env.repo.sendPending(
+          target: _target,
+          text: '不能盲目重发',
+          epoch: 'ep-1',
+          serverVersion: '0.1.22',
+        ),
+        throwsA(
+          isA<StException>().having(
+            (e) => e.code,
+            'code',
+            'PENDING_UNRESOLVED',
+          ),
+        ),
+      );
+      expect(env.server.enqueueCalls, 1);
+    });
+
+    test('精确查询 null：待人工核对但不像失败那样放行新请求', () async {
+      final env = await setup(
+        serverVersion: '0.1.23',
+        enqueueStatus: 503,
+        target: _target,
+      );
+      final pending = await env.repo.sendPending(
+        target: _target,
+        text: '查无回执',
+        epoch: 'ep-1',
+        serverVersion: '0.1.23',
+      );
+      final resolved = await env.repo.resolvePending(
+        pending,
+        _observe(serverVersion: '0.1.23'),
+      );
+      expect(env.server.recoveryCalls, 1);
+      expect(resolved.state, PendingRequestState.unknown);
+      expect(resolved.error, 'QUEUE_EXPIRED');
+      expect(StRepository.blocksNewRequest(resolved), isTrue);
+    });
+
+    test('人工解除占用后放行新发送，旧核对迟到也不复活', () async {
+      final env = await setup(
+        serverVersion: '0.1.22',
+        enqueueStatus: 503,
+        target: _target,
+      );
+      final pending = await env.repo.sendPending(
+        target: _target,
+        text: '等人工核对',
+        epoch: 'ep-1',
+        serverVersion: '0.1.22',
+      );
+      env.server.recoveryHttpStatus = 409;
+      env.server.recoveryErrorCode = 'REQUEST_CONFLICT';
+      final observe = _observe(serverVersion: '0.1.22');
+      final unknown = await env.repo.resolvePending(pending, observe);
+      expect(unknown.state, PendingRequestState.unknown);
+      expect(StRepository.needsLiveReconcile(unknown), isFalse);
+
+      final acknowledged = await env.repo.acknowledgePending(unknown);
+      expect(acknowledged.state, PendingRequestState.acknowledged);
+      expect(acknowledged.error, 'RECOVERY_UNSUPPORTED');
+      expect(StRepository.blocksNewRequest(acknowledged), isFalse);
+      final stored = await env.repo.db.loadPending(
+        env.repo.baseUrl,
+        'u',
+        pending.requestId,
+      );
+      expect(stored?.state, PendingRequestState.acknowledged);
+
+      // 旧请求还在界面上的迟到核对不能把已解除占用改回 unknown。
+      final late = await env.repo.resolvePending(unknown, observe);
+      expect(late.state, PendingRequestState.acknowledged);
+      expect(env.server.recoveryCalls, 1, reason: '迟到调用不得再打网络');
+
+      env.server.enqueueHttpStatus = 0;
+      final next = await env.repo.sendPending(
+        target: _target,
+        text: '人工确认后发下一条',
+        epoch: 'ep-1',
+        serverVersion: '0.1.22',
+      );
+      expect(next.state, PendingRequestState.sent);
+      expect(env.server.enqueueCalls, 2);
+      expect(env.server.recoveryCalls, 1);
+    });
+
+    test('迟到的解除占用不覆盖已经核对到的终态', () async {
+      final env = await setup(
+        serverVersion: '0.1.23',
+        enqueueStatus: 503,
+        target: _target,
+      );
+      final pending = await env.repo.sendPending(
+        target: _target,
+        text: '其实已经完成',
+        epoch: 'ep-1',
+        serverVersion: '0.1.23',
+      );
+      env.server.recoveryJob = RemoteJob(
+        id: pending.requestId,
+        action: RemoteActions.send,
+        state: RemoteJobStates.done,
+        created: 1,
+        updated: 9,
+      ).toJson();
+      final done = await env.repo.resolvePending(
+        pending,
+        _observe(serverVersion: '0.1.23'),
+      );
+      expect(done.state, PendingRequestState.sent);
+      expect(done.job?.state, RemoteJobStates.done);
+
+      final staleAck = await env.repo.acknowledgePending(pending);
+      expect(staleAck.state, PendingRequestState.sent);
+      expect(staleAck.job?.state, RemoteJobStates.done);
+      final stored = await env.repo.db.loadPending(
+        env.repo.baseUrl,
+        'u',
+        pending.requestId,
+      );
+      expect(stored?.state, PendingRequestState.sent);
+      expect(stored?.job?.state, RemoteJobStates.done);
+    });
   });
 }

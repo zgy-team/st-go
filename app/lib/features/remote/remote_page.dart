@@ -232,6 +232,54 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
     }
   }
 
+  Future<void> _acknowledgePending(PendingRequest p) async {
+    if (_pendingBusy) return;
+    final repo = ref.read(repositoryProvider);
+    if (repo == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('解除本地占用？'),
+        content: const Text(
+          '只清除手机上的阻塞状态，不会重发或删除电脑端任务。\n'
+          '请先到电脑确认这条请求的最终结果，再解除占用。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('已确认，解除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !_isCurrentRepo(repo)) return;
+    setState(() => _pendingBusy = true);
+    try {
+      final updated = await repo.acknowledgePending(p);
+      if (!_isCurrentRepo(repo) || !mounted) return;
+      _coordinator?.trackPending(updated);
+      _pendingLoadSeq++;
+      setState(() {
+        _pendingRows = [
+          for (final r in _pendingRows)
+            if (r.requestId == updated.requestId) updated else r,
+        ].where(pendingNeedsAttention).toList();
+      });
+    } on StException catch (e) {
+      if (!_isCurrentRepo(repo) || !mounted) return;
+      _snack('解除占用失败：${e.userMessage}');
+    } on Object catch (e) {
+      if (!_isCurrentRepo(repo) || !mounted) return;
+      _snack('解除占用失败：$e');
+    } finally {
+      if (_isCurrentRepo(repo)) setState(() => _pendingBusy = false);
+    }
+  }
+
   void _snack(String text) {
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(text)));
@@ -422,37 +470,49 @@ class _RemotePageState extends ConsumerState<RemotePage> with RouteAware {
             ),
             const SizedBox(height: 4),
             Text(
-              '断网或重启留下的请求，不会自动重发；点「核对」只查电脑端结果。',
+              '断网或重启留下的请求，不会自动重发；点「核对」只查电脑端结果。'
+              '无法自动核对的请求会阻塞新发送，确认电脑结果后可解除本地占用。',
               style: theme.textTheme.bodySmall,
             ),
             for (final p in _pendingRows) ...[
               const Divider(height: 16),
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${p.target.avatar} / ${p.target.chat}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          describePendingRequest(p),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                  Text(
+                    '${p.target.avatar} / ${p.target.chat}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
                   ),
-                  if (pendingNeedsReconcile(p))
-                    TextButton(
-                      onPressed: _pendingBusy
-                          ? null
-                          : () => _reconcilePending(p),
-                      child: const Text('核对'),
+                  const SizedBox(height: 2),
+                  Text(
+                    describePendingRequest(p),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (pendingNeedsReconcile(p) ||
+                      p.state == PendingRequestState.unknown)
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        TextButton(
+                          onPressed: _pendingBusy
+                              ? null
+                              : () => _reconcilePending(p),
+                          child: Text(
+                            p.state == PendingRequestState.unknown
+                                ? '重新核对'
+                                : '核对',
+                          ),
+                        ),
+                        if (p.state == PendingRequestState.unknown)
+                          TextButton(
+                            onPressed: _pendingBusy
+                                ? null
+                                : () => _acknowledgePending(p),
+                            child: const Text('解除占用'),
+                          ),
+                      ],
                     ),
                 ],
               ),

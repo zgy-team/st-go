@@ -308,6 +308,15 @@ void main() {
     expect(pendingSettled(req(PendingRequestState.sent)), isFalse);
     expect(pendingSettled(req(PendingRequestState.failed)), isTrue);
     expect(pendingSettled(req(PendingRequestState.unknown)), isTrue);
+    expect(
+      pendingNeedsReconcile(req(PendingRequestState.acknowledged)),
+      isFalse,
+    );
+    expect(
+      pendingNeedsAttention(req(PendingRequestState.acknowledged)),
+      isFalse,
+    );
+    expect(pendingSettled(req(PendingRequestState.acknowledged)), isTrue);
   });
 }
 
@@ -356,6 +365,16 @@ void _pendingStatusTests() {
         p(PendingRequestState.unknown, error: 'QUEUE_RESET'),
       ),
       contains('不会自动重发'),
+    );
+    expect(
+      describePendingRequest(
+        p(PendingRequestState.unknown, error: 'RECOVERY_UNSUPPORTED'),
+      ),
+      contains('无法核对'),
+    );
+    expect(
+      describePendingRequest(p(PendingRequestState.acknowledged)),
+      contains('本地占用已解除'),
     );
   });
 

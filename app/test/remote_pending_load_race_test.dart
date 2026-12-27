@@ -32,6 +32,18 @@ class _RaceClient extends SillyTavernClient {
     }
     return observe;
   }
+
+  @override
+  Future<RemoteJob?> remoteRecoveryStatus({
+    required RemoteTarget target,
+    required String epoch,
+    required String requestId,
+  }) async {
+    for (final job in observe.jobs) {
+      if (job.id == requestId) return job;
+    }
+    return null;
+  }
 }
 
 class _DelayedPendingRepo extends StRepository {
@@ -339,6 +351,47 @@ void main() {
       expect(tester.takeException(), isNull);
     } finally {
       h.repo.releasePausedLoad();
+      await h.dispose(tester);
+    }
+  });
+
+  testWidgets('无法自动核对的发送需确认后解除本地占用，取消则不变', (tester) async {
+    final h = await _pumpRemotePageWithPending(tester);
+    try {
+      await tester.tap(find.widgetWithText(TextButton, '核对'));
+      await _pumpUntil(
+        tester,
+        () => find.text('解除占用').evaluate().isNotEmpty,
+        reason: '查无回执转人工核对',
+      );
+      expect(find.text('重新核对'), findsOneWidget);
+      expect(find.textContaining('不会自动重发'), findsWidgets);
+
+      await tester.tap(find.widgetWithText(TextButton, '解除占用'));
+      await tester.pumpAndSettle();
+      expect(find.text('解除本地占用？'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, '取消'));
+      await tester.pumpAndSettle();
+      expect(find.text('待确认请求（1）'), findsOneWidget);
+      var rows = await tester.runAsync(() => h.repo.listPendingServer());
+      expect(rows!.single.state, PendingRequestState.unknown);
+
+      await tester.tap(find.widgetWithText(TextButton, '解除占用'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '已确认，解除'));
+      await _pumpUntil(
+        tester,
+        () => find.text('待确认请求（1）').evaluate().isEmpty,
+        reason: '确认解除后卡片消失',
+      );
+      rows = await tester.runAsync(() => h.repo.listPendingServer());
+      expect(rows, hasLength(1));
+      expect(rows!.single.state, PendingRequestState.acknowledged);
+      expect(rows.single.error, 'QUEUE_EXPIRED');
+      expect(StRepository.blocksNewRequest(rows.single), isFalse);
+      expect(StRepository.needsLiveReconcile(rows.single), isFalse);
+      expect(tester.takeException(), isNull);
+    } finally {
       await h.dispose(tester);
     }
   });

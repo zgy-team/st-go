@@ -447,6 +447,103 @@ void main() {
     );
   });
 
+  test('旧插件拒绝精确核对：转人工核对停止轮询与保活，但本地仍阻塞新发送', () async {
+    final keep = _KeepAlive();
+    await open();
+    coordinator.dispose();
+    coordinator = SyncCoordinator(
+      repo: repo,
+      keepAlive: keep.hooks,
+      idleInterval: const Duration(milliseconds: 25),
+      queuePollInterval: const Duration(milliseconds: 10),
+      repliedPollInterval: const Duration(milliseconds: 10),
+    );
+    await sub.cancel();
+    events = [];
+    sub = coordinator.events.listen(events.add);
+    client.onObserve = (t) async => _obs(chatVersion: 'v1');
+    client.onRecovery =
+        ({required target, required epoch, required requestId}) async =>
+            throw const StException(
+              StChannel.protocol,
+              'REQUEST_CONFLICT',
+              statusCode: 409,
+            );
+    final pending = PendingRequest(
+      requestId: 'req-old-plugin',
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.unconfirmed,
+      text: '旧插件无法核对',
+      account: 'alice',
+      serverVersion: '0.1.22',
+      createdAt: 1,
+      updatedAt: 1,
+    );
+    coordinator.trackPending(pending);
+    await _waitFor(
+      () => lastPending()?.pending?.state == PendingRequestState.unknown,
+      reason: '转人工核对事件',
+    );
+    expect(lastPending()?.pending?.error, 'RECOVERY_UNSUPPORTED');
+    await _waitFor(
+      () =>
+          !coordinator.hasPendingWork &&
+          coordinator.scheduledTargets.isEmpty &&
+          keep.release == 1,
+      reason: '人工核对后停止自动轮询并释放保活',
+    );
+    expect(
+      coordinator.pendingFor(_target),
+      isNull,
+      reason: '后台不再自动轮询后移除会话，但数据库 unknown 仍阻塞新发送',
+    );
+    final recoveryCalls = client.recoveryCalls;
+    final observeCalls = client.observeCalls;
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(client.recoveryCalls, recoveryCalls);
+    expect(client.observeCalls, observeCalls);
+    expect(client.enqueueCalls, 0);
+    await expectLater(
+      repo.sendPending(
+        target: _target,
+        text: '不能趁人工核对时重复发送',
+        epoch: 'ep-1',
+        serverVersion: '0.1.22',
+      ),
+      throwsA(
+        isA<StException>().having((e) => e.code, 'code', 'PENDING_UNRESOLVED'),
+      ),
+    );
+    expect(client.enqueueCalls, 0);
+  });
+
+  test('人工解除占用事件清空待定状态，不发起观察或核对', () async {
+    await open();
+    final acknowledged = PendingRequest(
+      requestId: 'req-ack',
+      target: _target,
+      action: RemoteActions.send,
+      epoch: 'ep-1',
+      state: PendingRequestState.acknowledged,
+      text: '已人工核对',
+      error: 'RECOVERY_UNSUPPORTED',
+      account: 'alice',
+      serverVersion: '0.1.22',
+      createdAt: 1,
+      updatedAt: 2,
+    );
+    coordinator.trackPending(acknowledged);
+    expect(coordinator.pendingFor(_target), isNull);
+    expect(lastPending()?.pending, isNull);
+    expect(coordinator.hasPendingWork, isFalse);
+    expect(coordinator.scheduledTargets, isEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(client.observeCalls, 0);
+    expect(client.recoveryCalls, 0);
+  });
+
   test('快照增量 diff：新增、修改、删除及无变化可区分', () async {
     var version = 'v1';
     var current = _msgs(const ['A', 'B']);

@@ -139,9 +139,9 @@ class SyncCoordinator {
 
   bool get appActive => _appActive;
 
-  /// 当前是否还有待核对的任务（供测试/诊断）。
+  /// 当前是否还有需要自动轮询核对的任务（供测试/诊断）。
   bool get hasPendingWork => _sessions.values.any(
-    (s) => s.pending != null && StRepository.blocksNewRequest(s.pending!),
+    (s) => s.pending != null && StRepository.needsLiveReconcile(s.pending!),
   );
 
   /// 当前有定时器的目标（测试用）。
@@ -227,6 +227,15 @@ class SyncCoordinator {
   void trackPending(PendingRequest pending, {RemoteObserve? initialObserve}) {
     if (_disposed) return;
     final s = _session(pending.target);
+    if (pending.state == PendingRequestState.acknowledged) {
+      // 用户已人工解除占用：让读者清掉提示并释放保活，不自动发网络请求。
+      s.pending = null;
+      s.pendingLoaded = true;
+      _emit(SyncPendingEvent(pending.target, null));
+      _syncKeepAlive();
+      _cleanupIfIdle(s);
+      return;
+    }
     s.pending = pending;
     s.pendingLoaded = true;
     if (initialObserve != null) {
@@ -241,7 +250,7 @@ class SyncCoordinator {
     }
     _emit(SyncPendingEvent(pending.target, pending));
     _syncKeepAlive();
-    if (!StRepository.blocksNewRequest(pending)) {
+    if (!StRepository.needsLiveReconcile(pending)) {
       _cleanupIfIdle(s);
       return;
     }
@@ -359,7 +368,7 @@ class SyncCoordinator {
       !_disposed && s.generation == gen && identical(_sessions[s.target], s);
 
   bool _pendingActive(_Session s) =>
-      s.pending != null && StRepository.blocksNewRequest(s.pending!);
+      s.pending != null && StRepository.needsLiveReconcile(s.pending!);
 
   void _catchUp(_Session s) {
     if (!_online) {
@@ -654,7 +663,7 @@ class SyncCoordinator {
     int gen,
   ) async {
     final p = s.pending;
-    if (p == null || !StRepository.blocksNewRequest(p)) {
+    if (p == null || !StRepository.needsLiveReconcile(p)) {
       _syncKeepAlive();
       return;
     }
@@ -665,7 +674,15 @@ class SyncCoordinator {
       _syncKeepAlive();
       return;
     }
-    final resolved = await repo.resolvePending(p, observe);
+    final PendingRequest resolved;
+    try {
+      resolved = await repo.resolvePending(p, observe);
+    } on StException {
+      // 核对本身超时/断网/5xx：保留原待定请求，下一轮继续用原 ID 核对；
+      // 不能把观察到的聊天数据或快照当作失败回执。
+      _syncKeepAlive();
+      return;
+    }
     if (!_valid(s, gen)) return;
     if (s.pending?.requestId != p.requestId) return;
     final oldJob = p.job;
@@ -686,7 +703,7 @@ class SyncCoordinator {
       _emit(SyncPendingEvent(s.target, resolved));
     }
     _syncKeepAlive();
-    if (!StRepository.blocksNewRequest(resolved)) {
+    if (!StRepository.needsLiveReconcile(resolved)) {
       _cleanupIfIdle(s);
     }
   }

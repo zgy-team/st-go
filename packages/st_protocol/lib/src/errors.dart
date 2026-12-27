@@ -91,6 +91,8 @@ class StException implements Exception {
             return '电脑端插件版本不匹配，请更新插件';
           case 'QUEUE_EXPIRED':
             return '排队超时，请到电脑上核对后再发';
+          case 'RECOVERY_UNSUPPORTED':
+            return '电脑端无法核对这条请求的结果，请到电脑上确认后再决定是否解除占用';
           case 'RECEIPT_TIMEOUT':
             return '电脑端回执超时，请到电脑上核对结果';
           case 'PENDING_UNRESOLVED':

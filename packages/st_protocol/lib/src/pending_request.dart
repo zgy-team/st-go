@@ -18,6 +18,10 @@ class PendingRequestState {
 
   /// 无法确认结果（epoch 变了 / 插件查不到），去电脑核对，不自动重发。
   static const unknown = 'unknown';
+
+  /// 用户已在电脑端核对结果并主动解除本地阻塞。只解除占用，不重发或删除
+  /// 电脑端任务。
+  static const acknowledged = 'acknowledged';
 }
 
 final RegExp _slashLine = RegExp(r'^[\t ]*/', multiLine: true);

@@ -227,8 +227,10 @@ class StRepository {
   Future<List<PendingRequest>> listPendingServer({int limit = 50}) =>
       db.listPendingServer(baseUrl, account, limit: limit);
 
-  /// 同一聊天是否还有未定论的本地请求（queued / unconfirmed / 非终态 sent）。
-  static bool blocksNewRequest(PendingRequest p) {
+  /// 是否还要自动轮询核对：queued / unconfirmed / 非终态 sent。
+  ///
+  /// unknown、failed 与 acknowledged 已交人工或已有定论，不再自动打网络。
+  static bool needsLiveReconcile(PendingRequest p) {
     if (p.state == PendingRequestState.queued ||
         p.state == PendingRequestState.unconfirmed) {
       return true;
@@ -236,6 +238,37 @@ class StRepository {
     if (p.state != PendingRequestState.sent) return false;
     final job = p.job;
     return job == null || !RemoteJobStates.isTerminal(job.state);
+  }
+
+  /// 同一聊天是否还有未定论的本地请求（queued / unconfirmed / unknown /
+  /// 非终态 sent）。unknown 虽然不再自动轮询，但确认结果前不能盲目放行新发送。
+  static bool blocksNewRequest(PendingRequest p) {
+    if (p.state == PendingRequestState.queued ||
+        p.state == PendingRequestState.unconfirmed ||
+        p.state == PendingRequestState.unknown) {
+      return true;
+    }
+    if (p.state != PendingRequestState.sent) return false;
+    final job = p.job;
+    return job == null || !RemoteJobStates.isTerminal(job.state);
+  }
+
+  /// 用户在电脑端确认结果后解除本地 unknown 阻塞。
+  ///
+  /// 只改本地状态，不重发、不删除电脑端任务；与核对共用串行队列，若服务端
+  /// 已经推进到终态/其它状态则返回当前行，避免旧界面回调覆盖新结果。
+  Future<PendingRequest> acknowledgePending(PendingRequest pending) {
+    return _serialized(() async {
+      final stored = await db.loadPending(baseUrl, account, pending.requestId);
+      final current = stored ?? pending;
+      if (current.state != PendingRequestState.unknown) return current;
+      final updated = current.copyWith(
+        state: PendingRequestState.acknowledged,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      );
+      await db.savePending(baseUrl, account, updated);
+      return updated;
+    });
   }
 
   void _ensureNoneBlocking(List<PendingRequest> rows) {
@@ -395,56 +428,81 @@ class StRepository {
 
   /// 用一次 observe 结果核对待定请求（设计稿 §6.2 第 4 步）。
   ///
-  /// - epoch 变了 / 插件版本变了 / 非 send 查不到 → unknown（去电脑核对，不自动重发）
+  /// - epoch 变了 / 插件版本变了 / send 精确查询查不到或旧插件不支持核对 →
+  ///   unknown（去电脑核对，不自动重发）
   /// - 找到了任务 → sent + 最新 job
-  /// - 已确认 sent 但 observe.jobs 里没有（只保留最近若干条）→ 保持原样
+  /// - 非 send 已确认 sent 但 observe.jobs 里没有（只保留最近若干条）→ 保持原样
   ///
-  /// send 任务不走 recovery-status：插件对 send 会回 409 REQUEST_CONFLICT，
-  /// 它的 id 就是 requestId，直接从 observe.jobs 里找。
+  /// send 先在 observe.jobs 按 requestId 找；列表截断没找到时再调用
+  /// recovery-status 精确查询（st-remote 0.1.23+）。旧版 0.1.22 对 send 会回
+  /// 409 REQUEST_CONFLICT 或 {job:null}，只能保留 unknown 让人工核对，绝不能
+  /// 当作失败或自动重发。
   Future<PendingRequest> resolvePending(
     PendingRequest pending,
     RemoteObserve observe,
   ) {
     return _serialized(() async {
-      if (pending.epoch != observe.epoch) {
-        return _markPendingUnknown(pending, 'QUEUE_RESET');
+      final stored = await db.loadPending(baseUrl, account, pending.requestId);
+      // 用户已在电脑确认结果并解除占用：迟到/并发的旧核对不能把它复活。
+      if (stored?.state == PendingRequestState.acknowledged) return stored!;
+      final base = stored ?? pending;
+      if (base.epoch != observe.epoch) {
+        return _markPendingUnknown(base, 'QUEUE_RESET');
       }
-      if (pending.serverVersion.isNotEmpty &&
-          observe.serverVersion != pending.serverVersion) {
-        return _markPendingUnknown(pending, 'VERSION_MISMATCH');
+      if (base.serverVersion.isNotEmpty &&
+          observe.serverVersion != base.serverVersion) {
+        return _markPendingUnknown(base, 'VERSION_MISMATCH');
       }
       RemoteJob? job;
-      if (pending.action == RemoteActions.send) {
+      if (base.action == RemoteActions.send) {
         for (final j in observe.jobs) {
-          if (j.id == pending.requestId) {
+          if (j.id == base.requestId) {
             job = j;
             break;
           }
         }
-      } else {
+      }
+      if (job == null) {
         try {
           job = await client.remoteRecoveryStatus(
-            target: pending.target,
+            target: base.target,
             epoch: observe.epoch,
-            requestId: pending.requestId,
+            requestId: base.requestId,
           );
         } on StException catch (e) {
-          if (e.code == 'QUEUE_RESET' || e.code == 'REQUEST_CONFLICT') {
-            return _markPendingUnknown(pending, e.code);
+          if (e.code == 'QUEUE_RESET') {
+            return _markPendingUnknown(base, 'QUEUE_RESET');
+          }
+          if (base.action == RemoteActions.send) {
+            if (_isRecoveryUnsupported(e)) {
+              return _markPendingUnknown(base, 'RECOVERY_UNSUPPORTED');
+            }
+            rethrow;
+          }
+          if (e.code == 'REQUEST_CONFLICT') {
+            return _markPendingUnknown(base, e.code);
           }
           rethrow;
         }
       }
       if (job == null) {
-        if (pending.state == PendingRequestState.sent) return pending;
-        return _markPendingUnknown(pending, 'QUEUE_EXPIRED');
+        if (base.action == RemoteActions.send) {
+          // 服务端明确查无此任务：不能据此断言未执行或按失败放行新请求。
+          return _markPendingUnknown(base, 'QUEUE_EXPIRED');
+        }
+        if (base.state == PendingRequestState.sent) return base;
+        return _markPendingUnknown(base, 'QUEUE_EXPIRED');
       }
-      if (pending.state == PendingRequestState.sent &&
-          pending.job?.state == job.state &&
-          pending.job?.updated == job.updated) {
-        return pending;
+      if (base.action == RemoteActions.send &&
+          (job.id != base.requestId || job.action != base.action)) {
+        return _markPendingUnknown(base, 'RECOVERY_UNSUPPORTED');
       }
-      final updated = pending.copyWith(
+      if (base.state == PendingRequestState.sent &&
+          base.job?.state == job.state &&
+          base.job?.updated == job.updated) {
+        return base;
+      }
+      final updated = base.copyWith(
         state: PendingRequestState.sent,
         job: job,
         error: '',
@@ -453,6 +511,21 @@ class StRepository {
       await db.savePending(baseUrl, account, updated);
       return updated;
     });
+  }
+
+  /// 旧版插件可能把 send 的精确核对拒绝为参数/目标冲突，或直接没有该路由。
+  /// 只有这几类能力缺失才转人工核对；鉴权、限流、超时、5xx 等仍让调用方重试。
+  static bool _isRecoveryUnsupported(StException e) {
+    if (e.channel == StChannel.protocol) {
+      return e.code == 'REQUEST_CONFLICT' ||
+          e.code == 'INVALID_MESSAGE' ||
+          e.code == 'VERSION_MISMATCH' ||
+          e.code == 'UNSUPPORTED_CHAT';
+    }
+    if (e.channel == StChannel.network && e.code == 'HTTP') {
+      return e.statusCode == 404 || e.statusCode == 405 || e.statusCode == 501;
+    }
+    return false;
   }
 
   Future<PendingRequest> _markPendingUnknown(

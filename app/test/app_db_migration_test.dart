@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/reading_progress.dart';
+import 'package:st_protocol/st_protocol.dart';
 
 const _base = 'https://chat.example';
 const _avatar = 'alice.png';
@@ -707,6 +708,85 @@ void main() {
       isNull,
     );
     expect(await reopened.listReadingProgress(_base, 'bob'), hasLength(1));
+    await reopened.close();
+  });
+
+  test('v6→v5 回滚打开不删库：旧表、草稿与待定保留，再升级可读回进度', () async {
+    final path = await _newPath('v6_to_v5');
+    final db = await AppDb.open(path: path);
+    final record = ReadingProgress(
+      baseUrl: _base,
+      account: 'alice',
+      avatar: _avatar,
+      chat: _chat,
+      floorIndex: 42,
+      sendDate: 'd-42',
+      isUser: false,
+      swipeId: 0,
+      contentVersion: 'v42',
+      viewedSwipe: 0,
+      viewedContentVersion: 'v42',
+      stableIdentity: true,
+      anchorFraction: 0.4,
+      totalFloors: 2000,
+      fetchedAt: 20,
+      savedAt: 100,
+    );
+    await db.saveReadingProgress(record);
+    await db.saveKv('v6-key', 'keep-kv', account: 'alice');
+    await db.saveDraft(_base, 'alice', _avatar, _chat, 'keep-draft');
+    await db.savePending(
+      _base,
+      'alice',
+      PendingRequest(
+        requestId: 'req-rollback',
+        target: const RemoteTarget(avatar: _avatar, chat: _chat),
+        action: RemoteActions.send,
+        epoch: 'e1',
+        state: PendingRequestState.queued,
+        text: 'keep-pending',
+        account: 'alice',
+        createdAt: 1,
+        updatedAt: 1,
+      ),
+    );
+    await db.close();
+
+    // 模拟回滚到 v1.101：旧 App 只声明 user_version=5，没有 onDowngrade。
+    // sqflite 默认只写回版本号，不删除、不重建数据库。
+    final legacy = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(version: 5),
+    );
+    expect(await legacy.getVersion(), 5);
+    expect(await legacy.query('draft'), hasLength(1));
+    expect(await legacy.query('pending_request'), hasLength(1));
+    expect(await legacy.query('kv'), hasLength(1));
+    expect(await legacy.query('reading_progress'), hasLength(1));
+    await legacy.close();
+
+    final reopened = await AppDb.open(path: path);
+    expect(
+      (await reopened.loadReadingProgress(
+        _base,
+        'alice',
+        _avatar,
+        _chat,
+      ))?.floorIndex,
+      42,
+    );
+    expect(
+      (await reopened.loadDraft(_base, 'alice', _avatar, _chat))?.text,
+      'keep-draft',
+    );
+    expect(
+      (await reopened.loadPending(_base, 'alice', 'req-rollback'))?.text,
+      'keep-pending',
+    );
+    expect(
+      (await reopened.loadKv('v6-key', account: 'alice'))?.value,
+      'keep-kv',
+    );
     await reopened.close();
   });
 }

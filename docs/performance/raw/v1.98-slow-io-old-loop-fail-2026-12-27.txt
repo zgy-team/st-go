@@ -1,0 +1,43 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/.tmp_v198_old_loop_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: an object with length of <1>
+  Actual: []
+   Which: has length of <0>
+存储目录晚到时不能提前判定保存失败或丢失
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/.tmp_v198_old_loop_test.dart:474:9)
+<asynchronous suspension>
+#5      _withReader (file:///T:/Github/SillyTavern/APP/st-go/app/test/.tmp_v198_old_loop_test.dart:298:5)
+<asynchronous suspension>
+#6      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/.tmp_v198_old_loop_test.dart:452:5)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/.tmp_v198_old_loop_test.dart line 474
+The test description was:
+  慢存储目录等待超过固定轮询窗口时仍等待保存成功
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +0 -1: 慢存储目录等待超过固定轮询窗口时仍等待保存成功 [E]
+  Test failed. See exception logs above.
+  The test description was: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:03 +0 -1: (tearDownAll)
+00:03 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/.tmp_v198_old_loop_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功

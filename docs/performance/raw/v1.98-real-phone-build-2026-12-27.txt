@@ -1,0 +1,3 @@
+Running Gradle task 'assembleRelease'...                           65.5s
+√ Built build\app\outputs\flutter-apk\app-arm64-v8a-release.apk (13.2MB)
+BUILD_EXIT=0

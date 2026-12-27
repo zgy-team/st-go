@@ -1,0 +1,20 @@
+Analyzing st_protocol...
+No issues found!
+Analyzing st_client...
+No issues found!
+Analyzing st_render_assets...
+No issues found!
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  petitparser 7.3.0 (7.4.0 available)
+  test_api 0.7.14 (0.7.16 available)
+  xml 7.2.0 (7.4.0 available)
+Got dependencies!
+6 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing app...
+No issues found! (ran in 3.7s)
+Formatted 157 files (0 changed) in 0.77 seconds.

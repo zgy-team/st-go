@@ -22,6 +22,34 @@ final Uint8List _pngBytes = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
 );
 
+class _ImmersiveSwitchableSession extends SessionNotifier {
+  void setSession(SessionState next) => state = next;
+}
+
+final _immersiveActiveRepoProvider =
+    NotifierProvider<_ImmersiveActiveRepoNotifier, StRepository?>(
+      _ImmersiveActiveRepoNotifier.new,
+    );
+
+class _ImmersiveActiveRepoNotifier extends Notifier<StRepository?> {
+  @override
+  StRepository? build() => null;
+
+  void select(StRepository? repo) => state = repo;
+}
+
+final _immersiveActiveCoordinatorProvider =
+    NotifierProvider<_ImmersiveActiveCoordinatorNotifier, SyncCoordinator?>(
+      _ImmersiveActiveCoordinatorNotifier.new,
+    );
+
+class _ImmersiveActiveCoordinatorNotifier extends Notifier<SyncCoordinator?> {
+  @override
+  SyncCoordinator? build() => null;
+
+  void select(SyncCoordinator? coordinator) => state = coordinator;
+}
+
 class _ImmersiveFakeClient extends SillyTavernClient {
   _ImmersiveFakeClient(this.messages) : super(baseUrl: 'https://st.test');
 
@@ -115,6 +143,31 @@ List<ChatMessage> _messages({int count = 24, int imageOn = -1}) => [
                 },
               },
             },
+        },
+      );
+    }(),
+];
+
+List<ChatMessage> _bobMessages({int count = 24}) => [
+  for (var i = 0; i < count; i++)
+    () {
+      final text = 'B账号 第 $i 楼 正文。${'这是新账号的合成聊天文字。' * 8}';
+      final mes = '<content>$text</content>';
+      return ChatMessage(
+        index: i,
+        name: 'BobCharacter',
+        isUser: false,
+        sendDate: '2026-12-25 11:00:${i.toString().padLeft(2, '0')}',
+        mes: mes,
+        swipeId: 0,
+        swipes: [mes],
+        raw: {
+          'name': 'BobCharacter',
+          'is_user': false,
+          'send_date': '2026-12-25 11:00:${i.toString().padLeft(2, '0')}',
+          'mes': mes,
+          'swipe_id': 0,
+          'swipes': [mes],
         },
       );
     }(),
@@ -215,6 +268,169 @@ Future<void> _runWithReader(
     imageCache.dispose();
     coordinator.dispose();
     await db.close();
+    tempDir.deleteSync(recursive: true);
+  }
+}
+
+Future<void> _runImmersiveAccountSwitchScenario(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  databaseFactory = databaseFactoryFfiNoIsolate;
+
+  final tempDir = Directory.systemTemp.createTempSync('stgo-immersive-acct-');
+  late AppDb db;
+  await tester.runAsync(() async {
+    db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+  });
+  final aliceMessages = _messages(imageOn: -1);
+  final bobMessages = _bobMessages();
+  final clientA = _ImmersiveFakeClient(aliceMessages);
+  final clientB = _ImmersiveFakeClient(bobMessages);
+  final repoA = StRepository(client: clientA, db: db, account: 'alice');
+  final repoB = StRepository(client: clientB, db: db, account: 'bob');
+  final coordinatorA = SyncCoordinator(
+    repo: repoA,
+    idleInterval: const Duration(milliseconds: 25),
+    backgroundInterval: const Duration(milliseconds: 20),
+    queuePollInterval: const Duration(milliseconds: 15),
+    repliedPollInterval: const Duration(milliseconds: 15),
+  );
+  final coordinatorB = SyncCoordinator(
+    repo: repoB,
+    idleInterval: const Duration(milliseconds: 25),
+    backgroundInterval: const Duration(milliseconds: 20),
+    queuePollInterval: const Duration(milliseconds: 15),
+    repliedPollInterval: const Duration(milliseconds: 15),
+  );
+  final imageCache = ChatImageCache(
+    scope: 'immersive-acct-test',
+    fetch: clientA.fetchChatImage,
+  );
+  final container = ProviderContainer(
+    overrides: [
+      appDbProvider.overrideWithValue(db),
+      initialSessionProvider.overrideWithValue(
+        const StoredSession(
+          baseUrl: 'https://st.test',
+          handle: 'alice',
+          client: {'baseUrl': 'https://st.test'},
+        ),
+      ),
+      sessionProvider.overrideWith(_ImmersiveSwitchableSession.new),
+      repositoryProvider.overrideWith(
+        (ref) => ref.watch(_immersiveActiveRepoProvider),
+      ),
+      syncCoordinatorProvider.overrideWith(
+        (ref) => ref.watch(_immersiveActiveCoordinatorProvider),
+      ),
+      chatImageCacheProvider.overrideWithValue(imageCache),
+    ],
+  );
+  container.read(_immersiveActiveRepoProvider.notifier).select(repoA);
+  container
+      .read(_immersiveActiveCoordinatorProvider.notifier)
+      .select(coordinatorA);
+  final sessionClientB = SillyTavernClient(baseUrl: 'https://st.test');
+
+  try {
+    await tester.runAsync(() async {
+      await db.saveSnapshot(
+        repoA.baseUrl,
+        'alice',
+        'alice.png',
+        'chat1',
+        aliceMessages,
+      );
+      await db.saveSnapshot(
+        repoB.baseUrl,
+        'bob',
+        'alice.png',
+        'chat1',
+        bobMessages,
+      );
+    });
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: ThemeData(brightness: Brightness.light),
+          home: const ReaderPage(avatar: 'alice.png', chat: 'chat1'),
+        ),
+      ),
+    );
+    await _pumpUntil(
+      tester,
+      () => find
+          .textContaining('第 0 楼 正文', findRichText: true)
+          .evaluate()
+          .isNotEmpty,
+      reason: 'alice 正文',
+    );
+    await tester.tap(find.byTooltip('进入沉浸阅读'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsNothing);
+    await tester.tap(find.byTooltip('输入消息'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+      reason: 'alice 展开沉浸输入后应聚焦',
+    );
+
+    (container.read(sessionProvider.notifier) as _ImmersiveSwitchableSession)
+        .setSession(
+          SessionState(
+            client: sessionClientB,
+            baseUrl: 'https://st.test',
+            handle: 'bob',
+          ),
+        );
+    container.read(_immersiveActiveRepoProvider.notifier).select(repoB);
+    container
+        .read(_immersiveActiveCoordinatorProvider.notifier)
+        .select(coordinatorB);
+    await tester.pump();
+    await _pumpUntil(
+      tester,
+      () => find
+          .textContaining('B账号 第 0 楼 正文', findRichText: true)
+          .evaluate()
+          .isNotEmpty,
+      reason: 'bob 缓存正文',
+    );
+
+    expect(
+      find.byType(AppBar),
+      findsOneWidget,
+      reason: '切换账号后不能继承上一账号的沉浸头部隐藏状态',
+    );
+    expect(find.byTooltip('进入沉浸阅读'), findsOneWidget);
+    expect(find.byTooltip('退出沉浸阅读'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isFalse,
+      reason: '切换账号必须释放上一账号的输入焦点',
+    );
+    expect(
+      find.textContaining('这是沉浸阅读测试用的长段落文字', findRichText: true),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  } finally {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    container.dispose();
+    coordinatorA.dispose();
+    coordinatorB.dispose();
+    imageCache.dispose();
+    sessionClientB.close();
+    clientA.close();
+    clientB.close();
+    await tester.runAsync(() => db.close());
     tempDir.deleteSync(recursive: true);
   }
 }
@@ -370,5 +586,9 @@ void main() {
       keyboardInset: 300,
       themeMode: ThemeMode.dark,
     );
+  });
+
+  testWidgets('切换账号后不继承上一账号的沉浸阅读和输入焦点', (tester) async {
+    await _runImmersiveAccountSwitchScenario(tester);
   });
 }

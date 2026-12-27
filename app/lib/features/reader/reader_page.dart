@@ -1494,6 +1494,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _sending = false;
     _unconfirmedText = null;
     _newContentCount = 0;
+    // 沉浸阅读与输入焦点属于当前账号的阅读现场；切账号/退出后不得把旧账号
+    // 的沉浸状态和键盘焦点带给下一个账号，也不得在新正文回来时突然隐藏头部。
+    _immersive = false;
+    _immersiveComposer = false;
+    _inputFocus.unfocus();
     // 切换账号/协调器会重置输入与草稿状态；先把仍在防抖期或尚未落库的
     // 旧草稿写回原仓库，避免刚输入的内容丢失或已清空的草稿下次复活。
     final oldRepo = _repoRef;

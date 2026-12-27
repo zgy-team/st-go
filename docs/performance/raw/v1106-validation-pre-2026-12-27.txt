@@ -1,0 +1,26 @@
+=== ST-Go v1.106.0+111 pre-commit validation ===
+cwd=/t/Github/SillyTavern/APP/st-go
+baseSha=58dc79142123bea3078054a700c2f50ad8079694
+workingTree= M app/lib/core/config.dart; M app/lib/features/reader/reader_page.dart; M app/pubspec.yaml; M app/test/reader_immersive_mode_test.dart;?? .tmp_v1106_validate.sh;
+OK   version :: PASS: version 1.106.0+111 matches pubspec.yaml, config.dart and Android Gradle wiring
+OK   ci_contract :: PASS: CI workflow contains all 13 required format/analyze/test/version checks
+OK   tooling_tests :: OK
+OK   protocol_test_r1 :: 00:00 +19: All tests passed!
+OK   client_test_r1 :: 00:02 +40: All tests passed!
+OK   render_test_r1 :: 00:00 +124: All tests passed!
+OK   app_test_r1 :: 02:03 +398: All tests passed!
+OK   protocol_test_r2 :: 00:00 +19: All tests passed!
+OK   client_test_r2 :: 00:02 +40: All tests passed!
+OK   render_test_r2 :: 00:00 +124: All tests passed!
+OK   app_test_r2 :: 01:30 +398: All tests passed!
+OK   protocol_test_r3 :: 00:00 +19: All tests passed!
+OK   client_test_r3 :: 00:02 +40: All tests passed!
+OK   render_test_r3 :: 00:00 +124: All tests passed!
+OK   app_test_r3 :: 01:46 +398: All tests passed!
+OK   protocol_analyze :: No issues found!
+OK   client_analyze :: No issues found!
+OK   render_analyze :: No issues found!
+OK   app_analyze :: No issues found! (ran in 2.4s)
+OK   format :: Formatted 157 files (0 changed) in 0.74 seconds.
+OK   lock_diff ::
+VALIDATION PRE OK v1.106.0+111

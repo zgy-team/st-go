@@ -59,10 +59,10 @@ void main() {
       // 该 key 仅是进程内派生缓存键，不写入协议或用户数据。
       // v1.68.0（Issue #1）：标签投影语义变化，rendererVersion 升到 m1.6.0，
       // 请求 key 与渲染 key 随版本金样更新，旧派生缓存键自然失效。
-      // v1.79.0：混合大小写 bbi_image 的 prompt 隐藏改变显示语义，
-      // rendererVersion 升到 m1.6.1，使旧进程内/持久化派生缓存键失效。
-      expect(computeRequestKey(request), 'bb27028def090a99');
-      expect(result.cacheKey, 'b2a37f2cc8d1474a');
+      // v1.96.0：缓存 key 改为长度前缀字段编码，避免分隔符歧义；
+      // rendererVersion 升至 m1.6.2，旧进程内/持久化派生 key 全部失效并重建。
+      expect(computeRequestKey(request), '29fb9dbc73b11849');
+      expect(result.cacheKey, '7490c4ae3617525a');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

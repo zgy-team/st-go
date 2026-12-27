@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.6.1';
+const String rendererVersion = 'm1.6.2';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 
@@ -263,40 +263,40 @@ String _inputFingerprint(DisplayRequest request) {
   // 普通正则下电脑追加新楼会让所有旧楼 depth 顺移；归一化后旧楼请求 key
   // 不变，RenderCache 命中，不必整屏重算投影/正则。
   final depthRelevant = depthAffectsRequestKey(request);
-  final buffer = StringBuffer()
-    ..write(rendererVersion)
-    ..write('|')
-    ..write(request.chatKey)
-    ..write('|')
-    ..write(request.swipeIndex)
-    ..write('|')
-    ..write(
-      request.isUser
-          ? 'u'
-          : request.isSystem
-          ? 's'
-          : 'a',
-    )
-    ..write('|')
-    ..write(request.placement ?? request.resolvedPlacement)
-    ..write('|')
-    ..write(depthRelevant ? request.depth : '-')
-    ..write('|')
-    ..write(request.extraType)
-    ..write('|')
-    ..write(request.readerTags.join(','))
-    ..write('|')
-    ..write(request.characterName)
-    ..write('|')
-    ..write(request.userName)
-    ..write('|')
-    ..write(_regexFingerprint(request.regex))
-    ..write('|')
-    ..write(request.rawText)
-    ..write('|')
-    ..write(request.name)
-    ..write('|');
+  final buffer = StringBuffer();
+  _writeField(buffer, rendererVersion);
+  _writeField(buffer, request.chatKey);
+  _writeField(buffer, '${request.swipeIndex}');
+  _writeField(
+    buffer,
+    request.isUser
+        ? 'u'
+        : request.isSystem
+        ? 's'
+        : 'a',
+  );
+  _writeField(buffer, '${request.placement ?? request.resolvedPlacement}');
+  _writeField(buffer, depthRelevant ? '${request.depth}' : '-');
+  _writeField(buffer, request.extraType);
+  _writeField(buffer, '${request.readerTags.length}');
+  for (final tag in request.readerTags) {
+    _writeField(buffer, tag);
+  }
+  _writeField(buffer, request.characterName);
+  _writeField(buffer, request.userName);
+  _writeField(buffer, _regexFingerprint(request.regex));
+  _writeField(buffer, request.rawText);
+  _writeField(buffer, request.name);
   return buffer.toString();
+}
+
+/// 长度前缀编码一个字段，避免用户正文、名字、正则替换文本或 trim 中的
+/// `|`/`:`/`\u0001` 等分隔符让两个不同输入拼出相同缓存 key。
+void _writeField(StringBuffer buffer, String value) {
+  buffer
+    ..write(value.length)
+    ..write('|')
+    ..write(value);
 }
 
 bool _hasEffectiveDepthFilter(DisplayRegexConfig regex, int placement) {
@@ -314,28 +314,27 @@ bool _hasEffectiveDepthFilter(DisplayRegexConfig regex, int placement) {
 }
 
 String _regexFingerprint(DisplayRegexConfig regex) {
-  final b = StringBuffer(regex.disabled ? 'd' : 'e');
+  final b = StringBuffer();
+  _writeField(b, regex.disabled ? 'd' : 'e');
+  _writeField(b, '${regex.scripts.length}');
   for (final s in regex.scripts) {
-    b
-      ..write('|')
-      ..write(s.id)
-      ..write(':')
-      ..write(s.disabled ? '1' : '0')
-      ..write(s.promptOnly ? '1' : '0')
-      ..write(s.markdownOnly ? '1' : '0')
-      ..write(s.placement.join(','))
-      ..write(':')
-      ..write(s.minDepth)
-      ..write(':')
-      ..write(s.maxDepth)
-      ..write(':')
-      ..write(s.substituteRegex)
-      ..write(':')
-      ..write(s.findRegex)
-      ..write(':')
-      ..write(s.replaceString)
-      ..write(':')
-      ..write(s.trimStrings.join('\u0001'));
+    _writeField(b, s.id);
+    _writeField(b, s.disabled ? '1' : '0');
+    _writeField(b, s.promptOnly ? '1' : '0');
+    _writeField(b, s.markdownOnly ? '1' : '0');
+    _writeField(b, '${s.placement.length}');
+    for (final placement in s.placement) {
+      _writeField(b, '$placement');
+    }
+    _writeField(b, s.minDepth == null ? 'n' : 'i${s.minDepth}');
+    _writeField(b, s.maxDepth == null ? 'n' : 'i${s.maxDepth}');
+    _writeField(b, '${s.substituteRegex}');
+    _writeField(b, s.findRegex);
+    _writeField(b, s.replaceString);
+    _writeField(b, '${s.trimStrings.length}');
+    for (final trim in s.trimStrings) {
+      _writeField(b, trim);
+    }
   }
   return fnv1a64(b.toString());
 }

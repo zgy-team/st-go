@@ -173,5 +173,70 @@ void main() {
       expect(cache.hits, 0);
       expect(cache.misses, 0);
     });
+
+    test('字段边界出现分隔符时不同请求仍使用不同缓存项', () {
+      DisplayRequest user(String raw, String name) => DisplayRequest(
+        rawText: raw,
+        name: name,
+        characterName: 'Alice',
+        userName: 'You',
+        isUser: true,
+        depth: 0,
+        chatKey: 'chat-1',
+      );
+      final a = user('Hello', 'a|b');
+      final b = user('Hello|a', 'b');
+      final cache = RenderCache(capacity: 8);
+
+      expect(cache.render(a).text, 'Hello');
+      expect(
+        cache.render(b).text,
+        'Hello|a',
+        reason: '旧的 | 拼接会让 a 的 name 与 b 的 rawText 发生歧义并返回错误缓存',
+      );
+      expect(computeRequestKey(a), isNot(equals(computeRequestKey(b))));
+      expect(cache.misses, 2);
+    });
+
+    test('显示正则替换文本与 trimStrings 的边界不得产生相同请求 key', () {
+      DisplayRegexScript script(String replace, List<String> trim) =>
+          DisplayRegexScript(
+            id: 'r',
+            name: 'r',
+            findRegex: '/(.+)/',
+            replaceString: replace,
+            trimStrings: trim,
+            markdownOnly: true,
+          );
+      final withTrim = request(
+        '<content>PT:Q</content>',
+        regex: DisplayRegexConfig(
+          scripts: [
+            script(r'$1', const ['T:Q']),
+          ],
+        ),
+      );
+      final withLiteralSuffix = request(
+        '<content>PT:Q</content>',
+        regex: DisplayRegexConfig(
+          scripts: [
+            script(r'$1:T', const ['Q']),
+          ],
+        ),
+      );
+      final cache = RenderCache(capacity: 8);
+
+      expect(cache.render(withTrim).text, 'P');
+      expect(
+        cache.render(withLiteralSuffix).text,
+        'PT::T',
+        reason: 'replaceString 与 trimStrings 的 : 拼接歧义不得复用另一规则的缓存',
+      );
+      expect(
+        computeRequestKey(withTrim),
+        isNot(equals(computeRequestKey(withLiteralSuffix))),
+      );
+      expect(cache.misses, 2);
+    });
   });
 }

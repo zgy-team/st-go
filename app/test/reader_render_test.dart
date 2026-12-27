@@ -66,6 +66,17 @@ ChatMessage _msg(int index, bool isUser, String mes) => ChatMessage(
   },
 );
 
+ChatMessage _systemMsg(int index, String name, String mes) => ChatMessage(
+  index: index,
+  name: name,
+  isUser: false,
+  isSystem: true,
+  sendDate: '2026-12-25 10:00:$index',
+  mes: mes,
+  swipeId: 0,
+  swipes: [mes],
+);
+
 Future<void> _pumpUntil(
   WidgetTester tester,
   bool Function() condition, {
@@ -140,6 +151,60 @@ Future<Widget> _scope({
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
+  });
+
+  testWidgets('阅读器：系统楼层的名字与正文含分隔符时不串用渲染缓存', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-sys-key-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()
+      ..messages = [
+        _systemMsg(0, 'a|b', 'Hello'),
+        _systemMsg(1, 'b', 'Hello|a'),
+      ];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('Hello|a', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '系统楼层完成渲染',
+      );
+      expect(
+        find.textContaining('Hello|a', findRichText: true),
+        findsOneWidget,
+      );
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
   });
 
   testWidgets('阅读器：正文标签投影、显示正则、安全清洗与缺失正文提示', (tester) async {

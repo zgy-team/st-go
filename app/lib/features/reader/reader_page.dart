@@ -189,6 +189,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _routeBookmarkLoaded = false;
   bool _routeBookmarkApplied = false;
   bool _routeBookmarkNoticeShown = false;
+  // 书签定位动画尚未结束：期间收到的在线快照仍锚定书签目标，而不是把
+  // 中间帧当成用户位置拉回。动画结束或用户主动拖动后清除。
+  bool _bookmarkNavigationPending = false;
 
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
@@ -704,7 +707,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         unawaited(_loadOlder());
       });
     }
-    _scheduleReadingProgressSave();
+    // 程序化锚点恢复/后台快照也会触发位置通知，不能当成用户停顿来重置
+    // 防抖计时器；否则持续同步时首次打开或书签定位可能一直无法落盘。
+    if (_userScrolled) _scheduleReadingProgressSave();
   }
 
   /// 供回归测试确认低内存通知确实释放了阅读器进程内渲染缓存。
@@ -771,13 +776,22 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   /// 也必须锚定在这个目标，不能把程序化滚动动画的中间帧当成用户位置。
   ({int index, double alignment})? _explicitRouteAnchor(int count) {
     if (count <= 0) return null;
+    final msgs = _messages;
+    final bookmark = _routeBookmark;
+    if (_bookmarkNavigationPending &&
+        bookmark != null &&
+        _routeBookmarkApplied &&
+        msgs != null &&
+        msgs.length == count) {
+      final res = resolveFloorBookmark(bookmark, msgs);
+      if (res.floor != null) return (index: res.floor!, alignment: 0.1);
+    }
+    if (_restoreApplied) return null;
     if (widget.latest) return (index: count - 1, alignment: 0);
     final floor = widget.focusFloor;
     if (floor != null && floor >= 0 && floor < count) {
       return (index: floor, alignment: 0.1);
     }
-    final bookmark = _routeBookmark;
-    final msgs = _messages;
     if (bookmark != null &&
         _routeBookmarkApplied &&
         msgs != null &&
@@ -878,16 +892,25 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   Future<void> _loadReadingProgressFor(StRepository repo) async {
     if (widget.focusBookmarkId != null) {
       FloorBookmark? bookmark;
+      ReadingProgress? saved;
       try {
         bookmark = await repo.loadBookmark(widget.focusBookmarkId!);
       } on Object {
         bookmark = null;
+      }
+      // 书签可能已经被删除或原楼丢失；同时读取当前账号本聊天的旧续读
+      // 位置，仅在书签确认无法定位时作为安全回退，有效书签始终优先。
+      try {
+        saved = await repo.loadReadingProgress(widget.avatar, widget.chat);
+      } on Object {
+        saved = null;
       }
       if (!mounted ||
           !_isCurrentRepo(repo) ||
           !identical(_progressRepo, repo)) {
         return;
       }
+      _savedProgress = saved;
       _routeBookmark = bookmark;
       _routeBookmarkLoaded = true;
       _progressHydrated = true;
@@ -924,6 +947,30 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (viewed != null) _swipeView[m.index] = viewed;
     _hasNewerAfterRestore = restored.floor < msgs.length - 1;
     _progressNotice = restored.notice;
+  }
+
+  String? _bookmarkFallbackNotice(
+    String? bookmarkNotice,
+    ReadingAnchorResolution restored,
+  ) {
+    final parts = <String>[
+      if (bookmarkNotice != null && bookmarkNotice.isNotEmpty) bookmarkNotice,
+      if (restored.notice != null && restored.notice!.isNotEmpty)
+        restored.notice!,
+      '已回到上次阅读位置',
+    ];
+    return parts.join('；');
+  }
+
+  /// 显式书签无法定位时，回到同账号同聊天保存的旧续读位置，并保留
+  /// 书签失效提示；不静默落到顶部或猜测其他楼层。
+  void _applyMissingBookmarkFallback(ReadingAnchorResolution restored) {
+    final bookmarkNotice = _progressNotice;
+    setState(() {
+      _applyRestoredFields(restored, _messages!);
+      _progressNotice = _bookmarkFallbackNotice(bookmarkNotice, restored);
+    });
+    _applyInitialPosition(restored: restored);
   }
 
   /// 首次展示数据后的定位：续读、显式最新或深链楼层只执行一次。
@@ -1027,6 +1074,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       return false;
     }
     _routeBookmarkApplied = true;
+    _restoreApplied = true;
+    _bookmarkNavigationPending = true;
     final index = res.floor!;
     final m = msgs[index];
     setState(() {
@@ -1036,10 +1085,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_itemScroll.isAttached) return;
-      _itemScroll.scrollTo(
-        index: index,
-        duration: const Duration(milliseconds: 300),
-        alignment: 0.1,
+      unawaited(
+        _itemScroll
+            .scrollTo(
+              index: index,
+              duration: const Duration(milliseconds: 300),
+              alignment: 0.1,
+            )
+            .whenComplete(() {
+              if (mounted) _bookmarkNavigationPending = false;
+            }),
       );
     });
     _progressForceSave = true;
@@ -1528,7 +1583,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         : (window.oldestIndex ?? window.totalCount - window.messages.length);
     ReadingAnchorResolution? restored;
     final saved = _savedProgress;
-    if (saved != null && !_restoreApplied && window.messages.isNotEmpty) {
+    final bookmarkRoute = widget.focusBookmarkId != null;
+    if (!bookmarkRoute &&
+        saved != null &&
+        !_restoreApplied &&
+        window.messages.isNotEmpty) {
       restored = resolveReadingProgress(saved, window.messages);
       _restoreApplied = true;
     }
@@ -1550,8 +1609,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _progressNotice = null;
       if (restored != null) _applyRestoredFields(restored, window.messages);
     });
-    if (widget.focusBookmarkId != null) {
-      _tryApplyRouteBookmark(window.messages);
+    if (bookmarkRoute) {
+      if (_tryApplyRouteBookmark(window.messages)) return;
+      if (saved != null && !_restoreApplied && window.messages.isNotEmpty) {
+        _restoreApplied = true;
+        _applyMissingBookmarkFallback(
+          resolveReadingProgress(saved, window.messages),
+        );
+      }
       return;
     }
     if (restored != null) {
@@ -1587,7 +1652,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           : _appendedFloorCount(old, msgs, oldStart);
       // 全量替换（编辑、删除、迟到图片或追加）都会保持当前可见真实楼层：
       // 主动阅读历史时新楼/图/编辑不得把读者强行拉到底。
-      final explicitAnchor = !_restoreApplied && !_userScrolled
+      final explicitAnchor = !_userScrolled
           ? _explicitRouteAnchor(msgs.length)
           : null;
       final anchor =
@@ -1599,7 +1664,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       );
       ReadingAnchorResolution? restored;
       final saved = _savedProgress;
-      if (saved != null && !_restoreApplied) {
+      final bookmarkRoute = widget.focusBookmarkId != null;
+      if (!bookmarkRoute && saved != null && !_restoreApplied) {
         _restoreApplied = true;
         if (msgs.isNotEmpty) {
           restored = resolveReadingProgress(saved, msgs);
@@ -1641,12 +1707,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _applyInitialPosition(restored: restored);
         return;
       }
-      // 书签跳转只执行一次；找不到原楼时仅提示，绝不拿其他楼冒充书签目标。
-      if (widget.focusBookmarkId != null && !_routeBookmarkApplied) {
+      // 书签跳转只执行一次；找不到原楼时回退同账号本聊天的旧续读位置
+      // 并保留提示，绝不拿其他楼冒充书签目标。
+      if (bookmarkRoute && !_routeBookmarkApplied) {
         if (!_tryApplyRouteBookmark(msgs)) {
+          if (saved != null && !_restoreApplied && msgs.isNotEmpty) {
+            _restoreApplied = true;
+            _applyMissingBookmarkFallback(resolveReadingProgress(saved, msgs));
+            return;
+          }
           if (anchor != null) _restoreAnchor(anchor);
           return;
         }
+        // 有效书签已接管初始位置；本次快照不再落入“最新回复/楼层深链”
+        // 或旧续读的后续分支，避免相互覆盖。
+        return;
       }
       // 显式“最新回复”/深链楼层优先于旧位置；即使首屏先展示了本地缓存，
       // 第一份在线快照也必须落回显式目标，不能被缓存锚点拉走。
@@ -1716,6 +1791,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _jumpToLatest() {
     final msgs = _messages;
     if (msgs == null || _totalCount <= 0) return;
+    _bookmarkNavigationPending = false;
     setState(() {
       _newContentCount = 0;
       _hasNewerAfterRestore = false;
@@ -2916,6 +2992,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                               is ScrollUpdateNotification &&
                                           notification.dragDetails != null)) {
                                     _userScrolled = true;
+                                    _bookmarkNavigationPending = false;
                                   }
                                   return false;
                                 },

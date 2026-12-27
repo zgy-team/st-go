@@ -1,0 +1,46 @@
+
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:01 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:02 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:03 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:04 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:04 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: (setUpAll)
+00:04 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:05 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +2: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +3: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +4: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +5: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +6: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:07 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:08 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:09 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:10 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:10 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:12 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:13 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:13 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签从列表进入对应聊天并定位原楼；原楼丢失仅提示不跳别楼
+00:13 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签从列表进入对应聊天并定位原楼；原楼丢失仅提示不跳别楼
+00:13 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 恢复遇到原楼正文已改：停在同一楼并提示，不跳底
+00:13 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 别的角色的书签即使 id 可见也不能在当前角色阅读器定位或写进度
+00:14 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 别的角色的书签即使 id 可见也不能在当前角色阅读器定位或写进度
+00:14 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:14 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:14 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+00:14 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:15 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:15 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:15 +21: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+00:15 +22: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+00:15 +23: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+00:16 +23: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+00:16 +24: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+00:16 +24: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: (tearDownAll)
+00:16 +24: All tests passed!

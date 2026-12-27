@@ -1,0 +1,67 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 失效书签无缓存打开时回退本账号旧续读位置并保留提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+等待超时：缺失书签回退旧续读楼层
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _pumpUntil (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:126:3)
+<asynchronous suspension>
+#2      _expectMissingBookmarkFallback (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:624:5)
+<asynchronous suspension>
+#3      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:451:5)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  失效书签无缓存打开时回退本账号旧续读位置并保留提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +0 -1: 失效书签无缓存打开时回退本账号旧续读位置并保留提示 [E]
+  Test failed. See exception logs above.
+  The test description was: 失效书签无缓存打开时回退本账号旧续读位置并保留提示
+
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:05 +0 -1: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+等待超时：缺失书签回退旧续读楼层
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _pumpUntil (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:126:3)
+<asynchronous suspension>
+#2      _expectMissingBookmarkFallback (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:624:5)
+<asynchronous suspension>
+#3      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:455:5)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:06 +0 -2: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示 [E]
+  Test failed. See exception logs above.
+  The test description was: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+
+00:06 +0 -2: (tearDownAll)
+00:06 +0 -2: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 失效书签无缓存打开时回退本账号旧续读位置并保留提示

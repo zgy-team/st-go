@@ -447,6 +447,107 @@ void main() {
     }
   });
 
+  testWidgets('失效书签无缓存打开时回退本账号旧续读位置并保留提示', (tester) async {
+    await _expectMissingBookmarkFallback(tester, cached: false);
+  });
+
+  testWidgets('失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示', (tester) async {
+    await _expectMissingBookmarkFallback(tester, cached: true);
+  });
+
+  testWidgets('有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-bookmark-priority-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final messages = _messages('原聊天', count: 80);
+    client.chats['chat1'] = messages;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final bookmarkId = await tester.runAsync(
+      () => repo.saveBookmark(
+        _bookmarkFor(messages[65], chat: 'chat1', floor: 65, label: '有效书签'),
+      ),
+    );
+    final prior = messages[15];
+    final priorVersion = _version(prior);
+    await tester.runAsync(
+      () => repo.saveReadingProgress(
+        ReadingProgress(
+          baseUrl: repo.baseUrl,
+          account: 'alice',
+          avatar: 'alice.png',
+          chat: 'chat1',
+          floorIndex: 15,
+          sendDate: prior.sendDate,
+          isUser: prior.isUser,
+          swipeId: prior.swipeId,
+          contentVersion: priorVersion,
+          viewedSwipe: 0,
+          viewedContentVersion: priorVersion,
+          stableIdentity: true,
+          anchorFraction: 0.1,
+          totalFloors: messages.length,
+          fetchedAt: 1,
+          savedAt: 1,
+        ),
+      ),
+    );
+    try {
+      await tester.pumpWidget(
+        _app(
+          repo,
+          coordinator,
+          chat: 'chat1',
+          key: const ValueKey('valid-bookmark-priority'),
+          focusBookmarkId: bookmarkId,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => _isOnScreen(
+          tester,
+          find.textContaining('原聊天 第 65 楼正文', findRichText: true),
+        ),
+        reason: '有效书签定位到第 65 楼',
+      );
+      // 以正常帧步进完成 300ms 滚动动画，再等过 600ms 停顿落盘；单次
+      // pump(800ms) 会先触发计时器、后绘画动画帧，制造测试专有的假位置。
+      for (var i = 0; i < 50; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      final progress = await tester.runAsync(
+        () => repo.loadReadingProgress('alice.png', 'chat1'),
+      );
+      // 顶层可能露出目标楼上方半截相邻楼；只要已从旧位置 15 迁到书签
+      // 目标附近并真实落盘即可，不能要求像素对齐恰好记为目标楼。
+      expect(progress?.floorIndex, inInclusiveRange(63, 65));
+      expect(client.enqueueCalls, 0);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('原楼时间戳不唯一时拒绝加入书签，不猜测引用其他楼层', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -521,4 +622,128 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+}
+
+Future<void> _expectMissingBookmarkFallback(
+  WidgetTester tester, {
+  required bool cached,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  databaseFactory = databaseFactoryFfiNoIsolate;
+  final tempDir = Directory.systemTemp.createTempSync(
+    'stgo-bookmark-fallback-',
+  );
+  late AppDb db;
+  await tester.runAsync(() async {
+    db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+  });
+  final client = _FakeClient();
+  final messages = _messages('原聊天', count: 40);
+  client.chats['chat1'] = messages;
+  final repo = StRepository(client: client, db: db, account: 'alice');
+  final coordinator = SyncCoordinator(
+    repo: repo,
+    idleInterval: const Duration(milliseconds: 25),
+    backgroundInterval: const Duration(milliseconds: 20),
+    queuePollInterval: const Duration(milliseconds: 15),
+    repliedPollInterval: const Duration(milliseconds: 15),
+  );
+  final missingId = await tester.runAsync(
+    () => repo.saveBookmark(
+      _bookmarkFor(
+        ChatMessage(
+          index: 0,
+          name: 'Gone',
+          isUser: false,
+          sendDate: '2020-01-01 00:00:00',
+          mes: '已经删除的原楼',
+          swipeId: 0,
+        ),
+        chat: 'chat1',
+        floor: 30,
+        label: '丢失的原楼',
+      ),
+    ),
+  );
+  final priorMessage = messages[25];
+  final priorVersion = _version(priorMessage);
+  await tester.runAsync(() async {
+    await repo.saveReadingProgress(
+      ReadingProgress(
+        baseUrl: repo.baseUrl,
+        account: 'alice',
+        avatar: 'alice.png',
+        chat: 'chat1',
+        floorIndex: 25,
+        sendDate: priorMessage.sendDate,
+        isUser: priorMessage.isUser,
+        swipeId: priorMessage.swipeId,
+        contentVersion: priorVersion,
+        viewedSwipe: 0,
+        viewedContentVersion: priorVersion,
+        stableIdentity: true,
+        anchorFraction: 0.1,
+        totalFloors: messages.length,
+        fetchedAt: 1,
+        savedAt: 1,
+      ),
+    );
+    if (cached) {
+      await db.saveSnapshot(
+        repo.baseUrl,
+        'alice',
+        'alice.png',
+        'chat1',
+        messages,
+      );
+    }
+  });
+  try {
+    await tester.pumpWidget(
+      _app(
+        repo,
+        coordinator,
+        chat: 'chat1',
+        key: ValueKey('missing-bookmark-fallback-$cached'),
+        focusBookmarkId: missingId,
+      ),
+    );
+    await _pumpUntil(
+      tester,
+      () => find.textContaining('原楼已不在当前聊天中，书签未跳转').evaluate().isNotEmpty,
+      reason: '丢失书签提示',
+    );
+    await _pumpUntil(
+      tester,
+      () => _isOnScreen(
+        tester,
+        find.textContaining('原聊天 第 25 楼正文', findRichText: true),
+      ),
+      reason: '缺失书签回退旧续读楼层',
+    );
+    // 等过 600ms 防抖窗口，确认回退不会把原进度改写为临时位置。
+    await tester.pump(const Duration(milliseconds: 800));
+    final afterMissing = await tester.runAsync(
+      () => repo.loadReadingProgress('alice.png', 'chat1'),
+    );
+    expect(afterMissing?.floorIndex, 25);
+    expect(afterMissing?.sendDate, priorMessage.sendDate);
+    expect(client.enqueueCalls, 0);
+  } finally {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 50));
+    coordinator.dispose();
+    client.close();
+    await tester.runAsync(() => db.close());
+    tempDir.deleteSync(recursive: true);
+  }
+}
+
+bool _isOnScreen(WidgetTester tester, Finder finder) {
+  if (finder.evaluate().isEmpty) return false;
+  final rect = tester.getRect(finder.first);
+  return rect.bottom > 0 && rect.top < 844;
 }

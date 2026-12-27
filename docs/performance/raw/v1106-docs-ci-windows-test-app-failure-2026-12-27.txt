@@ -1,0 +1,447 @@
+test (windows-latest)	test app	﻿2026-12-27T15:48:22.1330109Z ##[group]Run (cd app && flutter test)
+test (windows-latest)	test app	2026-12-27T15:48:22.1330522Z ^[[36;1m(cd app && flutter test)^[[0m
+test (windows-latest)	test app	2026-12-27T15:48:22.1349619Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+test (windows-latest)	test app	2026-12-27T15:48:22.1350035Z env:
+test (windows-latest)	test app	2026-12-27T15:48:22.1350242Z   PUB_HOSTED_URL: https://pub.dev
+test (windows-latest)	test app	2026-12-27T15:48:22.1351151Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+test (windows-latest)	test app	2026-12-27T15:48:22.1351648Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+test (windows-latest)	test app	2026-12-27T15:48:22.1352135Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+test (windows-latest)	test app	2026-12-27T15:48:22.1352550Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+test (windows-latest)	test app	2026-12-27T15:48:22.1352959Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+test (windows-latest)	test app	2026-12-27T15:48:22.1353410Z   FLUTTER_ROOT: C:\hostedtoolcache\windows\flutter\stable-3.50.4-x64/flutter
+test (windows-latest)	test app	2026-12-27T15:48:22.1353871Z   PUB_CACHE: C:\Users\runneradmin\AppData\Local\Pub\Cache
+test (windows-latest)	test app	2026-12-27T15:48:22.1354213Z ##[endgroup]
+test (windows-latest)	test app	2026-12-27T15:48:23.4093815Z Resolving dependencies...
+test (windows-latest)	test app	2026-12-27T15:48:23.5694829Z Downloading packages...
+test (windows-latest)	test app	2026-12-27T15:48:23.5906113Z   cross_file 0.3.5+5 (0.4.1 available)
+test (windows-latest)	test app	2026-12-27T15:48:23.5906981Z   cupertino_icons 1.0.9 (2.0.0 available)
+test (windows-latest)	test app	2026-12-27T15:48:23.5907574Z   material_color_utilities 0.13.0 (0.13.1 available)
+test (windows-latest)	test app	2026-12-27T15:48:23.5908132Z   petitparser 7.3.0 (7.4.0 available)
+test (windows-latest)	test app	2026-12-27T15:48:23.5908576Z   test_api 0.7.14 (0.7.16 available)
+test (windows-latest)	test app	2026-12-27T15:48:23.5908999Z   xml 7.2.0 (7.4.0 available)
+test (windows-latest)	test app	2026-12-27T15:48:23.5909379Z Got dependencies!
+test (windows-latest)	test app	2026-12-27T15:48:23.5912525Z 6 packages have newer versions incompatible with dependency constraints.
+test (windows-latest)	test app	2026-12-27T15:48:23.5913320Z Try `flutter pub outdated` for more information.
+test (windows-latest)	test app	2026-12-27T15:48:28.3090076Z
+test (windows-latest)	test app	2026-12-27T15:48:44.5715740Z ##[group]✅ Passing tests
+test (windows-latest)	test app	2026-12-27T15:48:44.5716682Z ✅ D:/a/st-go/st-go/app/test/android_packaging_test.dart: Android release 打包压缩 native 库，守住 25MiB APK 门禁
+test (windows-latest)	test app	2026-12-27T15:48:44.6538130Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: v3 旧库升级：快照/待定/草稿/KV 均不归属任何真实账号
+test (windows-latest)	test app	2026-12-27T15:48:44.8807716Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: 同服务器 A/B 账号：草稿、快照、角色缓存与待定请求互不串
+test (windows-latest)	test app	2026-12-27T15:48:44.9625122Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: 发送结果未知保留原 ID 并阻塞重复发送，对账终态后释放
+test (windows-latest)	test app	2026-12-27T15:48:45.0271351Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: observe 版本变化或查无回执：标记待人工核对，不自动重发
+test (windows-latest)	test app	2026-12-27T15:48:45.0888673Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: 非 send 请求经 recovery-status 对账，查不到不当成未执行
+test (windows-latest)	test app	2026-12-27T15:48:45.2794719Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: 并发连点只发起一次网络请求，第二个本地拒绝
+test (windows-latest)	test app	2026-12-27T15:48:45.5785337Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: 迟到的快照响应只写入发起时账号，不覆盖另一账号缓存
+test (windows-latest)	test app	2026-12-27T15:48:45.7961298Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: 阅读样式按服务器+账号持久化，切换账号不继承上一账号
+test (windows-latest)	test app	2026-12-27T15:48:45.8425890Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: 登录时安全存储失败：不进入已登录态、不写明文会话
+test (windows-latest)	test app	2026-12-27T15:48:45.8921953Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 未确认发送被列表截断：按原 ID 精确查到终态，不重发
+test (windows-latest)	test app	2026-12-27T15:48:45.9371085Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 已接单但列表截断：精确查询确认 done 后释放旧 claimed
+test (windows-latest)	test app	2026-12-27T15:48:45.9846167Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 旧插件 409 拒绝精确核对：转待人工核对，仍阻塞新发送
+test (windows-latest)	test app	2026-12-27T15:48:46.0264921Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 精确查询 null：待人工核对但不像失败那样放行新请求
+test (windows-latest)	test app	2026-12-27T15:48:46.0743433Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 人工解除占用后放行新发送，旧核对迟到也不复活
+test (windows-latest)	test app	2026-12-27T15:48:46.1209998Z ✅ D:/a/st-go/st-go/app/test/account_scope_test.dart: send 精确回执与人工核对（Issue #2） 迟到的解除占用不覆盖已经核对到的终态
+test (windows-latest)	test app	2026-12-27T15:48:46.8341587Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: v1 旧库升级后草稿表可用，旧快照/KV 仍隔离在空账号桶
+test (windows-latest)	test app	2026-12-27T15:48:47.1119500Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: v2 旧库升级后草稿表可用，旧待定请求迁入空账号隔离区
+test (windows-latest)	test app	2026-12-27T15:48:47.4285496Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: 旧版本已在 v4 打开且只剩 draft_v4 时，打开自动修复并保留账号数据
+test (windows-latest)	test app	2026-12-27T15:48:47.5234642Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: 健康 v4 打开保持账号快照/KV/草稿/待定请求不变
+test (windows-latest)	test app	2026-12-27T15:48:47.7093629Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: v4→v5 升级保留账号数据并只新增 render_cache，不重跑账号重建
+test (windows-latest)	test app	2026-12-27T15:48:47.9394882Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: v5→v6 只为新表建空结构，旧数据原样保留且不自动归属阅读进度
+test (windows-latest)	test app	2026-12-27T15:48:48.2420005Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: v6→v5 回滚打开不删库：旧表、草稿与待定保留，再升级可读回进度
+test (windows-latest)	test app	2026-12-27T15:48:48.3689614Z ✅ D:/a/st-go/st-go/app/test/app_db_window_test.dart: 快照窗口：2000 楼从尾部向前稳定分页，不重不漏
+test (windows-latest)	test app	2026-12-27T15:48:48.4158321Z ✅ D:/a/st-go/st-go/app/test/app_db_window_test.dart: 快照窗口：服务器、账号、角色、聊天文件互不串读
+test (windows-latest)	test app	2026-12-27T15:48:48.4544022Z ✅ D:/a/st-go/st-go/app/test/app_db_window_test.dart: 快照窗口：差量更新与删除后窗口只反映新快照，旧版本兼容读取
+test (windows-latest)	test app	2026-12-27T15:48:48.4780735Z ✅ D:/a/st-go/st-go/app/test/app_db_window_test.dart: 快照窗口：空快照、越界翻页与非法 limit 的边界行为
+test (windows-latest)	test app	2026-12-27T15:48:48.4809701Z ✅ D:/a/st-go/st-go/app/test/app_db_migration_test.dart: v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签
+test (windows-latest)	test app	2026-12-27T15:48:49.3630960Z ✅ D:/a/st-go/st-go/app/test/app_db_window_test.dart: 损坏的缓存行保留原楼层位置，后续楼层不错位，重新同步后自愈
+test (windows-latest)	test app	2026-12-27T15:48:49.3829717Z ✅ D:/a/st-go/st-go/app/test/app_db_window_test.dart: 快照落盘最终版本门失败时回滚整个事务，不影响已有缓存
+test (windows-latest)	test app	2026-12-27T15:48:50.3250845Z ✅ D:/a/st-go/st-go/app/test/avatar_cache_test.dart: 同一头像只取一次，null 与失败不缓存，空头像不请求
+test (windows-latest)	test app	2026-12-27T15:48:50.3286662Z ✅ D:/a/st-go/st-go/app/test/avatar_cache_test.dart: 超过 limit 丢最旧的，clear 后重新取
+test (windows-latest)	test app	2026-12-27T15:48:50.3326216Z ✅ D:/a/st-go/st-go/app/test/avatar_cache_test.dart: clear 后在途头像不会写回缓存，也不干扰清空后发起的新请求
+test (windows-latest)	test app	2026-12-27T15:48:50.3371689Z ✅ D:/a/st-go/st-go/app/test/avatar_cache_test.dart: clear 后旧的拒绝与旧数据都不会污染当前缓存
+test (windows-latest)	test app	2026-12-27T15:48:51.2534115Z ✅ D:/a/st-go/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼稳定身份命中：位置变化仍跟随原楼，正文版本变化仅提示不跳别楼
+test (windows-latest)	test app	2026-12-27T15:48:51.2571733Z ✅ D:/a/st-go/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 只读候选版本在内容一致时恢复，候选被改写或删掉时回退当前版本
+test (windows-latest)	test app	2026-12-27T15:48:51.2607697Z ✅ D:/a/st-go/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼被删后明确缺失，绝不凭旧下标跳另一楼
+test (windows-latest)	test app	2026-12-27T15:48:51.7189076Z ✅ D:/a/st-go/st-go/app/test/bookmarks_test.dart: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id
+test (windows-latest)	test app	2026-12-27T15:48:51.8047692Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按字节上限淘汰最久未使用条目，命中会刷新 LRU
+test (windows-latest)	test app	2026-12-27T15:48:51.8086733Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 按条目上限淘汰最久未使用条目
+test (windows-latest)	test app	2026-12-27T15:48:51.8125810Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 单张超限图片不缓存，也不挤掉已有缓存
+test (windows-latest)	test app	2026-12-27T15:48:51.8164330Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 同路径并发加载合并为一次下载
+test (windows-latest)	test app	2026-12-27T15:48:51.8203376Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 跳过旧缓存与旧在途请求，迟到旧结果不写入缓存
+test (windows-latest)	test app	2026-12-27T15:48:51.8325825Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 立即取消旧请求，原调用方复用替代请求结果
+test (windows-latest)	test app	2026-12-27T15:48:51.8421454Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后替代请求失败时旧调用方收到同一错误且不写缓存
+test (windows-latest)	test app	2026-12-27T15:48:51.8463410Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 连续 refresh 时旧调用方跟随最新请求
+test (windows-latest)	test app	2026-12-27T15:48:51.8509318Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 后离屏取消替代请求，所有旧调用方返回 null 且不写缓存
+test (windows-latest)	test app	2026-12-27T15:48:51.8554574Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 已缓存条目不会重复计账或挤掉仍在预算内的其它图片
+test (windows-latest)	test app	2026-12-27T15:48:51.8592349Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果超限时不残留被替换旧条目的字节
+test (windows-latest)	test app	2026-12-27T15:48:51.8634851Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 结果为空或失败时释放旧条目与字节
+test (windows-latest)	test app	2026-12-27T15:48:51.8669555Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 404/空结果不缓存，下次仍会尝试（等待迟到图）
+test (windows-latest)	test app	2026-12-27T15:48:51.8757378Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 加载失败会清理在途请求，可重新加载成功
+test (windows-latest)	test app	2026-12-27T15:48:51.8791332Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 清空内存并拒绝迟到写入与后续加载
+test (windows-latest)	test app	2026-12-27T15:48:51.8825305Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache clear 让旧在途结果失效，但缓存实例可继续使用
+test (windows-latest)	test app	2026-12-27T15:48:51.8865426Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 可见引用归零才取消在途请求，重新进入可视区会重新下载
+test (windows-latest)	test app	2026-12-27T15:48:51.8899705Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 取消所有在途可取消请求并拒绝迟到缓存
+test (windows-latest)	test app	2026-12-27T15:48:51.8958297Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 文件名取受限路径基名并替换跨平台非法字符
+test (windows-latest)	test app	2026-12-27T15:48:51.9390553Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 saveChatImageBytes 写入应用文档目录下的 chat_images
+test (windows-latest)	test app	2026-12-27T15:48:51.9862319Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同名不同配图保存到不同文件，不覆盖已保存图片
+test (windows-latest)	test app	2026-12-27T15:48:52.0112893Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 同一配图重复保存复用已有文件，不重复落盘
+test (windows-latest)	test app	2026-12-27T15:48:52.0405455Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 覆盖同名图片途中会话失效，取消保存且保留原图片
+test (windows-latest)	test app	2026-12-27T15:48:52.0819258Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 配图改名落盘后会话才失效，撤销新文件且不提示成功
+test (windows-latest)	test app	2026-12-27T15:48:52.1256042Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 并发保存同名不同配图各自编号落盘，不互相覆盖
+test (windows-latest)	test app	2026-12-27T15:48:52.1524822Z ✅ D:/a/st-go/st-go/app/test/chat_image_cache_test.dart: 配图文件名与落盘 复用已有相同配图返回前复核会话，失效时取消保存
+test (windows-latest)	test app	2026-12-27T15:49:01.8536737Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 加载成功渲染位图，点击全屏查看并可关闭
+test (windows-latest)	test app	2026-12-27T15:49:01.9240428Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 404/空结果展示缺失提示，不提供无意义重试
+test (windows-latest)	test app	2026-12-27T15:49:02.0060005Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 加载失败显示错误与重试，重试成功展示位图
+test (windows-latest)	test app	2026-12-27T15:49:02.0684614Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 重试时若同路径图片已被其它楼层缓存，替换后不虚增缓存占用
+test (windows-latest)	test app	2026-12-27T15:49:02.1792647Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 同路径旧请求挂起时重试会取消旧请求，两个可见楼层都显示新图
+test (windows-latest)	test app	2026-12-27T15:49:02.2356108Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 路径或缓存切换时重新加载，不沿用旧图
+test (windows-latest)	test app	2026-12-27T15:49:02.2681581Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: ChatImageTile 配图滚出被销毁时取消在途下载，不把离屏结果写入缓存
+test (windows-latest)	test app	2026-12-27T15:49:02.4073499Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: chatImageCacheProvider 按服务器+账号重建并销毁旧缓存
+test (windows-latest)	test app	2026-12-27T15:49:02.4304404Z ✅ D:/a/st-go/st-go/app/test/chat_image_widget_test.dart: chatImageCacheProvider 使用设备档位预算（低档图像缓存减半且不超硬门）
+test (windows-latest)	test app	2026-12-27T15:49:02.8075554Z ✅ D:/a/st-go/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时切换账号，旧账号查看器自动关闭且不得保存配图
+test (windows-latest)	test app	2026-12-27T15:49:03.8008741Z ✅ D:/a/st-go/st-go/app/test/chat_image_viewer_session_test.dart: 全屏查看配图时注销，旧账号配图查看器关闭且不得落盘
+test (windows-latest)	test app	2026-12-27T15:49:03.8718735Z ✅ D:/a/st-go/st-go/app/test/device_profile_test.dart: 低内存设备与堆上限低于 256MB 走低档，标准设备保持 64MiB/160 窗口
+test (windows-latest)	test app	2026-12-27T15:49:03.8754504Z ✅ D:/a/st-go/st-go/app/test/chat_image_viewer_session_test.dart: 配图查看器首帧建立前门控已失效，不得保留旧账号查看器
+test (windows-latest)	test app	2026-12-27T15:49:03.8815758Z ✅ D:/a/st-go/st-go/app/test/device_profile_test.dart: DeviceProfile.load 解析宿主 memoryInfo 并更新预算
+test (windows-latest)	test app	2026-12-27T15:49:03.8885447Z ✅ D:/a/st-go/st-go/app/test/device_profile_test.dart: 宿主通道缺失或异常时回退标准档，不阻断启动
+test (windows-latest)	test app	2026-12-27T15:49:04.7242394Z ✅ D:/a/st-go/st-go/app/test/chat_image_viewer_session_test.dart: 读取保存目录期间注销，迟到保存不得落盘且查看器收尾关闭
+test (windows-latest)	test app	2026-12-27T15:49:05.1825001Z ✅ D:/a/st-go/st-go/app/test/diagnostics_test.dart: serverHostOf 只留主机和端口
+test (windows-latest)	test app	2026-12-27T15:49:05.1933014Z ✅ D:/a/st-go/st-go/app/test/diagnostics_test.dart: buildDiagnosticsText 输出脱敏信息并排序待定请求状态
+test (windows-latest)	test app	2026-12-27T15:49:05.1963061Z ✅ D:/a/st-go/st-go/app/test/diagnostics_test.dart: 没有待定请求时写「无」
+test (windows-latest)	test app	2026-12-27T15:49:06.9977152Z ✅ D:/a/st-go/st-go/app/test/chat_image_viewer_session_test.dart: 慢存储目录等待超过固定轮询窗口时仍等待保存成功
+test (windows-latest)	test app	2026-12-27T15:49:07.0062657Z ✅ D:/a/st-go/st-go/app/test/draft_test.dart: AppDb：draft 按服务器+账号+角色+聊天隔离，v3 旧草稿不归属账号
+test (windows-latest)	test app	2026-12-27T15:49:07.3563163Z ✅ D:/a/st-go/st-go/app/test/chat_image_viewer_session_test.dart: 改名落盘后才注销，真实保存入口撤销旧账号新文件且不提示成功
+test (windows-latest)	test app	2026-12-27T15:49:08.0925620Z ✅ D:/a/st-go/st-go/app/test/chat_image_viewer_session_test.dart: 同一会话仍可正常保存配图并提示路径
+test (windows-latest)	test app	2026-12-27T15:49:10.4424912Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 未勾选确认时 复制/分享/导出 都被禁用，勾选后分享回调拿到文件
+test (windows-latest)	test app	2026-12-27T15:49:12.4536547Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 临时目录响应慢时仍等待分享结果并安全关闭
+test (windows-latest)	test app	2026-12-27T15:49:12.5312177Z ✅ D:/a/st-go/st-go/app/test/export_session_test.dart: 导出弹窗停留时切换账号，自动关闭且旧账号正文不得进入剪贴板
+test (windows-latest)	test app	2026-12-27T15:49:12.6973913Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 复制失败时留在弹窗并显示错误，重试成功后关闭并提示
+test (windows-latest)	test app	2026-12-27T15:49:12.9112517Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 复制在途时禁用重复提交并阻止关闭，完成后提示
+test (windows-latest)	test app	2026-12-27T15:49:13.1602407Z ✅ D:/a/st-go/st-go/app/test/export_session_test.dart: 导出弹窗停留时注销，自动关闭且旧账号聊天不得写入导出文件
+test (windows-latest)	test app	2026-12-27T15:49:13.7847419Z ✅ D:/a/st-go/st-go/app/test/export_session_test.dart: 同一会话勾选确认后仍可正常复制导出内容
+test (windows-latest)	test app	2026-12-27T15:49:13.7920494Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 分享在途时阻止遮罩关闭，完成后关闭并提示
+test (windows-latest)	test app	2026-12-27T15:49:14.3276820Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 弹窗打开后快照确认内容，外部列表追加不会混入最终导出
+test (windows-latest)	test app	2026-12-27T15:49:14.6222330Z ✅ D:/a/st-go/st-go/app/test/export_session_test.dart: 读取导出目录期间注销，不落盘且自动关闭弹窗
+test (windows-latest)	test app	2026-12-27T15:49:14.9048231Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 关闭时间戳后分享 JSON 不含时间字段且文件名无时间
+test (windows-latest)	test app	2026-12-27T15:49:15.7536931Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: 关闭时间戳后导出到文件的 JSON 无时间字段且文件名无时间
+test (windows-latest)	test app	2026-12-27T15:49:15.7581231Z ✅ D:/a/st-go/st-go/app/test/export_dialog_test.dart: exportMimeType 三格式
+test (windows-latest)	test app	2026-12-27T15:49:15.9354002Z ✅ D:/a/st-go/st-go/app/test/export_test.dart: txt 带发送者与时间，空时间不显示
+test (windows-latest)	test app	2026-12-27T15:49:15.9389278Z ✅ D:/a/st-go/st-go/app/test/export_test.dart: md 加标题，includeDates=false 不带时间
+test (windows-latest)	test app	2026-12-27T15:49:15.9459290Z ✅ D:/a/st-go/st-go/app/test/export_test.dart: json 可解析，字段齐全，可选去掉 send_date
+test (windows-latest)	test app	2026-12-27T15:49:15.9490739Z ✅ D:/a/st-go/st-go/app/test/export_test.dart: includeDates=false 时 JSON 不含导出时间和消息时间
+test (windows-latest)	test app	2026-12-27T15:49:15.9540288Z ✅ D:/a/st-go/st-go/app/test/export_test.dart: includeDates=false 的文件名不含导出时间戳
+test (windows-latest)	test app	2026-12-27T15:49:15.9578748Z ✅ D:/a/st-go/st-go/app/test/export_test.dart: 文件名去掉非法字符并截断
+test (windows-latest)	test app	2026-12-27T15:49:16.6556415Z ✅ D:/a/st-go/st-go/app/test/filters_test.dart: 空查询原样返回，查询前后空白忽略
+test (windows-latest)	test app	2026-12-27T15:49:16.6610009Z ✅ D:/a/st-go/st-go/app/test/filters_test.dart: 角色按名字、标签、作者筛选，大小写不敏感
+test (windows-latest)	test app	2026-12-27T15:49:16.6637160Z ✅ D:/a/st-go/st-go/app/test/filters_test.dart: 对话按角色名或聊天文件名筛选
+test (windows-latest)	test app	2026-12-27T15:49:17.8581996Z ✅ D:/a/st-go/st-go/app/test/first_char_test.dart: firstChar keeps existing empty and plain text behavior
+test (windows-latest)	test app	2026-12-27T15:49:17.8621098Z ✅ D:/a/st-go/st-go/app/test/first_char_test.dart: firstChar does not split an emoji surrogate pair
+test (windows-latest)	test app	2026-12-27T15:49:17.8647682Z ✅ D:/a/st-go/st-go/app/test/first_char_test.dart: firstChar keeps a complete combining sequence
+test (windows-latest)	test app	2026-12-27T15:49:17.8677609Z ✅ D:/a/st-go/st-go/app/test/first_char_test.dart: firstChar takes the first grapheme cluster for flags and ZWJ emoji
+test (windows-latest)	test app	2026-12-27T15:49:18.4949551Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 最后一楼是角色楼：复制、编辑、删除、重 roll、手动 tag
+test (windows-latest)	test app	2026-12-27T15:49:18.4986706Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 非最后一楼：不给重 roll；用户楼：只给编辑
+test (windows-latest)	test app	2026-12-27T15:49:18.5043933Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 已有 bbi_image 标签（含大小写/闭合/带属性）的助手楼不给手动 tag
+test (windows-latest)	test app	2026-12-27T15:49:18.5105996Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 手动 tag 的可用性跟随 observe（能力门只禁用 tag，不影响其他操作）
+test (windows-latest)	test app	2026-12-27T15:49:18.5140234Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 系统楼 / 缺时间戳 / 同一 send_date 重复：没有操作
+test (windows-latest)	test app	2026-12-27T15:49:18.5169889Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 越界下标：没有操作
+test (windows-latest)	test app	2026-12-27T15:49:18.5215365Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 复制正文是纯本地操作：不依赖柏宝绘状态且不属于远端 action
+test (windows-latest)	test app	2026-12-27T15:49:18.5257468Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 只读候选 swipe：只开放复制，编辑/删除/重 roll/tag 均禁用并说明原因
+test (windows-latest)	test app	2026-12-27T15:49:18.5296083Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 只读候选 swipe：用户楼的编辑也禁用，复制仍可用
+test (windows-latest)	test app	2026-12-27T15:49:18.5332435Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: availableFloorActions 对应设计稿 §6.3 未指定或等于服务器当前 swipe：写动作保持原有可用状态
+test (windows-latest)	test app	2026-12-27T15:49:18.5373810Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: confirmFloorRef：操作前复核 快照没变 → 通过；内容改了或删了一楼 → 拒绝
+test (windows-latest)	test app	2026-12-27T15:49:18.5409887Z ✅ D:/a/st-go/st-go/app/test/floor_actions_test.dart: canTagFloor 与插件 manual-tag.js 对齐 仅非空、非用户、非系统的无 tag 助手楼可生成
+test (windows-latest)	test app	2026-12-27T15:49:18.6436854Z ✅ D:/a/st-go/st-go/app/test/first_char_test.dart: CharacterAvatar fallback renders a complete emoji initial
+test (windows-latest)	test app	2026-12-27T15:49:19.1495231Z ✅ D:/a/st-go/st-go/app/test/first_char_test.dart: ChatsPage list tile keeps an emoji name initial intact
+test (windows-latest)	test app	2026-12-27T15:49:20.4109694Z ✅ D:/a/st-go/st-go/app/test/kv_corruption_test.dart: 损坏 KV JSON 按缓存未命中处理，健康键与其他账号不受影响且写入可自愈
+test (windows-latest)	test app	2026-12-27T15:49:20.7634582Z ✅ D:/a/st-go/st-go/app/test/kv_corruption_test.dart: 离线加载角色遇到损坏的角色缓存时保留网络错误语义，不泄漏 FormatException
+test (windows-latest)	test app	2026-12-27T15:49:22.1441769Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 站点登录成功后 ST 密码错误，修正重试不重复提交站点认证
+test (windows-latest)	test app	2026-12-27T15:49:22.8134617Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 两步验证通过后 ST 登录失败，重试直接走 ST 登录并保留站点账号
+test (windows-latest)	test app	2026-12-27T15:49:23.3642758Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 站点登录通过后修改服务器地址，必须为新服务器重新过站点登录
+test (windows-latest)	test app	2026-12-27T15:49:23.6076970Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 登录进行中再次点击不会发起第二条登录请求
+test (windows-latest)	test app	2026-12-27T15:49:24.1378731Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改服务器地址，不沿用旧服务器的挑战
+test (windows-latest)	test app	2026-12-27T15:49:24.5905923Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改站点账号，放弃旧账号挑战
+test (windows-latest)	test app	2026-12-27T15:49:24.8206381Z ✅ D:/a/st-go/st-go/app/test/login_recent_servers_test.dart: 登录页展示最近服务器并预填最近一条，点击旧条目回填地址
+test (windows-latest)	test app	2026-12-27T15:49:24.9214026Z ✅ D:/a/st-go/st-go/app/test/login_recent_servers_test.dart: 没有最近服务器时不显示区块，服务器地址输入框为空
+test (windows-latest)	test app	2026-12-27T15:49:24.9839892Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 站点两步验证待定时修改站点密码，不沿用旧验证码
+test (windows-latest)	test app	2026-12-27T15:49:25.0146917Z ✅ D:/a/st-go/st-go/app/test/login_recent_servers_test.dart: 安全存储读取失败时隐藏最近服务器且登录页不抛异常
+test (windows-latest)	test app	2026-12-27T15:49:25.1642838Z ✅ D:/a/st-go/st-go/app/test/login_recent_servers_test.dart: 320dp 宽 + 200% 字体下最近服务器长地址不溢出
+test (windows-latest)	test app	2026-12-27T15:49:25.3546896Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时切换服务器，旧站点密码不得带入新服务器
+test (windows-latest)	test app	2026-12-27T15:49:25.8863787Z ✅ D:/a/st-go/st-go/app/test/login_gateway_retry_test.dart: 站点登录尚未提交时选择最近服务器，旧站点密码不得带入新服务器
+test (windows-latest)	test app	2026-12-27T15:49:26.5275919Z ✅ D:/a/st-go/st-go/app/test/login_server_memory_test.dart: 登录成功只记住规范化服务器地址，不含账号或密码；写最近列表失败不阻断登录
+test (windows-latest)	test app	2026-12-27T15:49:28.4713787Z ✅ D:/a/st-go/st-go/app/test/memory_pressure_test.dart: 内存压力清理配图缓存，之后仍可按需重新加载
+test (windows-latest)	test app	2026-12-27T15:49:28.4794700Z ✅ D:/a/st-go/st-go/app/test/memory_pressure_test.dart: 内存压力同时清理头像缓存，之后仍可按需重新加载
+test (windows-latest)	test app	2026-12-27T15:49:28.5983392Z ✅ D:/a/st-go/st-go/app/test/markdown_image_block_test.dart: 角色详情开场白不加载外链/HTML/SVG 图片并保留安全格式
+test (windows-latest)	test app	2026-12-27T15:49:29.2549993Z ✅ D:/a/st-go/st-go/app/test/memory_pressure_test.dart: 系统内存压力回调经 StGoApp 清空配图缓存并通知阅读器
+test (windows-latest)	test app	2026-12-27T15:49:29.2684595Z ✅ D:/a/st-go/st-go/app/test/markdown_image_block_test.dart: ReaderPage 真实正文不加载 Markdown 外链或 data 图片，同步不受影响
+test (windows-latest)	test app	2026-12-27T15:49:30.6020370Z ✅ D:/a/st-go/st-go/app/test/notification_links_test.dart: parseNotificationTarget avatar 与 chat 都非空才成立
+test (windows-latest)	test app	2026-12-27T15:49:30.6066660Z ✅ D:/a/st-go/st-go/app/test/notification_links_test.dart: parseNotificationTarget floor 只接受非负整数（数字或字符串），其余丢弃
+test (windows-latest)	test app	2026-12-27T15:49:30.6126952Z ✅ D:/a/st-go/st-go/app/test/notification_links_test.dart: NotificationTarget.path 编码成 /chat 查询参数，floor 可选
+test (windows-latest)	test app	2026-12-27T15:49:30.6179260Z ✅ D:/a/st-go/st-go/app/test/notification_links_test.dart: 没有原生宿主时 takePending 静默返回 null
+test (windows-latest)	test app	2026-12-27T15:49:32.0484278Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: validateSendText 对齐插件 send 规则
+test (windows-latest)	test app	2026-12-27T15:49:32.3110891Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: AppDb：pending_request 存取、按聊天列表、v1 库升级
+test (windows-latest)	test app	2026-12-27T15:49:32.4759195Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: sendPending：先落 queued 再 enqueue，成功后 sent 且 job.id=requestId
+test (windows-latest)	test app	2026-12-27T15:49:32.5287709Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: sendPending：enqueue 409 失败落 failed，错误码保留且只调一次
+test (windows-latest)	test app	2026-12-27T15:49:32.7193410Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: sendPending：enqueue 5xx/408 JSON 错误体落 unconfirmed，不抛错且保留原 ID
+test (windows-latest)	test app	2026-12-27T15:49:32.7406784Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: resolvePending：epoch 变了 → unknown，不自动重发
+test (windows-latest)	test app	2026-12-27T15:49:32.7607211Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: resolvePending：send 从 observe.jobs 按 id 找回任务，不走 recovery-status
+test (windows-latest)	test app	2026-12-27T15:49:32.8166710Z ✅ D:/a/st-go/st-go/app/test/pending_request_test.dart: enqueuePending：edit/delete/roll 带 ref 入队，本地校验不发网络
+test (windows-latest)	test app	2026-12-27T15:49:33.0569491Z ✅ D:/a/st-go/st-go/app/test/notification_routing_test.dart: 未登录冷启动通知在登录后打开原目标聊天楼层
+test (windows-latest)	test app	2026-12-27T15:49:33.6896009Z ✅ D:/a/st-go/st-go/app/test/notification_routing_test.dart: 未登录暖通知保留到登录成功，且不会在再次登录时重放
+test (windows-latest)	test app	2026-12-27T15:49:33.9583952Z ✅ D:/a/st-go/st-go/app/test/notification_routing_test.dart: 未登录期间连续收到通知时只打开最新目标
+test (windows-latest)	test app	2026-12-27T15:49:34.1697151Z ✅ D:/a/st-go/st-go/app/test/prose_paragraphs_test.dart: 单换行中文正文提升为段落，已有空行不重复
+test (windows-latest)	test app	2026-12-27T15:49:34.1749637Z ✅ D:/a/st-go/st-go/app/test/prose_paragraphs_test.dart: 围栏代码内保留原始换行，不插入空行
+test (windows-latest)	test app	2026-12-27T15:49:34.1782996Z ✅ D:/a/st-go/st-go/app/test/prose_paragraphs_test.dart: 标题、列表与引用容器保持原结构，只整理外层正文
+test (windows-latest)	test app	2026-12-27T15:49:34.1823508Z ✅ D:/a/st-go/st-go/app/test/prose_paragraphs_test.dart: 忽略行内代码中的强调符，只整理未闭合强调与硬换行之外的行
+test (windows-latest)	test app	2026-12-27T15:49:34.1858425Z ✅ D:/a/st-go/st-go/app/test/prose_paragraphs_test.dart: 表格、数学块、原始 HTML 与缩进代码保持原样
+test (windows-latest)	test app	2026-12-27T15:49:34.1911071Z ✅ D:/a/st-go/st-go/app/test/prose_paragraphs_test.dart: 统一换行表示，保留末尾换行，不改变非换行字符
+test (windows-latest)	test app	2026-12-27T15:49:34.2550161Z ✅ D:/a/st-go/st-go/app/test/notification_routing_test.dart: 已登录时通知立即打开原目标聊天楼层
+test (windows-latest)	test app	2026-12-27T15:49:38.5292665Z ✅ D:/a/st-go/st-go/app/test/reader_accessibility_test.dart: 320dp 大字体：阅读器正文、操作面板均不溢出
+test (windows-latest)	test app	2026-12-27T15:49:39.6098855Z ✅ D:/a/st-go/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+test (windows-latest)	test app	2026-12-27T15:49:40.8091418Z ✅ D:/a/st-go/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签从列表进入对应聊天并定位原楼；原楼丢失仅提示不跳别楼
+test (windows-latest)	test app	2026-12-27T15:49:41.1513176Z ✅ D:/a/st-go/st-go/app/test/reader_bookmarks_test.dart: 别的角色的书签即使 id 可见也不能在当前角色阅读器定位或写进度
+test (windows-latest)	test app	2026-12-27T15:49:41.8143748Z ✅ D:/a/st-go/st-go/app/test/reader_bookmarks_test.dart: 失效书签无缓存打开时回退本账号旧续读位置并保留提示
+test (windows-latest)	test app	2026-12-27T15:49:42.5317412Z ✅ D:/a/st-go/st-go/app/test/reader_bookmarks_test.dart: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+test (windows-latest)	test app	2026-12-27T15:49:43.0542928Z ✅ D:/a/st-go/st-go/app/test/reader_copy_floor_test.dart: 长按楼层复制正文：复制当前 swipe 原始正文，关闭弹层且不发远端请求
+test (windows-latest)	test app	2026-12-27T15:49:43.5824497Z ✅ D:/a/st-go/st-go/app/test/reader_copy_floor_test.dart: 剪贴板失败：提示重试，不崩溃也不触发写操作
+test (windows-latest)	test app	2026-12-27T15:49:43.6107177Z ✅ D:/a/st-go/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+test (windows-latest)	test app	2026-12-27T15:49:44.0832324Z ✅ D:/a/st-go/st-go/app/test/reader_bookmarks_test.dart: 原楼时间戳不唯一时拒绝加入书签，不猜测引用其他楼层
+test (windows-latest)	test app	2026-12-27T15:49:44.3103047Z ✅ D:/a/st-go/st-go/app/test/reader_copy_floor_test.dart: 楼层菜单打开期间正文被电脑端改写：不得把旧快照正文复制到剪贴板
+test (windows-latest)	test app	2026-12-27T15:49:45.0195619Z ✅ D:/a/st-go/st-go/app/test/reader_copy_floor_test.dart: 楼层菜单打开期间仅追加新楼层：未变化的原楼层仍可复制
+test (windows-latest)	test app	2026-12-27T15:49:45.8107791Z ✅ D:/a/st-go/st-go/app/test/reader_copy_floor_test.dart: 只读切换 swipe：写操作入口禁用并说明原因，复制仍取当前显示版本；切回原文恢复
+test (windows-latest)	test app	2026-12-27T15:49:48.5670205Z ✅ D:/a/st-go/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：提交不依赖 250ms 延时，编辑正文进入待定请求且对话框正常退场
+test (windows-latest)	test app	2026-12-27T15:49:49.2158785Z ✅ D:/a/st-go/st-go/app/test/reader_edit_dialog_test.dart: 编辑这一楼：取消后保留原正文，不产生写请求或残留输入监听器
+test (windows-latest)	test app	2026-12-27T15:49:49.9401567Z ✅ D:/a/st-go/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+test (windows-latest)	test app	2026-12-27T15:49:50.8028423Z ✅ D:/a/st-go/st-go/app/test/reader_floor_session_test.dart: 编辑弹窗打开期间切换账号，旧编辑不得发送给新账号的同楼层
+test (windows-latest)	test app	2026-12-27T15:49:51.3296517Z ✅ D:/a/st-go/st-go/app/test/reader_floor_session_test.dart: 编辑弹窗打开期间退出登录，旧正文立即从界面移除
+test (windows-latest)	test app	2026-12-27T15:49:52.0023208Z ✅ D:/a/st-go/st-go/app/test/reader_floor_session_test.dart: 同一账号编辑仍正常入队到当前账号
+test (windows-latest)	test app	2026-12-27T15:49:54.2739235Z ✅ D:/a/st-go/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+test (windows-latest)	test app	2026-12-27T15:49:55.2778985Z ✅ D:/a/st-go/st-go/app/test/reader_immersive_mode_test.dart: 沉浸输入按需展开并发送，收起回到紧凑栏；系统返回先退出沉浸而非关闭页面
+test (windows-latest)	test app	2026-12-27T15:49:55.7399864Z ✅ D:/a/st-go/st-go/app/test/reader_immersive_mode_test.dart: 390dp 深色大字号与底部键盘：沉浸输入不溢出且发送仍单手可达
+test (windows-latest)	test app	2026-12-27T15:49:56.2171291Z ✅ D:/a/st-go/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+test (windows-latest)	test app	2026-12-27T15:49:56.7690254Z ✅ D:/a/st-go/st-go/app/test/reader_immersive_mode_test.dart: 切换账号后不继承上一账号的沉浸阅读和输入焦点
+test (windows-latest)	test app	2026-12-27T15:49:56.7719421Z ✅ D:/a/st-go/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时注销，弹窗自动关闭且不残留旧状态
+test (windows-latest)	test app	2026-12-27T15:49:57.3860534Z ✅ D:/a/st-go/st-go/app/test/reader_jump_session_test.dart: 同一会话内跳转楼层弹窗仍可正常定位并高亮
+test (windows-latest)	test app	2026-12-27T15:49:58.5011774Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+test (windows-latest)	test app	2026-12-27T15:50:01.8361386Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+test (windows-latest)	test app	2026-12-27T15:50:01.8614777Z ✅ D:/a/st-go/st-go/app/test/reader_manual_tag_test.dart: 长按助手楼 → 柏宝绘手动 tag → 确认后只入队一次 tag 请求
+test (windows-latest)	test app	2026-12-27T15:50:02.2808924Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 阅读器同楼多图：相同路径合并下载，部分未就绪显示剩余提示
+test (windows-latest)	test app	2026-12-27T15:50:02.5676015Z ✅ D:/a/st-go/st-go/app/test/reader_manual_tag_test.dart: 柏宝绘能力未就绪：tag 入口禁用并显示原因，不发起请求
+test (windows-latest)	test app	2026-12-27T15:50:02.8944765Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+test (windows-latest)	test app	2026-12-27T15:50:03.4922144Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 阅读器真实入口：离线显示横幅并暂停轮询，恢复网络后免刷新自动同步
+test (windows-latest)	test app	2026-12-27T15:50:03.8674347Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+test (windows-latest)	test app	2026-12-27T15:50:04.3279981Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+test (windows-latest)	test app	2026-12-27T15:50:04.9691114Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 重复构建不重复哈希未变化楼层的长正文，编辑后仅新输入重算
+test (windows-latest)	test app	2026-12-27T15:50:05.3532848Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+test (windows-latest)	test app	2026-12-27T15:50:05.7267169Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+test (windows-latest)	test app	2026-12-27T15:50:06.7394297Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+test (windows-latest)	test app	2026-12-27T15:50:07.1624957Z ✅ D:/a/st-go/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+test (windows-latest)	test app	2026-12-27T15:50:07.2464929Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+test (windows-latest)	test app	2026-12-27T15:50:07.9037937Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 草稿加载完成前清空输入，迟到的旧草稿不得复活
+test (windows-latest)	test app	2026-12-27T15:50:07.9158789Z ✅ D:/a/st-go/st-go/app/test/reader_reading_progress_test.dart: 恢复遇到原楼正文已改：停在同一楼并提示，不跳底
+test (windows-latest)	test app	2026-12-27T15:50:08.3669805Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+test (windows-latest)	test app	2026-12-27T15:50:09.0349403Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+test (windows-latest)	test app	2026-12-27T15:50:09.5169571Z ✅ D:/a/st-go/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+test (windows-latest)	test app	2026-12-27T15:50:09.7931216Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+test (windows-latest)	test app	2026-12-27T15:50:10.7423760Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+test (windows-latest)	test app	2026-12-27T15:50:11.3047253Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+test (windows-latest)	test app	2026-12-27T15:50:11.4184485Z ✅ D:/a/st-go/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+test (windows-latest)	test app	2026-12-27T15:50:12.2081129Z ✅ D:/a/st-go/st-go/app/test/reader_reading_progress_test.dart: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+test (windows-latest)	test app	2026-12-27T15:50:12.3472985Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+test (windows-latest)	test app	2026-12-27T15:50:12.8545643Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+test (windows-latest)	test app	2026-12-27T15:50:13.4196288Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+test (windows-latest)	test app	2026-12-27T15:50:13.8307837Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+test (windows-latest)	test app	2026-12-27T15:50:14.2270621Z ✅ D:/a/st-go/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+test (windows-latest)	test app	2026-12-27T15:50:16.2462716Z ✅ D:/a/st-go/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载中不得沿用上一账号的规则
+test (windows-latest)	test app	2026-12-27T15:50:16.8871195Z ✅ D:/a/st-go/st-go/app/test/reader_regex_account_test.dart: 切到新账号后显示正则加载失败也不得沿用上一账号的规则
+test (windows-latest)	test app	2026-12-27T15:50:18.5591782Z ✅ D:/a/st-go/st-go/app/test/reader_render_cache_persist_test.dart: 冷启动从持久渲染缓存恢复：新会话首屏正文零渲染未命中且不等待网络
+test (windows-latest)	test app	2026-12-27T15:50:19.9538276Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 阅读器：系统楼层的名字与正文含分隔符时不串用渲染缓存
+test (windows-latest)	test app	2026-12-27T15:50:20.3986534Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 阅读器：正文标签投影、显示正则、安全清洗与缺失正文提示
+test (windows-latest)	test app	2026-12-27T15:50:20.6873303Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 阅读器：混合大小写配图标签仍隐藏 prompt 并保留配图槽位
+test (windows-latest)	test app	2026-12-27T15:50:21.9696758Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 正文标签可按角色保存并立即重渲染缓存
+test (windows-latest)	test app	2026-12-27T15:50:22.5748168Z ✅ D:/a/st-go/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+test (windows-latest)	test app	2026-12-27T15:50:24.4964430Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 角色级覆盖优先于全局、清除后回落，且服务器/账号/角色互不串用
+test (windows-latest)	test app	2026-12-27T15:50:24.5679183Z ✅ D:/a/st-go/st-go/app/test/reader_style_race_test.dart: 阅读样式：初始加载晚到不会覆盖刚调整的字号
+test (windows-latest)	test app	2026-12-27T15:50:24.5742372Z ✅ D:/a/st-go/st-go/app/test/reader_style_race_test.dart: 阅读样式：段间距调整立即保存，旧加载晚到不会改回
+test (windows-latest)	test app	2026-12-27T15:50:24.5795976Z ✅ D:/a/st-go/st-go/app/test/reader_style_race_test.dart: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去
+test (windows-latest)	test app	2026-12-27T15:50:24.7878397Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 超长正文折叠并可展开全文
+test (windows-latest)	test app	2026-12-27T15:50:25.0322632Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 超长正文折叠预览不截断代理对表情
+test (windows-latest)	test app	2026-12-27T15:50:25.2713568Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 超长正文折叠预览保留完整 ZWJ 字素簇
+test (windows-latest)	test app	2026-12-27T15:50:25.5308951Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 低内存通知清空阅读器渲染缓存且保留当前正文
+test (windows-latest)	test app	2026-12-27T15:50:25.7684254Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 低内存档设备打开阅读器时，渲染窗口容量按预算减半且正文正常
+test (windows-latest)	test app	2026-12-27T15:50:25.8600752Z ✅ D:/a/st-go/st-go/app/test/reader_style_race_test.dart: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+test (windows-latest)	test app	2026-12-27T15:50:26.4386695Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: Issue #1 多标签保留完整父正文、隔离示例并自动接续迟到回复
+test (windows-latest)	test app	2026-12-27T15:50:26.7650869Z ✅ D:/a/st-go/st-go/app/test/reader_render_test.dart: 阅读器：单换行正文分段显示、原始消息不变且段间距偏好生效
+test (windows-latest)	test app	2026-12-27T15:50:27.7462232Z ✅ D:/a/st-go/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+test (windows-latest)	test app	2026-12-27T15:50:27.8934941Z ✅ D:/a/st-go/st-go/app/test/reader_style_test.dart: 默认值与夹紧边界
+test (windows-latest)	test app	2026-12-27T15:50:27.8963612Z ✅ D:/a/st-go/st-go/app/test/reader_style_test.dart: copyWith 只改一项并夹紧
+test (windows-latest)	test app	2026-12-27T15:50:27.8994827Z ✅ D:/a/st-go/st-go/app/test/reader_style_test.dart: kv 往返与坏数据回默认
+test (windows-latest)	test app	2026-12-27T15:50:27.9230504Z ✅ D:/a/st-go/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：服务器身份不明的旧键保留但不自动认领
+test (windows-latest)	test app	2026-12-27T15:50:30.0211802Z ✅ D:/a/st-go/st-go/app/test/reader_tags_race_test.dart: 全局正文标签：初始加载晚到不会覆盖刚保存的用户标签
+test (windows-latest)	test app	2026-12-27T15:50:30.0271457Z ✅ D:/a/st-go/st-go/app/test/reader_tags_race_test.dart: 全局正文标签：恢复默认后旧值晚到不会把默认值改回去
+test (windows-latest)	test app	2026-12-27T15:50:31.7240633Z ✅ D:/a/st-go/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+test (windows-latest)	test app	2026-12-27T15:50:33.3907112Z ✅ D:/a/st-go/st-go/app/test/reader_tag_session_test.dart: 同一会话正文标签弹窗正常写入当前账号
+test (windows-latest)	test app	2026-12-27T15:50:33.5196893Z ✅ D:/a/st-go/st-go/app/test/reader_window_bench_test.dart: 主机微基准：2000 楼全量读取与尾窗读取（非真机门禁）
+test (windows-latest)	test app	2026-12-27T15:50:33.5197949Z [bench] floorCount=2000 seed=0.21s iters=12 warmup=2 host=L1(in-memory SQLite, no isolate)
+test (windows-latest)	test app	2026-12-27T15:50:33.5198799Z [bench] loadSnapshot(full) p50=10.94ms p95=20.27ms p99=20.27ms
+test (windows-latest)	test app	2026-12-27T15:50:33.5199637Z [bench] loadSnapshotWindow(limit=20) p50=1.47ms p95=1.94ms p99=1.94ms
+test (windows-latest)	test app	2026-12-27T15:50:33.5200444Z [bench] loadSnapshotWindow(limit=80) p50=1.82ms p95=2.68ms p99=2.68ms
+test (windows-latest)	test app	2026-12-27T15:50:33.5202676Z [bench] loadSnapshotWindow(limit=160) p50=2.42ms p95=3.62ms p99=3.62ms
+test (windows-latest)	test app	2026-12-27T15:50:33.7049068Z ✅ D:/a/st-go/st-go/app/test/reader_tag_session_test.dart: 正文标签弹窗期间切换账号，旧输入不得写入新账号
+test (windows-latest)	test app	2026-12-27T15:50:37.2123955Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 缓存尾窗首屏只读最新一页，初始定位窗口首楼且不预取旧页
+test (windows-latest)	test app	2026-12-27T15:50:38.1152690Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 向上滚动到占位入口才加载更早一页，前插后不跳回窗口顶部
+test (windows-latest)	test app	2026-12-27T15:50:38.3875696Z ✅ D:/a/st-go/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+test (windows-latest)	test app	2026-12-27T15:50:39.0265541Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 窗口态收到在线追加快照：全量替换保留阅读位置并按窗口偏移提示 1 条新内容
+test (windows-latest)	test app	2026-12-27T15:50:40.2987729Z ✅ D:/a/st-go/st-go/app/test/reading_progress_repository_test.dart: repository reading progress is scoped by server and authenticated account
+test (windows-latest)	test app	2026-12-27T15:50:41.6222942Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+test (windows-latest)	test app	2026-12-27T15:50:41.9116589Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: reading progress identity normalize strips only a trailing chat extension
+test (windows-latest)	test app	2026-12-27T15:50:41.9164381Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: reading progress identity stable identity rejects system, empty, overlong and duplicate dates
+test (windows-latest)	test app	2026-12-27T15:50:41.9212459Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch
+test (windows-latest)	test app	2026-12-27T15:50:41.9280376Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: resolveReadingProgress keeps original floor when new floors are inserted above or removed below
+test (windows-latest)	test app	2026-12-27T15:50:41.9315102Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: resolveReadingProgress deleted, duplicate or unstable original floor falls back nearby with notice
+test (windows-latest)	test app	2026-12-27T15:50:41.9346031Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: resolveReadingProgress content edit keeps same floor and reports changed content
+test (windows-latest)	test app	2026-12-27T15:50:41.9395795Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: resolveReadingProgress readonly swipe view survives unchanged and drops when candidate changed
+test (windows-latest)	test app	2026-12-27T15:50:41.9420167Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: resolveReadingProgress server current swipe change reported even if viewed candidate text remains
+test (windows-latest)	test app	2026-12-27T15:50:41.9449491Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: resolveReadingProgress unstable saved identity clamps instead of matching another duplicate
+test (windows-latest)	test app	2026-12-27T15:50:41.9476046Z ✅ D:/a/st-go/st-go/app/test/reading_progress_test.dart: resolveReadingProgress corrupted current swipe id is not accepted as a stable original floor
+test (windows-latest)	test app	2026-12-27T15:50:43.3204637Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: start → update → stop，相同文案不重复过通道
+test (windows-latest)	test app	2026-12-27T15:50:43.4322534Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: 5 分钟没有 touch 自动停服，touch 会续命
+test (windows-latest)	test app	2026-12-27T15:50:43.4386398Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: 通道缺失时静默忽略
+test (windows-latest)	test app	2026-12-27T15:50:43.4463181Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: start 通道拒绝不留下幽灵运行态，同文案可重试启动
+test (windows-latest)	test app	2026-12-27T15:50:43.4509636Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: update 通道失败保留旧通知，恢复后同文案可重试更新
+test (windows-latest)	test app	2026-12-27T15:50:43.4566655Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: start 失败时已有较新请求，继续对齐而不是停在幽灵状态
+test (windows-latest)	test app	2026-12-27T15:50:43.4607734Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: start 失败期间 release 后重新 acquire 同文案，仍会重试启动
+test (windows-latest)	test app	2026-12-27T15:50:43.4660341Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: stop 失败期间出现新 acquire，继续更新到新文案
+test (windows-latest)	test app	2026-12-27T15:50:43.4710581Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: 同 key 并发 acquire 等待在途启动完成，不提前报告成功
+test (windows-latest)	test app	2026-12-27T15:50:43.4762911Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: 同 key 并发 acquire 在首次启动失败时共同等待回滚，之后仍可重试
+test (windows-latest)	test app	2026-12-27T15:50:43.4797895Z ✅ D:/a/st-go/st-go/app/test/remote_keepalive_test.dart: 通知文案：优先角色名，找不到退回头像名，聊天去掉 .jsonl
+test (windows-latest)	test app	2026-12-27T15:50:43.9650770Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+test (windows-latest)	test app	2026-12-27T15:50:44.9107174Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 窗口态旧楼深链先补全缓存再跳到目标楼层并高亮
+test (windows-latest)	test app	2026-12-27T15:50:45.5089715Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 旧页迟到且快照已更新时拒绝混入，保留当前窗口并可重试/等待新快照
+test (windows-latest)	test app	2026-12-27T15:50:46.6909168Z ✅ D:/a/st-go/st-go/app/test/remote_live_status_test.dart: 电脑页自动刷新状态，被路由盖住暂停轮询，返回立即刷新
+test (windows-latest)	test app	2026-12-27T15:50:46.7453394Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+test (windows-latest)	test app	2026-12-27T15:50:48.4977568Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+test (windows-latest)	test app	2026-12-27T15:50:49.1625718Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 弹窗期间在线快照缩短：确认越界目标提示当前总楼数且不跳转
+test (windows-latest)	test app	2026-12-27T15:50:49.8311619Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+test (windows-latest)	test app	2026-12-27T15:50:50.2562495Z ✅ D:/a/st-go/st-go/app/test/reader_window_test.dart: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+test (windows-latest)	test app	2026-12-27T15:50:50.3744756Z ✅ D:/a/st-go/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+test (windows-latest)	test app	2026-12-27T15:50:50.7650502Z ✅ D:/a/st-go/st-go/app/test/remote_pending_load_race_test.dart: 核对非当前观察目标的旧列表晚到，也不得重新显示已解决请求
+test (windows-latest)	test app	2026-12-27T15:50:51.4169667Z ✅ D:/a/st-go/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+test (windows-latest)	test app	2026-12-27T15:50:51.7750681Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: describeRemoteStatus 对应设计稿 §6.1 页面没接单（offline + absent / expired）
+test (windows-latest)	test app	2026-12-27T15:50:51.7776046Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: describeRemoteStatus 对应设计稿 §6.1 电脑在另一条聊天 / 页面后台
+test (windows-latest)	test app	2026-12-27T15:50:51.7820877Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: describeRemoteStatus 对应设计稿 §6.1 workerBlocker 各原因有中文标题与建议
+test (windows-latest)	test app	2026-12-27T15:50:51.7848276Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: describeRemoteStatus 对应设计稿 §6.1 ready=true 且无阻塞才可发送
+test (windows-latest)	test app	2026-12-27T15:50:51.7874092Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: describeRemoteStatus 对应设计稿 §6.1 online 但未就绪且无阻塞：等待
+test (windows-latest)	test app	2026-12-27T15:50:51.7903562Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: 任务状态与动作中文名，未知值原样显示
+test (windows-latest)	test app	2026-12-27T15:50:51.7936467Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: 自适应轮询间隔：空闲 5 秒、排队/接单 1 秒、等回复 2 秒
+test (windows-latest)	test app	2026-12-27T15:50:51.7983047Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: 待定请求：排队中→发送中→失败→未知 文案
+test (windows-latest)	test app	2026-12-27T15:50:51.8007033Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: 后台待回复轮询固定 2 秒（设计稿 §8.5）
+test (windows-latest)	test app	2026-12-27T15:50:51.8037142Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: 柏宝绘手动 tag：协议门、插件状态与错误文案
+test (windows-latest)	test app	2026-12-27T15:50:51.8075377Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: 待定的手动 tag 请求：失败/未知文案带动作名，不冒充发送
+test (windows-latest)	test app	2026-12-27T15:50:51.8122974Z ✅ D:/a/st-go/st-go/app/test/remote_status_test.dart: 待确认请求：哪些要展示、哪些能再核对
+test (windows-latest)	test app	2026-12-27T15:50:53.9836470Z ✅ D:/a/st-go/st-go/app/test/render_cache_store_test.dart: 持久缓存按服务器、账号、聊天、请求 key 隔离，覆盖写入并保留缺失正文标记
+test (windows-latest)	test app	2026-12-27T15:50:55.0066867Z ✅ D:/a/st-go/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+test (windows-latest)	test app	2026-12-27T15:50:55.3173481Z ✅ D:/a/st-go/st-go/app/test/render_cache_store_test.dart: 同一账号最多保留最近 20 个聊天，读取刷新 LRU 且不跨账号淘汰
+test (windows-latest)	test app	2026-12-27T15:50:55.5769073Z ✅ D:/a/st-go/st-go/app/test/render_cache_store_test.dart: 同一聊天最多保留最近 300 条，超出后淘汰最旧请求
+test (windows-latest)	test app	2026-12-27T15:50:55.5770709Z ✅ D:/a/st-go/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时页面销毁，收尾不得使用已销毁 ref 抛异常
+test (windows-latest)	test app	2026-12-27T15:50:55.8994244Z ✅ D:/a/st-go/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库
+test (windows-latest)	test app	2026-12-27T15:50:56.2888928Z ✅ D:/a/st-go/st-go/app/test/render_cache_store_test.dart: 账号总字节预算按 UTF-8 字节裁剪，单条超预算结果不落盘
+test (windows-latest)	test app	2026-12-27T15:50:56.3518553Z ✅ D:/a/st-go/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+test (windows-latest)	test app	2026-12-27T15:50:56.5437930Z ✅ D:/a/st-go/st-go/app/test/render_cache_store_test.dart: 仓库层映射 markdown/html/缺失正文并跳过未来未知 kind
+test (windows-latest)	test app	2026-12-27T15:50:58.0387722Z ✅ D:/a/st-go/st-go/app/test/retry_test.dart: 重试等待按 2s→4s→8s→16s→20s 封顶
+test (windows-latest)	test app	2026-12-27T15:50:58.0411198Z ✅ D:/a/st-go/st-go/app/test/retry_test.dart: 负数按第 0 次处理
+test (windows-latest)	test app	2026-12-27T15:51:00.2067273Z ✅ D:/a/st-go/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+test (windows-latest)	test app	2026-12-27T15:51:00.2490633Z ✅ D:/a/st-go/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 对不可信开场白清洗脚本并保留安全 HTML
+test (windows-latest)	test app	2026-12-27T15:51:00.2855112Z ✅ D:/a/st-go/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 把单换行中文正文分段并留出段间距
+test (windows-latest)	test app	2026-12-27T15:51:01.4507687Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 空查询和空白查询返回空表
+test (windows-latest)	test app	2026-12-27T15:51:01.4563671Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 不区分大小写，按楼层顺序返回第一次命中的位置
+test (windows-latest)	test app	2026-12-27T15:51:01.4611311Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 摘要只留命中前后一小段，带省略号且命中下标对得上
+test (windows-latest)	test app	2026-12-27T15:51:01.4635312Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 换行压成空格，摘要里不出现换行
+test (windows-latest)	test app	2026-12-27T15:51:01.4658288Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 把查询当字面量，不当正则
+test (windows-latest)	test app	2026-12-27T15:51:01.4683879Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 查询内部空白按任意空白匹配正文，并高亮实际命中的整段文本
+test (windows-latest)	test app	2026-12-27T15:51:01.4707389Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: displayText 的多行与连续空白也按查询分词命中
+test (windows-latest)	test app	2026-12-27T15:51:01.4732336Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 多词查询中间的标点不是空白时跳过该处，继续寻找后面的合法命中
+test (windows-latest)	test app	2026-12-27T15:51:01.4758396Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情后）
+test (windows-latest)	test app	2026-12-27T15:51:01.4781988Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: 摘要字素簇边界不切碎 ZWJ 表情（命中在表情前）
+test (windows-latest)	test app	2026-12-27T15:51:01.4806996Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: displayText 只用显示正文判断命中并生成摘要
+test (windows-latest)	test app	2026-12-27T15:51:01.4832654Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: displayText 返回 null 的缺失正文楼层不参与搜索
+test (windows-latest)	test app	2026-12-27T15:51:01.4857330Z ✅ D:/a/st-go/st-go/app/test/search_test.dart: displayText 新增原文没有的词时仍按显示正文命中并高亮
+test (windows-latest)	test app	2026-12-27T15:51:03.2602124Z ✅ D:/a/st-go/st-go/app/test/session_logout_test.dart: clear 删除安全存储失败时抛错并留下注销标记，重启不会恢复旧会话
+test (windows-latest)	test app	2026-12-27T15:51:03.4332653Z ✅ D:/a/st-go/st-go/app/test/session_logout_test.dart: logout 凭据清理失败要向上报错，重启时不会自动恢复旧账号
+test (windows-latest)	test app	2026-12-27T15:51:03.4447092Z ✅ D:/a/st-go/st-go/app/test/session_logout_test.dart: 注销标记与残留 legacy 明文并存时不会迁移旧账号
+test (windows-latest)	test app	2026-12-27T15:51:03.4929671Z ✅ D:/a/st-go/st-go/app/test/session_logout_test.dart: 旧注销晚到不会清掉重新登录的新账号会话
+test (windows-latest)	test app	2026-12-27T15:51:03.5622146Z ✅ D:/a/st-go/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败，仍清理旧会话且重启不会复活
+test (windows-latest)	test app	2026-12-27T15:51:03.6350921Z ✅ D:/a/st-go/st-go/app/test/session_logout_test.dart: 旧注销在飞时新登录失败且凭据删除失败，仍向上报错且旧会话不激活
+test (windows-latest)	test app	2026-12-27T15:51:03.7800630Z ✅ D:/a/st-go/st-go/app/test/repository_test.dart: 仓库：登录后拉角色/聊天列表/快照，断网后全部回退缓存
+test (windows-latest)	test app	2026-12-27T15:51:06.8888878Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 安全存储往返，且不再写明文 session.json
+test (windows-latest)	test app	2026-12-27T15:51:06.9031512Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 安全存储写失败：抛错且绝不静默写明文
+test (windows-latest)	test app	2026-12-27T15:51:06.9140594Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 安全存储读失败：不读取也不激活遗留明文
+test (windows-latest)	test app	2026-12-27T15:51:06.9256488Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 旧明文会话仅在成功迁移进安全存储后删除并激活
+test (windows-latest)	test app	2026-12-27T15:51:06.9352992Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 旧明文迁移写入失败：保留旧文件但不把明文会话当已登录
+test (windows-latest)	test app	2026-12-27T15:51:06.9723329Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: clear 同时清理安全存储与遗留明文
+test (windows-latest)	test app	2026-12-27T15:51:07.0054481Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理只作废旧会话，不删除已落盘的新登录
+test (windows-latest)	test app	2026-12-27T15:51:07.0256332Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 按旧 sessionId 条件清理读校验失败时只留旧墓碑并报错，不盲删凭据
+test (windows-latest)	test app	2026-12-27T15:51:07.0335292Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 最近服务器只写安全存储：最近在前、去重、最多 5 条且不含账号
+test (windows-latest)	test app	2026-12-27T15:51:07.0399224Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 最近服务器跳过坏条目；损坏、读失败回退空列表而不崩溃
+test (windows-latest)	test app	2026-12-27T15:51:07.0470984Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 并发记录最近服务器不会互相覆盖或丢失条目
+test (windows-latest)	test app	2026-12-27T15:51:07.0529460Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 读取最近服务器失败时不覆盖旧列表
+test (windows-latest)	test app	2026-12-27T15:51:07.0583617Z ✅ D:/a/st-go/st-go/app/test/session_store_test.dart: 最近服务器写失败向上抛，不触碰遗留明文会话文件
+test (windows-latest)	test app	2026-12-27T15:51:08.2400406Z ✅ D:/a/st-go/st-go/app/test/settings_display_regex_test.dart: 真实 ST 1.19 字符串设置经 settingsGet 到显示正则显示阶段生效
+test (windows-latest)	test app	2026-12-27T15:51:09.8445230Z ✅ D:/a/st-go/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制失败时留在弹窗显示错误，重试成功后关闭并提示
+test (windows-latest)	test app	2026-12-27T15:51:10.1927233Z ✅ D:/a/st-go/st-go/app/test/settings_diagnostics_dialog_test.dart: 诊断复制在途时禁用重复提交并阻止遮罩关闭，完成后提示
+test (windows-latest)	test app	2026-12-27T15:51:10.4832736Z ✅ D:/a/st-go/st-go/app/test/settings_diagnostics_dialog_test.dart: 统计读取未完成时连续点击诊断只打开一个弹窗
+test (windows-latest)	test app	2026-12-27T15:51:11.7115587Z ✅ D:/a/st-go/st-go/app/test/settings_logout_dialog_test.dart: 退出登录时本机凭据清除失败要在页面明确提示，不能静默成功
+test (windows-latest)	test app	2026-12-27T15:51:12.8771837Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 没有 swipes 时只有 mes 一条
+test (windows-latest)	test app	2026-12-27T15:51:12.8809780Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 初始下标按 swipe_id 并夹到范围内
+test (windows-latest)	test app	2026-12-27T15:51:12.8842360Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 翻页夹在两端，越界下标退回 mes
+test (windows-latest)	test app	2026-12-27T15:51:12.8907415Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 快照删除前楼后只读视图随同一楼迁移到新下标
+test (windows-latest)	test app	2026-12-27T15:51:12.8946580Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 删除中楼、插入新楼或编辑正文后，唯一发送时间仍保持同楼视图
+test (windows-latest)	test app	2026-12-27T15:51:12.8995112Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 目标楼 swipe 数量减少导致视图越界时丢弃覆盖
+test (windows-latest)	test app	2026-12-27T15:51:12.9054875Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 发送时间重复且内容改变时不猜测，视图不会套到另一楼
+test (windows-latest)	test app	2026-12-27T15:51:12.9118051Z ✅ D:/a/st-go/st-go/app/test/swipe_test.dart: 没有发送时间时按唯一完整指纹迁移，重复内容只在同下标保留
+test (windows-latest)	test app	2026-12-27T15:51:14.0337813Z ✅ D:/a/st-go/st-go/app/test/settings_session_guard_test.dart: 退出确认框打开后切换账号，不能注销新账号
+test (windows-latest)	test app	2026-12-27T15:51:14.4187173Z ✅ D:/a/st-go/st-go/app/test/settings_session_guard_test.dart: 诊断弹窗打开后切换账号，自动关闭且不能复制旧主机诊断
+test (windows-latest)	test app	2026-12-27T15:51:14.6232354Z ✅ D:/a/st-go/st-go/app/test/settings_session_guard_test.dart: 统计读取在途时切换账号，不打开旧请求的诊断弹窗
+test (windows-latest)	test app	2026-12-27T15:51:14.9256287Z ✅ D:/a/st-go/st-go/app/test/settings_session_guard_test.dart: 同一会话内诊断复制仍正常工作
+test (windows-latest)	test app	2026-12-27T15:51:14.9543064Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+test (windows-latest)	test app	2026-12-27T15:51:15.0237035Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案
+test (windows-latest)	test app	2026-12-27T15:51:15.2232864Z ✅ D:/a/st-go/st-go/app/test/settings_session_guard_test.dart: 诊断复制在途时切换账号，立即关闭且不提示成功
+test (windows-latest)	test app	2026-12-27T15:51:15.2266821Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 旧插件拒绝精确核对：转人工核对停止轮询与保活，但本地仍阻塞新发送
+test (windows-latest)	test app	2026-12-27T15:51:15.3364373Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 人工解除占用事件清空待定状态，不发起观察或核对
+test (windows-latest)	test app	2026-12-27T15:51:15.7536963Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+test (windows-latest)	test app	2026-12-27T15:51:16.0523332Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+test (windows-latest)	test app	2026-12-27T15:51:16.9702016Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存
+test (windows-latest)	test app	2026-12-27T15:51:20.9152386Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+test (windows-latest)	test app	2026-12-27T15:51:21.3282854Z ✅ D:/a/st-go/st-go/app/test/theme_mode_scope_test.dart: 主题按服务器+账号保存，重开后各自恢复，旧全局键不自动认领
+test (windows-latest)	test app	2026-12-27T15:51:21.4139678Z ✅ D:/a/st-go/st-go/app/test/theme_mode_scope_test.dart: 主题加载按当前账号作用域，切换账号与注销立即回默认且不沿用旧主题
+test (windows-latest)	test app	2026-12-27T15:51:21.4885987Z ✅ D:/a/st-go/st-go/app/test/theme_mode_scope_test.dart: 主题初始加载晚到不覆盖用户刚选的主题，切换账号后旧加载不写错账号
+test (windows-latest)	test app	2026-12-27T15:51:21.5199962Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 进程重启后从未确认请求恢复核对：原 requestId 查到终态，不重发
+test (windows-latest)	test app	2026-12-27T15:51:21.8963481Z ✅ D:/a/st-go/st-go/app/test/theme_mode_scope_test.dart: 启动预载只用于首个会话，重启立即用保存主题，切账号不沿用预载值
+test (windows-latest)	test app	2026-12-27T15:51:22.3739552Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+test (windows-latest)	test app	2026-12-27T15:51:23.1878943Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 回前台时后台 observe 仍在飞：完成后立即补一轮，不等空闲定时器
+test (windows-latest)	test app	2026-12-27T15:51:23.3566627Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: observe 失败保留错误并自动重试，恢复后清理错误且不丢缓存
+test (windows-latest)	test app	2026-12-27T15:51:23.9017272Z ✅ D:/a/st-go/st-go/app/test/theme_mode_scope_test.dart: 设置页切换深色立即生效，切账号后 StGoApp 回到跟随系统且不串用
+test (windows-latest)	test app	2026-12-27T15:51:23.9018604Z *** sqflite warning ***
+test (windows-latest)	test app	2026-12-27T15:51:23.9018879Z
+test (windows-latest)	test app	2026-12-27T15:51:23.9019096Z You are changing sqflite default factory.
+test (windows-latest)	test app	2026-12-27T15:51:23.9019744Z Be aware of the potential side effects. Any library using sqflite
+test (windows-latest)	test app	2026-12-27T15:51:23.9022660Z will have this factory as the default for all operations.
+test (windows-latest)	test app	2026-12-27T15:51:23.9023608Z
+test (windows-latest)	test app	2026-12-27T15:51:23.9024163Z *** sqflite warning ***
+test (windows-latest)	test app	2026-12-27T15:51:23.9024690Z
+test (windows-latest)	test app	2026-12-27T15:51:24.0025635Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+test (windows-latest)	test app	2026-12-27T15:51:25.5058433Z ##[endgroup]
+test (windows-latest)	test app	2026-12-27T15:51:25.5083121Z ##[group]❌ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账 (failed)
+test (windows-latest)	test app	2026-12-27T15:51:25.5084875Z 等待超时：恢复联网后重新 observe 并拉取快照
+test (windows-latest)	test app	2026-12-27T15:51:25.5097457Z package:matcher                         fail
+test (windows-latest)	test app	2026-12-27T15:51:25.5098047Z test\sync_coordinator_test.dart 226:31  _waitFor
+test (windows-latest)	test app	2026-12-27T15:51:25.5098894Z ##[endgroup]
+test (windows-latest)	test app	2026-12-27T15:51:27.4878468Z ##[group]✅ Passing tests
+test (windows-latest)	test app	2026-12-27T15:51:27.4879662Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+test (windows-latest)	test app	2026-12-27T15:51:27.7365688Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+test (windows-latest)	test app	2026-12-27T15:51:28.0339460Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+test (windows-latest)	test app	2026-12-27T15:51:28.1901770Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成
+test (windows-latest)	test app	2026-12-27T15:51:28.2664179Z ✅ D:/a/st-go/st-go/app/test/_sqflite_smoke_test.dart: sqflite ffi opens a db
+test (windows-latest)	test app	2026-12-27T15:51:28.4632791Z ✅ D:/a/st-go/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+test (windows-latest)	test app	2026-12-27T15:51:28.4928510Z ##[endgroup]
+test (windows-latest)	test app	2026-12-27T15:51:28.4928940Z
+test (windows-latest)	test app	2026-12-27T15:51:28.4960619Z ##[error]397 tests passed, 1 failed.
+test (windows-latest)	test app	2026-12-27T15:51:28.5995768Z ##[error]Process completed with exit code 1.

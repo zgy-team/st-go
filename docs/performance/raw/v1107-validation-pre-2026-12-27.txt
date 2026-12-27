@@ -1,0 +1,34 @@
+=== ST-Go v1.107.0+112 pre-commit validation ===
+cwd=/t/Github/SillyTavern/APP/st-go
+baseSha=21fc9b7589fbfefeb2c04382742fcc7034894841
+workingTree= M app/lib/core/config.dart; M app/pubspec.yaml; M app/test/sync_coordinator_test.dart;?? .tmp_v1107_validate.sh;
+OK   version :: PASS: version 1.107.0+112 matches pubspec.yaml, config.dart and Android Gradle wiring
+OK   ci_contract :: PASS: CI workflow contains all 13 required format/analyze/test/version checks
+OK   tooling_tests :: OK
+OK   protocol_test_r1 :: 00:00 +19: All tests passed!
+OK   client_test_r1 :: 00:02 +40: All tests passed!
+OK   render_test_r1 :: 00:00 +124: All tests passed!
+OK   app_test_r1 :: 01:49 +398: All tests passed!
+OK   protocol_test_r2 :: 00:00 +19: All tests passed!
+OK   client_test_r2 :: 00:02 +40: All tests passed!
+OK   render_test_r2 :: 00:00 +124: All tests passed!
+OK   app_test_r2 :: 01:43 +398: All tests passed!
+OK   protocol_test_r3 :: 00:00 +19: All tests passed!
+OK   client_test_r3 :: 00:02 +40: All tests passed!
+OK   render_test_r3 :: 00:00 +124: All tests passed!
+OK   app_test_r3 :: 01:24 +398: All tests passed!
+OK   protocol_analyze :: No issues found!
+OK   client_analyze :: No issues found!
+OK   render_analyze :: No issues found!
+OK   app_analyze :: No issues found! (ran in 3.7s)
+OK   format :: Formatted 157 files (0 changed) in 0.78 seconds.
+OK   lock_diff ::
+changed diff vs base:
+ M app/lib/core/config.dart
+ M app/pubspec.yaml
+ M app/test/sync_coordinator_test.dart
+?? .tmp_v1107_validate.sh
+?? docs/performance/raw/v1106-docs-ci-run-52132358677-failure-2026-12-27.json
+?? docs/performance/raw/v1106-docs-ci-windows-test-app-failure-2026-12-27.txt
+?? tooling/__pycache__/
+VALIDATION PRE OK v1.107.0+112

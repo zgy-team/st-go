@@ -216,6 +216,8 @@ RemoteJob _job(String id, String state, {int updated = 1}) => RemoteJob(
   updated: updated,
 );
 
+// 轮询等待的是异步完成条件，而不是延迟上限；保持宽松默认预算，
+// 避免 Windows CI 的调度/IO 抖动让完全正确的实现误报超时。
 Future<void> _waitFor(
   bool Function() condition, {
   String reason = 'condition',
@@ -1004,7 +1006,6 @@ void main() {
         (e) => e is SyncSnapshotEvent && e.chatVersion == 'v2',
       ),
       reason: '回前台后应立刻补一轮 observe 并拿到 v2 快照',
-      timeout: const Duration(milliseconds: 500),
     );
     expect(
       slowEvents.whereType<SyncSnapshotEvent>().last.messages.last.mes,
@@ -1074,7 +1075,6 @@ void main() {
             e.messages.last.mes == '离线期间服务端写入的新楼',
       ),
       reason: '恢复联网后强制快照对账',
-      timeout: const Duration(milliseconds: 900),
     );
     expect(coordinator.isOnline, isTrue);
     expect(coordinator.latestError(_target), isNull);
@@ -1116,7 +1116,6 @@ void main() {
     await _waitFor(
       () => hasSnapshot('v1', contains: '联网恢复后的聊天'),
       reason: '恢复联网后重新 observe 并拉取快照',
-      timeout: const Duration(milliseconds: 900),
     );
     expect(coordinator.latestError(_target), isNull);
     expect(client.observeCalls, greaterThanOrEqualTo(2));
@@ -1172,7 +1171,6 @@ void main() {
           coordinator.pendingFor(_target)?.job?.state ==
               RemoteJobStates.claimed,
       reason: '恢复后原请求核对到 claimed',
-      timeout: const Duration(milliseconds: 900),
     );
     expect(lastPending()!.pending!.requestId, jobId);
     expect(
@@ -1206,7 +1204,6 @@ void main() {
     await _waitFor(
       () => hasSnapshot('v1', contains: '联网后出现'),
       reason: '联网后自动首次对账',
-      timeout: const Duration(milliseconds: 900),
     );
     expect(coordinator.latestError(_target), isNull);
     await network.close();

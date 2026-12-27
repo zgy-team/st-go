@@ -1,0 +1,44 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity normalize strips only a trailing chat extension
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity stable identity rejects system, empty, overlong and duplicate dates
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch
+00:00 +2 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch [E]
+  Expected: null
+    Actual: <0>
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\reading_progress_test.dart 123:9               main.<fn>.<fn>
+
+00:00 +2 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress keeps original floor when new floors are inserted above or removed below
+00:00 +3 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress deleted, duplicate or unstable original floor falls back nearby with notice
+00:00 +4 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress content edit keeps same floor and reports changed content
+00:00 +5 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress readonly swipe view survives unchanged and drops when candidate changed
+00:00 +6 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress server current swipe change reported even if viewed candidate text remains
+00:00 +7 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress unstable saved identity clamps instead of matching another duplicate
+00:00 +8 -1: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress corrupted current swipe id is not accepted as a stable original floor
+00:00 +8 -2: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress corrupted current swipe id is not accepted as a stable original floor [E]
+  Expected: false
+    Actual: <true>
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\reading_progress_test.dart 308:9               main.<fn>.<fn>
+
+00:01 +8 -2: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: (setUpAll)
+00:01 +8 -2: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: repository reading progress is scoped by server and authenticated account
+00:01 +8 -3: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: repository reading progress is scoped by server and authenticated account [E]
+  Expected: <301>
+    Actual: <300>
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\reading_progress_repository_test.dart 166:7    main.<fn>
+
+00:01 +8 -3: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: (tearDownAll)
+00:01 +8 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: repository reading progress is scoped by server and authenticated account
+  T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch
+  T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress corrupted current swipe id is not accepted as a stable original floor

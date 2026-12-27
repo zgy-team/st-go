@@ -25,9 +25,10 @@ final Uint8List _pngBytes = base64Decode(
 const String _imagePath = '/user/images/2026/alice-secret.png';
 
 class _FakePathProvider extends PathProviderPlatform {
-  _FakePathProvider(this.root, {this.documentsGate});
+  _FakePathProvider(this.root, {this.documentsGate, this.documentsDelay});
   final String root;
   final Completer<void>? documentsGate;
+  final Duration? documentsDelay;
 
   @override
   Future<String?> getTemporaryPath() async => root;
@@ -36,6 +37,8 @@ class _FakePathProvider extends PathProviderPlatform {
   Future<String?> getApplicationDocumentsPath() async {
     final gate = documentsGate;
     if (gate != null) await gate.future;
+    final delay = documentsDelay;
+    if (delay != null) await Future<void>.delayed(delay);
     return root;
   }
 }
@@ -199,6 +202,26 @@ Future<void> _tapSaveIfStillOpen(WidgetTester tester) async {
   }
 }
 
+/// 真实文件 I/O 不受 Flutter 测试假时钟推进，必须用真实耗时截止等待结果。
+/// 固定轮询次数在慢磁盘或高负载机器上会把仍在保存/收尾的请求误判为完成。
+Future<void> _pumpUntilReal(
+  WidgetTester tester,
+  bool Function() condition, {
+  required String reason,
+  Duration timeout = const Duration(seconds: 15),
+  Duration step = const Duration(milliseconds: 20),
+}) async {
+  final stopwatch = Stopwatch()..start();
+  while (true) {
+    await tester.runAsync(() => Future<void>.delayed(step));
+    await tester.pump(step);
+    if (condition()) return;
+    if (stopwatch.elapsed >= timeout) {
+      fail('等待“$reason”超时（${timeout.inMilliseconds}ms）');
+    }
+  }
+}
+
 Future<void> _withReader(
   WidgetTester tester, {
   required List<ChatMessage> aliceMessages,
@@ -211,6 +234,7 @@ Future<void> _withReader(
   )
   body,
   Completer<void>? documentsGate,
+  Duration? documentsDelay,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -225,6 +249,7 @@ Future<void> _withReader(
   PathProviderPlatform.instance = _FakePathProvider(
     tempDir.path,
     documentsGate: documentsGate,
+    documentsDelay: documentsDelay,
   );
   late AppDb db;
   await tester.runAsync(() async {
@@ -410,19 +435,43 @@ void main() {
         await tester.pump();
         gate.complete();
         await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 80)),
+        await _pumpUntilReal(
+          tester,
+          () => find.byTooltip('保存图片').evaluate().isEmpty,
+          reason: '注销后在途保存收尾并关闭旧查看器',
         );
-        for (var i = 0; i < 20 && _savedImages(tempDir).isEmpty; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 30)),
-          );
-          await tester.pump(const Duration(milliseconds: 30));
-        }
 
         expect(_savedImages(tempDir), isEmpty, reason: '保存进行中注销后不得写出旧账号配图');
         expect(find.byTooltip('保存图片'), findsNothing, reason: '在途保存收尾后旧查看器必须关闭');
         expect(find.textContaining('已保存图片'), findsNothing);
+      },
+    );
+  });
+
+  testWidgets('慢存储目录等待超过固定轮询窗口时仍等待保存成功', (tester) async {
+    await _withReader(
+      tester,
+      aliceMessages: [_imageFloor(0, 'Alice 的私密配图正文', path: _imagePath)],
+      bobMessages: const [],
+      documentsDelay: const Duration(milliseconds: 1200),
+      body: (session, alice, bob, tempDir) async {
+        await _openViewer(tester);
+
+        await tester.tap(find.byTooltip('保存图片'));
+        await tester.pump();
+        await _pumpUntilReal(
+          tester,
+          () =>
+              _savedImages(tempDir).isNotEmpty &&
+              find.textContaining('已保存图片：').evaluate().isNotEmpty,
+          reason: '慢存储目录保存完成并提示路径',
+        );
+
+        final files = _savedImages(tempDir);
+        expect(files, hasLength(1), reason: '存储目录晚到时不能提前判定保存失败或丢失');
+        expect(files.single.uri.pathSegments.last, 'alice-secret.png');
+        expect(files.single.readAsBytesSync(), _pngBytes);
+        expect(find.textContaining('已保存图片：'), findsOneWidget);
       },
     );
   });
@@ -484,12 +533,25 @@ void main() {
 
     await tester.tap(find.byTooltip('保存图片'));
     await tester.pump();
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump(const Duration(milliseconds: 30));
-    }
+    expect(
+      find.descendant(
+        of: find.byTooltip('保存图片'),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+      reason: '保存已开始，先确认按钮处于忙碌状态再等待收尾',
+    );
+    await _pumpUntilReal(
+      tester,
+      () => find
+          .descendant(
+            of: find.byTooltip('保存图片'),
+            matching: find.byType(CircularProgressIndicator),
+          )
+          .evaluate()
+          .isEmpty,
+      reason: '改名后撤销完成、在途保存退出忙碌状态',
+    );
 
     expect(_savedImages(tempDir), isEmpty, reason: '改名落盘后才发现会话失效，旧账号的新图片必须被撤销');
     expect(find.textContaining('已保存图片'), findsNothing);
@@ -505,16 +567,13 @@ void main() {
 
         await tester.tap(find.byTooltip('保存图片'));
         await tester.pump();
-        for (var i = 0; i < 30; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 30)),
-          );
-          await tester.pump(const Duration(milliseconds: 30));
-          if (_savedImages(tempDir).isNotEmpty &&
-              find.textContaining('已保存图片：').evaluate().isNotEmpty) {
-            break;
-          }
-        }
+        await _pumpUntilReal(
+          tester,
+          () =>
+              _savedImages(tempDir).isNotEmpty &&
+              find.textContaining('已保存图片：').evaluate().isNotEmpty,
+          reason: '同一会话配图保存完成并提示路径',
+        );
 
         final files = _savedImages(tempDir);
         expect(files, hasLength(1));

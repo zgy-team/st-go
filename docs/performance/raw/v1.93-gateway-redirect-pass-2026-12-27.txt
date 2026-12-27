@@ -1,0 +1,9 @@
+00:00 +0: loading test/gateway_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 没有站点 cookie 时报 GATEWAY_REQUIRED，站点登录后 ST 登录成功
+00:00 +1: 站点开了两步验证：先报 pending，再带验证码过
+00:00 +2: 站点登录被重定向回认证页时不能把 3xx 当作成功
+00:00 +3: 站点登录重定向到其他来源时拒绝且不当作成功
+00:00 +4: 站点登录 3xx 缺少 Location 时按异常响应处理
+00:00 +5: (tearDownAll)
+00:00 +5: All tests passed!

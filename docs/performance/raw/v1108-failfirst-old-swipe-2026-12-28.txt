@@ -1,0 +1,40 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _DescendantWidgetFinder:<Found 0 widgets with text "1/3" descending from widgets with key
+[<'reader-floor-0'>]: []>
+   Which: means none were found but one was expected
+书签记录的是首要候选，不能继续显示残留的只读 2/3 覆盖
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:819:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart line 819
+The test description was:
+  同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖 [E]
+  Test failed. See exception logs above.
+  The test description was: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+  
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖

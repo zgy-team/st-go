@@ -1,0 +1,1 @@
+PASS: CI workflow contains all 13 required format/analyze/test/version checks

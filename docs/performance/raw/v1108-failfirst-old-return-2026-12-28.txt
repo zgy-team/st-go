@@ -1,0 +1,37 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 跨聊天书签页返回后重新读取列表，已删除书签不残留
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+等待超时：返回后打开书签列表应读取到已删除状态
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      _pumpUntil (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:126:3)
+<asynchronous suspension>
+#2      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart:713:7)
+<asynchronous suspension>
+#3      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#4      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  跨聊天书签页返回后重新读取列表，已删除书签不残留
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +0 -1: 跨聊天书签页返回后重新读取列表，已删除书签不残留 [E]
+  Test failed. See exception logs above.
+  The test description was: 跨聊天书签页返回后重新读取列表，已删除书签不残留
+  
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:02 +0 -1: (tearDownAll)
+00:02 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签页返回后重新读取列表，已删除书签不残留

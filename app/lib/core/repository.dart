@@ -183,15 +183,15 @@ class StRepository {
   // ---- 本地楼层书签（只读原楼书签；仅写本机派生库，绝不写服务器） ----
 
   Future<int> saveBookmark(FloorBookmark bookmark) {
-    if (bookmark.baseUrl.trim().isEmpty ||
+    if (SillyTavernClient.normalizeBaseUrl(bookmark.baseUrl) != baseUrl ||
         bookmark.account != account ||
         bookmark.avatar.isEmpty ||
         bookmark.chat.isEmpty ||
         bookmark.sendDate.trim().isEmpty) {
       return Future<int>.error(StateError('BOOKMARK_SCOPE_MISMATCH'));
     }
-    // 以仓库已认证的规范化服务器身份落盘，避免 http://host 与 http://host/
-    // 被当成两个服务器而读不回自己的书签；其他账号/服务器仍拒绝。
+    // 尾斜杠已按客户端同规则归一化；落盘仍使用仓库已认证的规范化身份，
+    // 其他账号/服务器一律拒绝，不能静默改归当前仓库。
     final canonical = bookmark.copyWith(baseUrl: baseUrl);
     return db.saveBookmark(canonical);
   }

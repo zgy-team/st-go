@@ -255,6 +255,14 @@ void main() {
       alice.saveBookmark(_bookmark(msgs[2], account: 'bob')),
       throwsStateError,
     );
+    await expectLater(
+      alice.saveBookmark(
+        _bookmark(msgs[2], baseUrl: otherBase, label: '不允许的跨服写入'),
+      ),
+      throwsStateError,
+    );
+    expect((await alice.listBookmarks(avatar: _avatar)).first.label, '同名原楼更新');
+    expect((await other.listBookmarks(avatar: _avatar)).single.label, '另一服务器');
     await alice.deleteBookmark(firstId);
     expect(await alice.loadBookmark(firstId), isNull);
     expect((await bob.listBookmarks(avatar: _avatar)).single.label, 'Bob 的');

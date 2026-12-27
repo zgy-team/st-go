@@ -622,6 +622,238 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('跨聊天书签页返回后重新读取列表，已删除书签不残留', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-bookmark-return-refresh-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    client.chats['chat1'] = _messages('原聊天');
+    client.chats['chat2'] = _messages('另一聊天', datePrefix: '2026-12-26 09:00');
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final crossId = await tester.runAsync(
+      () => repo.saveBookmark(
+        _bookmarkFor(
+          client.chats['chat2']![4],
+          chat: 'chat2',
+          floor: 4,
+          label: '往返待删书签',
+        ),
+      ),
+    );
+    try {
+      await tester.pumpWidget(_app(repo, coordinator, chat: 'chat1'));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('原聊天 第 0 楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'chat1 首屏',
+      );
+      await tester.tap(find.byTooltip('书签'));
+      await tester.pumpAndSettle();
+      expect(find.text('往返待删书签'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('bookmark-row-$crossId')));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('另一聊天 第 4 楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '跨聊天书签进入 chat2',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('书签'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(ValueKey('bookmark-row-$crossId')),
+          matching: find.byTooltip('移除书签'),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find.text('已移除书签').evaluate().isNotEmpty,
+        reason: '被推入的阅读器移除书签',
+      );
+      final removed = await tester.runAsync(() => repo.loadBookmark(crossId!));
+      expect(removed, isNull);
+
+      await tester.pageBack();
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('原聊天 第 0 楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '返回 chat1 阅读器',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('书签'));
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('还没有书签').evaluate().isNotEmpty,
+        reason: '返回后打开书签列表应读取到已删除状态',
+      );
+      expect(find.text('往返待删书签'), findsNothing);
+      expect(client.enqueueCalls, 0);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-bookmark-swipe-reset-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final messages = [
+      for (var i = 0; i < 4; i++)
+        ChatMessage(
+          index: i,
+          name: 'Alice',
+          isUser: false,
+          sendDate: '2026-12-25 10:00:0$i',
+          mes: '<content>候选楼$i-v1</content>',
+          swipeId: 0,
+          swipes: [
+            '<content>候选楼$i-v1</content>',
+            '<content>候选楼$i-v2</content>',
+            '<content>候选楼$i-v3</content>',
+          ],
+          raw: {
+            'name': 'Alice',
+            'is_user': false,
+            'send_date': '2026-12-25 10:00:0$i',
+            'mes': '<content>候选楼$i-v1</content>',
+            'swipe_id': 0,
+            'swipes': [
+              '<content>候选楼$i-v1</content>',
+              '<content>候选楼$i-v2</content>',
+              '<content>候选楼$i-v3</content>',
+            ],
+          },
+        ),
+    ];
+    client.chats['chat1'] = messages;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final bookmarkId = await tester.runAsync(
+      () => repo.saveBookmark(
+        _bookmarkFor(
+          messages[0],
+          chat: 'chat1',
+          floor: 0,
+          label: '首选候选书签',
+          viewedSwipe: 0,
+        ),
+      ),
+    );
+    final floor = find.byKey(const ValueKey('reader-floor-0'));
+    Finder rendered(String text) =>
+        find.textContaining(text, findRichText: true);
+    try {
+      await tester.pumpWidget(_app(repo, coordinator, chat: 'chat1'));
+      await _pumpUntil(
+        tester,
+        () => rendered('候选楼0-v1').evaluate().isNotEmpty,
+        reason: '候选楼首屏',
+      );
+      await tester.tap(
+        find.descendant(of: floor, matching: find.byTooltip('下一版（只读）')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: floor, matching: find.text('2/3')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: floor, matching: rendered('候选楼0-v2')),
+        findsWidgets,
+      );
+
+      await tester.tap(find.byTooltip('书签'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('bookmark-row-$bookmarkId')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: floor, matching: find.text('1/3')),
+        findsOneWidget,
+        reason: '书签记录的是首要候选，不能继续显示残留的只读 2/3 覆盖',
+      );
+      expect(
+        find.descendant(of: floor, matching: rendered('候选楼0-v1')),
+        findsWidgets,
+      );
+      expect(rendered('候选楼0-v2'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 900));
+      ReadingProgress? saved;
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        saved = await tester.runAsync<ReadingProgress?>(
+          () => repo.loadReadingProgress('alice.png', 'chat1'),
+        );
+        if (saved?.floorIndex == 0 && saved?.viewedSwipe == 0) break;
+      }
+      expect(saved?.floorIndex, 0);
+      expect(saved?.viewedSwipe, 0, reason: '书签定位后保存的阅读进度应为书签候选，而不是旧只读候选');
+      expect(
+        saved?.viewedContentVersion,
+        contentVersion(
+          mes: messages[0].swipes[0],
+          name: messages[0].name,
+          type: messages[0].extraType,
+        ),
+      );
+      expect(client.enqueueCalls, 0);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }
 
 Future<void> _expectMissingBookmarkFallback(

@@ -287,6 +287,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (!_covered) return;
     _covered = false;
     _coordinator?.attachReader(_target);
+    final repo = ref.read(repositoryProvider);
+    if (repo != null && _isCurrentRepo(repo)) {
+      // 被推入的阅读器可能删除了跨聊天书签；返回后刷新列表与楼层上的
+      // 书签标记，不能继续展示已经删除的本地引用。
+      unawaited(_reloadBookmarks(repo));
+    }
   }
 
   @override
@@ -1083,7 +1089,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final index = res.floor!;
     final m = msgs[index];
     setState(() {
-      if (res.viewedSwipe != null) _swipeView[m.index] = res.viewedSwipe!;
+      final viewed = res.viewedSwipe;
+      if (viewed != null) {
+        _swipeView[m.index] = viewed;
+      } else {
+        // 书签指向服务器当前候选（或旧只读候选已失效）时，清除本页此前
+        // 留下的只读覆盖，避免明确的书签跳转仍显示另一个候选。
+        _swipeView.remove(m.index);
+      }
       _focusIndex = m.index;
       _progressNotice = res.notice;
     });
@@ -1110,7 +1123,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final session = ref.read(sessionProvider);
     final repo = ref.read(repositoryProvider);
     if (repo == null || !_isCurrentSession(session)) return;
-    await _ensureBookmarks(repo);
+    // 书签可能在其他阅读器/路由中被移除；每次打开列表都从本地库重读。
+    await _reloadBookmarks(repo);
     if (!mounted || !_isCurrentSession(session) || !_isCurrentRepo(repo)) {
       return;
     }
@@ -1232,7 +1246,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       final index = res.floor!;
       final m = msgs[index];
       setState(() {
-        if (res.viewedSwipe != null) _swipeView[m.index] = res.viewedSwipe!;
+        final viewed = res.viewedSwipe;
+        if (viewed != null) {
+          _swipeView[m.index] = viewed;
+        } else {
+          _swipeView.remove(m.index);
+        }
         _focusIndex = m.index;
         _progressNotice = res.notice;
         _searchOpen = false;

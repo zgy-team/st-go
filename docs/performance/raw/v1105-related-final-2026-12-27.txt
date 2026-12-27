@@ -1,0 +1,62 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:02 +1: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:02 +2: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:03 +3: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +4: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:05 +5: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: 320dp 大字体：阅读器正文、操作面板均不溢出
+00:05 +6: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: 320dp 大字体：阅读器正文、操作面板均不溢出
+00:05 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:06 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:07 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:07 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:07 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:08 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:08 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:09 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +21: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +22: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:11 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签从列表进入对应聊天并定位原楼；原楼丢失仅提示不跳别楼
+00:12 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签从列表进入对应聊天并定位原楼；原楼丢失仅提示不跳别楼
+00:15 +31: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签从列表进入对应聊天并定位原楼；原楼丢失仅提示不跳别楼
+00:16 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 0 的显示正则下电脑追加新楼只渲染并哈希新增楼层
+00:19 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 恢复遇到原楼正文已改：停在同一楼并提示，不跳底
+00:21 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时注销，弹窗自动关闭且不残留旧状态
+00:22 +35: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 别的角色的书签即使 id 可见也不能在当前角色阅读器定位或写进度
+00:23 +36: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:27 +37: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:28 +38: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:29 +39: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:30 +40: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:30 +41: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:30 +42: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿延迟加载期间输入，加载完成后自动保存且不覆盖用户输入
+00:30 +43: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:30 +44: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:31 +45: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:31 +46: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:31 +47: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:31 +48: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:31 +49: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:31 +50: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+00:31 +51: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:31 +52: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+00:32 +53: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:32 +54: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:32 +55: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:32 +56: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:33 +57: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:33 +58: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (tearDownAll)
+00:33 +58: All tests passed!

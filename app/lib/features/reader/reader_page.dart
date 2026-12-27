@@ -113,6 +113,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   StException? _error;
 
   final _input = TextEditingController();
+  final _inputFocus = FocusNode();
   final _search = TextEditingController();
   final _itemScroll = ItemScrollController();
   final _itemPositions = ItemPositionsListener.create();
@@ -129,6 +130,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   String? _regexScope;
   Map<int, int> _depthByIndex = const {};
   bool _searchOpen = false;
+  bool _immersive = false;
+  bool _immersiveComposer = false;
   int? _focusIndex;
   bool _floorJumped = false;
   bool _focusAppliedInSync = false;
@@ -262,6 +265,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       unawaited(_persistDraft(_input.text));
     }
     _input.dispose();
+    _inputFocus.dispose();
     _search.dispose();
     _imageInvalidation.value++;
     _imageInvalidation.dispose();
@@ -2769,6 +2773,105 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     );
   }
 
+  void _enterImmersive() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_immersive) return;
+    setState(() {
+      _immersive = true;
+      _immersiveComposer = false;
+    });
+  }
+
+  void _exitImmersive() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!_immersive && !_immersiveComposer) return;
+    setState(() {
+      _immersive = false;
+      _immersiveComposer = false;
+    });
+  }
+
+  void _openImmersiveComposer() {
+    if (!_immersive) return;
+    setState(() => _immersiveComposer = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_immersive || !_immersiveComposer) return;
+      _inputFocus.requestFocus();
+    });
+  }
+
+  void _closeImmersiveComposer() {
+    _inputFocus.unfocus();
+    if (!_immersiveComposer) return;
+    setState(() => _immersiveComposer = false);
+  }
+
+  /// 沉浸阅读的底部单手栏：只保留输入、楼层、最新、标签与退出，常驻高度
+  /// 远小于顶栏 + 完整输入栏；原有搜索/导出/书签/刷新在退出沉浸后继续可用。
+  Widget _buildImmersiveDock() {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_sendStatus.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Tooltip(
+                    message: _sendStatus,
+                    child: Text(
+                      _sendStatus,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                IconButton(
+                  tooltip: '输入消息',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: _sending ? null : _openImmersiveComposer,
+                ),
+                IconButton(
+                  tooltip: '跳转到楼层',
+                  icon: const Icon(Icons.format_list_numbered),
+                  onPressed: _sending || _jumpToFloorDialogOpen
+                      ? null
+                      : () => unawaited(_openJumpToFloor()),
+                ),
+                IconButton(
+                  tooltip: '回到最新',
+                  icon: const Icon(Icons.vertical_align_bottom),
+                  onPressed: _jumpToLatest,
+                ),
+                IconButton(
+                  tooltip: '正文标签',
+                  icon: const Icon(Icons.sell_outlined),
+                  onPressed: _openReaderTagEditor,
+                ),
+                IconButton(
+                  tooltip: '退出沉浸阅读',
+                  icon: const Icon(Icons.fullscreen_exit),
+                  onPressed: _exitImmersive,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildComposer() {
     final scheme = Theme.of(context).colorScheme;
     return Material(
@@ -2795,6 +2898,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                   Expanded(
                     child: TextField(
                       controller: _input,
+                      focusNode: _inputFocus,
                       enabled: !_sending,
                       minLines: 1,
                       maxLines: 4,
@@ -2804,6 +2908,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                         isDense: true,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: _immersive ? '收起输入栏' : '进入沉浸阅读',
+                    icon: Icon(
+                      _immersive
+                          ? Icons.keyboard_hide_outlined
+                          : Icons.fullscreen,
+                    ),
+                    onPressed: _immersive
+                        ? _closeImmersiveComposer
+                        : _enterImmersive,
                   ),
                   IconButton(
                     tooltip: '跳转到楼层',
@@ -2883,243 +2998,290 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _regex = regexAsync.requireValue;
     }
     final regex = _regex;
+    final immersive = _immersive && messages != null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(
-            tooltip: '书签',
-            icon: const Icon(Icons.bookmarks_outlined),
-            onPressed: messages == null
-                ? null
-                : () => unawaited(_openBookmarks()),
-          ),
-          IconButton(
-            tooltip: '正文标签',
-            icon: const Icon(Icons.sell_outlined),
-            onPressed: _openReaderTagEditor,
-          ),
-          IconButton(
-            tooltip: '搜索消息',
-            icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
-            onPressed: messages == null ? null : () => unawaited(_openSearch()),
-          ),
-          IconButton(
-            tooltip: '导出',
-            icon: const Icon(Icons.ios_share),
-            onPressed: messages == null ? null : () => unawaited(_openExport()),
-          ),
-          IconButton(
-            tooltip: '刷新',
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadingFresh ? null : () => _refresh(manual: true),
-          ),
-        ],
-        bottom: _loadingFresh
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(2),
-                child: LinearProgressIndicator(minHeight: 2),
-              )
-            : null,
-      ),
-      body: messages == null
-          ? (_error == null
-                ? const Center(child: CircularProgressIndicator())
-                : ErrorRetry(
-                    message: _error!.userMessage,
-                    onRetry: () => _refresh(manual: true),
-                  ))
-          : Column(
-              children: [
-                if (!_online) const _Banner(text: '网络已断开 · 显示本地缓存，恢复后会自动同步'),
-                if (_error != null &&
-                    !(_error!.channel == StChannel.network &&
-                        _error!.code == 'OFFLINE'))
-                  _Banner(
-                    text: _error!.channel == StChannel.network
-                        ? '刷新失败：${_error!.userMessage}（显示的是本地缓存，会自动重试）'
-                        : '刷新失败：${_error!.userMessage}（显示的是本地缓存）',
-                    onRetry: () => _refresh(manual: true),
+    return PopScope(
+      canPop: !immersive,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && immersive) _exitImmersive();
+      },
+      child: Scaffold(
+        appBar: immersive
+            ? null
+            : AppBar(
+                title: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                actions: [
+                  IconButton(
+                    tooltip: '书签',
+                    icon: const Icon(Icons.bookmarks_outlined),
+                    onPressed: messages == null
+                        ? null
+                        : () => unawaited(_openBookmarks()),
                   ),
-                if (_online && _error == null && _fromCache)
-                  _Banner(text: '离线缓存 · 更新于 ${formatDateTime(_fetchedAt)}'),
-                if (_progressNotice != null)
-                  _Banner(
-                    key: const ValueKey('reader-progress-notice'),
-                    text: _progressNotice!,
-                    onDismiss: () => setState(() => _progressNotice = null),
+                  IconButton(
+                    tooltip: '正文标签',
+                    icon: const Icon(Icons.sell_outlined),
+                    onPressed: _openReaderTagEditor,
                   ),
-                if (_searchOpen)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                    child: TextField(
-                      controller: _search,
-                      autofocus: true,
-                      decoration: InputDecoration(
-                        hintText: '搜索消息…',
-                        prefixIcon: const Icon(Icons.search),
-                        isDense: true,
-                        border: const OutlineInputBorder(),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: '清除',
-                                icon: const Icon(Icons.clear),
-                                onPressed: () => setState(_search.clear),
-                              ),
+                  IconButton(
+                    tooltip: '搜索消息',
+                    icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
+                    onPressed: messages == null
+                        ? null
+                        : () => unawaited(_openSearch()),
+                  ),
+                  IconButton(
+                    tooltip: '导出',
+                    icon: const Icon(Icons.ios_share),
+                    onPressed: messages == null
+                        ? null
+                        : () => unawaited(_openExport()),
+                  ),
+                  IconButton(
+                    tooltip: '刷新',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: _loadingFresh
+                        ? null
+                        : () => _refresh(manual: true),
+                  ),
+                ],
+                bottom: _loadingFresh
+                    ? const PreferredSize(
+                        preferredSize: Size.fromHeight(2),
+                        child: LinearProgressIndicator(minHeight: 2),
+                      )
+                    : null,
+              ),
+        body: SafeArea(
+          top: immersive,
+          bottom: false,
+          left: false,
+          right: false,
+          child: messages == null
+              ? (_error == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : ErrorRetry(
+                        message: _error!.userMessage,
+                        onRetry: () => _refresh(manual: true),
+                      ))
+              : Column(
+                  children: [
+                    if (!_online)
+                      const _Banner(text: '网络已断开 · 显示本地缓存，恢复后会自动同步'),
+                    if (_error != null &&
+                        !(_error!.channel == StChannel.network &&
+                            _error!.code == 'OFFLINE'))
+                      _Banner(
+                        text: _error!.channel == StChannel.network
+                            ? '刷新失败：${_error!.userMessage}（显示的是本地缓存，会自动重试）'
+                            : '刷新失败：${_error!.userMessage}（显示的是本地缓存）',
+                        onRetry: () => _refresh(manual: true),
                       ),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  ),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: _searchOpen && _search.text.trim().isNotEmpty
-                            ? _buildSearchResults(messages, tags, regex)
-                            : messages.isEmpty
-                            ? const EmptyHint('这个聊天还没有消息')
-                            : NotificationListener<ScrollNotification>(
-                                onNotification: (notification) {
-                                  // ScrollablePositionedList 的 ScrollPosition
-                                  // 不派发 UserScrollNotification；以拖动来源的
-                                  // ScrollStart/ScrollUpdate 识别真实用户滚动。
-                                  if ((notification
-                                              is ScrollStartNotification &&
-                                          notification.dragDetails != null) ||
-                                      (notification
-                                              is ScrollUpdateNotification &&
-                                          notification.dragDetails != null)) {
-                                    _userScrolled = true;
-                                    _bookmarkNavigationPending = false;
-                                  }
-                                  return false;
-                                },
-                                child: ScrollablePositionedList.builder(
-                                  itemScrollController: _itemScroll,
-                                  itemPositionsListener: _itemPositions,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
+                    if (_online && _error == null && _fromCache)
+                      _Banner(text: '离线缓存 · 更新于 ${formatDateTime(_fetchedAt)}'),
+                    if (_progressNotice != null)
+                      _Banner(
+                        key: const ValueKey('reader-progress-notice'),
+                        text: _progressNotice!,
+                        onDismiss: () => setState(() => _progressNotice = null),
+                      ),
+                    if (_searchOpen)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                        child: TextField(
+                          controller: _search,
+                          autofocus: true,
+                          decoration: InputDecoration(
+                            hintText: '搜索消息…',
+                            prefixIcon: const Icon(Icons.search),
+                            isDense: true,
+                            border: const OutlineInputBorder(),
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: '清除',
+                                    icon: const Icon(Icons.clear),
+                                    onPressed: () => setState(_search.clear),
                                   ),
-                                  initialScrollIndex: _windowStart,
-                                  itemCount: _totalCount,
-                                  itemBuilder: (context, i) {
-                                    if (i < _windowStart) {
-                                      // 未加载楼层只保留一个占位入口，其余占固定高度：
-                                      // 零高度会让滚动位置塌缩进虚拟历史下标，用户一
-                                      // 拖就从窗口首楼跳到很远处的空白。
-                                      if (i != _windowStart - 1) {
-                                        return const SizedBox(height: 96);
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: _searchOpen && _search.text.trim().isNotEmpty
+                                ? _buildSearchResults(messages, tags, regex)
+                                : messages.isEmpty
+                                ? const EmptyHint('这个聊天还没有消息')
+                                : NotificationListener<ScrollNotification>(
+                                    onNotification: (notification) {
+                                      // ScrollablePositionedList 的 ScrollPosition
+                                      // 不派发 UserScrollNotification；以拖动来源的
+                                      // ScrollStart/ScrollUpdate 识别真实用户滚动。
+                                      if ((notification
+                                                  is ScrollStartNotification &&
+                                              notification.dragDetails !=
+                                                  null) ||
+                                          (notification
+                                                  is ScrollUpdateNotification &&
+                                              notification.dragDetails !=
+                                                  null)) {
+                                        _userScrolled = true;
+                                        _bookmarkNavigationPending = false;
                                       }
-                                      return _OlderFloorsTile(
-                                        key: const ValueKey(
-                                          'reader-older-loader',
-                                        ),
-                                        failed: _windowFailed,
-                                        loading: _loadingOlder,
-                                        enabled: _hasOlder,
-                                        onTap: () =>
-                                            unawaited(_loadOlder(retry: true)),
-                                      );
-                                    }
-                                    final m = _messageAt(i);
-                                    if (m == null) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    final count = swipeTexts(m).length;
-                                    final shown =
-                                        _swipeView[m.index] ??
-                                        initialSwipeIndex(m);
-                                    final requestEntry = _requestEntryFor(
-                                      m,
-                                      shown,
-                                      tags,
-                                      regex,
-                                    );
-                                    // 始终通过 renderWithKey 取结果：命中时它负责
-                                    // 刷新 LRU 与命中计数；peek 只用来判断是否为
-                                    // 新渲染，决定是否需要排队落盘。
-                                    final hadCached =
-                                        _renderCache.peek(requestEntry.key) !=
-                                        null;
-                                    final result = _renderCache.renderWithKey(
-                                      requestEntry.request,
-                                      requestEntry.key,
-                                    );
-                                    if (!hadCached) {
-                                      _queueRenderCachePersist(
-                                        requestEntry.key,
-                                        result,
-                                      );
-                                    }
-                                    final imagePaths = result.missingBody
-                                        ? const <String>[]
-                                        : chatImagePaths(
-                                            m,
-                                            swipeId: shown,
-                                            messageText: swipeText(m, shown),
-                                          );
-                                    final imageSlotCount = result.missingBody
-                                        ? 0
-                                        : chatImageSlotCount(
-                                            m,
-                                            messageText: swipeText(m, shown),
-                                          );
-                                    return _messageTileFor(
-                                      i: i,
-                                      m: m,
-                                      result: result,
-                                      shown: shown,
-                                      count: count,
-                                      imagePaths: imagePaths,
-                                      imageSlotCount: imageSlotCount,
-                                      imageCache: imageCache,
-                                      imageCanSave: imageCanSave,
-                                      imageInvalidation: _imageInvalidation,
-                                      textStyle: TextStyle(
-                                        fontSize: style.fontSize,
-                                        height: style.lineHeight,
+                                      return false;
+                                    },
+                                    child: ScrollablePositionedList.builder(
+                                      itemScrollController: _itemScroll,
+                                      itemPositionsListener: _itemPositions,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
                                       ),
-                                      paragraphSpacing:
-                                          style.paragraphSpacing *
-                                          style.fontSize,
-                                    );
-                                  },
+                                      initialScrollIndex: _windowStart,
+                                      itemCount: _totalCount,
+                                      itemBuilder: (context, i) {
+                                        if (i < _windowStart) {
+                                          // 未加载楼层只保留一个占位入口，其余占固定高度：
+                                          // 零高度会让滚动位置塌缩进虚拟历史下标，用户一
+                                          // 拖就从窗口首楼跳到很远处的空白。
+                                          if (i != _windowStart - 1) {
+                                            return const SizedBox(height: 96);
+                                          }
+                                          return _OlderFloorsTile(
+                                            key: const ValueKey(
+                                              'reader-older-loader',
+                                            ),
+                                            failed: _windowFailed,
+                                            loading: _loadingOlder,
+                                            enabled: _hasOlder,
+                                            onTap: () => unawaited(
+                                              _loadOlder(retry: true),
+                                            ),
+                                          );
+                                        }
+                                        final m = _messageAt(i);
+                                        if (m == null) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        final count = swipeTexts(m).length;
+                                        final shown =
+                                            _swipeView[m.index] ??
+                                            initialSwipeIndex(m);
+                                        final requestEntry = _requestEntryFor(
+                                          m,
+                                          shown,
+                                          tags,
+                                          regex,
+                                        );
+                                        // 始终通过 renderWithKey 取结果：命中时它负责
+                                        // 刷新 LRU 与命中计数；peek 只用来判断是否为
+                                        // 新渲染，决定是否需要排队落盘。
+                                        final hadCached =
+                                            _renderCache.peek(
+                                              requestEntry.key,
+                                            ) !=
+                                            null;
+                                        final result = _renderCache
+                                            .renderWithKey(
+                                              requestEntry.request,
+                                              requestEntry.key,
+                                            );
+                                        if (!hadCached) {
+                                          _queueRenderCachePersist(
+                                            requestEntry.key,
+                                            result,
+                                          );
+                                        }
+                                        final imagePaths = result.missingBody
+                                            ? const <String>[]
+                                            : chatImagePaths(
+                                                m,
+                                                swipeId: shown,
+                                                messageText: swipeText(
+                                                  m,
+                                                  shown,
+                                                ),
+                                              );
+                                        final imageSlotCount =
+                                            result.missingBody
+                                            ? 0
+                                            : chatImageSlotCount(
+                                                m,
+                                                messageText: swipeText(
+                                                  m,
+                                                  shown,
+                                                ),
+                                              );
+                                        return _messageTileFor(
+                                          i: i,
+                                          m: m,
+                                          result: result,
+                                          shown: shown,
+                                          count: count,
+                                          imagePaths: imagePaths,
+                                          imageSlotCount: imageSlotCount,
+                                          imageCache: imageCache,
+                                          imageCanSave: imageCanSave,
+                                          imageInvalidation: _imageInvalidation,
+                                          textStyle: TextStyle(
+                                            fontSize: style.fontSize,
+                                            height: style.lineHeight,
+                                          ),
+                                          paragraphSpacing:
+                                              style.paragraphSpacing *
+                                              style.fontSize,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                          ),
+                          if ((_newContentCount > 0 || _hasNewerAfterRestore) &&
+                              !(_searchOpen && _search.text.trim().isNotEmpty))
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 8,
+                              child: Center(
+                                child: FilledButton.tonal(
+                                  key: const ValueKey('reader-new-content'),
+                                  onPressed: _jumpToLatest,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.arrow_downward,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        _newContentCount > 0
+                                            ? '有新内容 ($_newContentCount)'
+                                            : '有新内容',
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                      ),
-                      if ((_newContentCount > 0 || _hasNewerAfterRestore) &&
-                          !(_searchOpen && _search.text.trim().isNotEmpty))
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 8,
-                          child: Center(
-                            child: FilledButton.tonal(
-                              key: const ValueKey('reader-new-content'),
-                              onPressed: _jumpToLatest,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.arrow_downward, size: 18),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _newContentCount > 0
-                                        ? '有新内容 ($_newContentCount)'
-                                        : '有新内容',
-                                  ),
-                                ],
-                              ),
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
+                        ],
+                      ),
+                    ),
+                    if (immersive)
+                      _immersiveComposer
+                          ? _buildComposer()
+                          : _buildImmersiveDock()
+                    else
+                      _buildComposer(),
+                  ],
                 ),
-                _buildComposer(),
-              ],
-            ),
+        ),
+      ),
     );
   }
 }

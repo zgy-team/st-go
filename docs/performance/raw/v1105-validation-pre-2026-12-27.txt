@@ -1,0 +1,27 @@
+=== ST-Go v1.105.0+110 pre validation ===
+cwd=T:/Github/SillyTavern/APP/st-go
+head=b2a32d7377fbf4b92fe3ab2415798a3e6cd563ea
+workingTree= M app/lib/core/config.dart  M app/lib/features/reader/reader_page.dart  M app/pubspec.yaml ?? .tmp_v1105_validate.sh ?? app/test/reader_immersive_mode_test.dart
+OK   version :: PASS: version 1.105.0+110 matches pubspec.yaml, config.dart and Android Gradle wiring
+OK   ci_contract :: PASS: CI workflow contains all 13 required format/analyze/test/version checks
+OK   tooling_tests :: OK
+OK   st_protocol_analyze :: No issues found!
+OK   st_protocol_test_r1 :: 00:00 +19: All tests passed!
+OK   st_protocol_test_r2 :: 00:00 +19: All tests passed!
+OK   st_protocol_test_r3 :: 00:00 +19: All tests passed!
+OK   st_client_analyze :: No issues found!
+OK   st_client_test_r1 :: 00:02 +40: All tests passed!
+OK   st_client_test_r2 :: 00:02 +40: All tests passed!
+OK   st_client_test_r3 :: 00:02 +40: All tests passed!
+OK   st_render_assets_analyze :: No issues found!
+OK   st_render_assets_test_r1 :: 00:00 +124: All tests passed!
+OK   st_render_assets_test_r2 :: 00:00 +124: All tests passed!
+OK   st_render_assets_test_r3 :: 00:00 +124: All tests passed!
+OK   app_analyze :: No issues found! (ran in 2.8s)
+OK   app_test_r1 :: 02:00 +397: All tests passed!
+OK   app_test_r2 :: 01:47 +397: All tests passed!
+OK   app_test_r3 :: 01:53 +397: All tests passed!
+OK   format :: Formatted 157 files (0 changed) in 0.75 seconds.
++ git diff -- '*.lock'
+OK   lock_diff :: (empty)
+VALIDATION pre OK v1.105.0+110

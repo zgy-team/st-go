@@ -1,0 +1,8 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:02 +1: 沉浸输入按需展开并发送，收起回到紧凑栏；系统返回先退出沉浸而非关闭页面
+00:02 +2: 390dp 深色大字号与底部键盘：沉浸输入不溢出且发送仍单手可达
+00:02 +3: (tearDownAll)
+00:02 +3: All tests passed!
+EXIT=0

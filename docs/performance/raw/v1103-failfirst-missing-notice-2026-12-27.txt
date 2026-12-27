@@ -1,0 +1,21 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: resolveFloorBookmark 原楼被删后明确缺失，绝不凭旧下标跳另一楼
+00:00 +0 -1: resolveFloorBookmark 原楼被删后明确缺失，绝不凭旧下标跳另一楼 [E]
+  Expected: '原楼已不在当前聊天中，书签未跳转'
+    Actual: '原楼已变化或无法确认，书签未跳转'
+     Which: is different.
+            Expected: 原楼已不在当前聊天中，书签 ...
+              Actual: 原楼已变化或无法确认，书签 ...
+                         ^
+             Differ at offset 3
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\bookmarks_test.dart 160:7                      main.<fn>.<fn>
+
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼被删后明确缺失，绝不凭旧下标跳另一楼

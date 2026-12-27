@@ -5,6 +5,7 @@ import 'package:st_protocol/st_protocol.dart';
 import 'package:st_render_assets/st_render_assets.dart';
 
 import 'app_db.dart';
+import 'bookmarks.dart';
 import 'reading_progress.dart';
 
 /// 数据仓库：网络优先，失败时退回本地缓存。
@@ -178,6 +179,32 @@ class StRepository {
         avatar,
         normalizeChatName(_stripJsonl(chat)),
       );
+
+  // ---- 本地楼层书签（只读原楼书签；仅写本机派生库，绝不写服务器） ----
+
+  Future<int> saveBookmark(FloorBookmark bookmark) {
+    if (bookmark.baseUrl.trim().isEmpty ||
+        bookmark.account != account ||
+        bookmark.avatar.isEmpty ||
+        bookmark.chat.isEmpty ||
+        bookmark.sendDate.trim().isEmpty) {
+      return Future<int>.error(StateError('BOOKMARK_SCOPE_MISMATCH'));
+    }
+    // 以仓库已认证的规范化服务器身份落盘，避免 http://host 与 http://host/
+    // 被当成两个服务器而读不回自己的书签；其他账号/服务器仍拒绝。
+    final canonical = bookmark.copyWith(baseUrl: baseUrl);
+    return db.saveBookmark(canonical);
+  }
+
+  Future<FloorBookmark?> loadBookmark(int id) =>
+      db.loadBookmark(id, baseUrl, account);
+
+  Future<List<FloorBookmark>> listBookmarks({
+    String? avatar,
+    int limit = 100,
+  }) => db.listBookmarks(baseUrl, account, avatar: avatar, limit: limit);
+
+  Future<int> deleteBookmark(int id) => db.deleteBookmark(id, baseUrl, account);
 
   // ---- 持久渲染缓存（派生数据；按 requestKey 校验，账号隔离） ----
 

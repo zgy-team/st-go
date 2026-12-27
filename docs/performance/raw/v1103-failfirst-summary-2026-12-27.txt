@@ -1,0 +1,3 @@
+stale_field exit 1 |   Expected: <1> /     Actual: <2> / 00:00 +0 -1: Some tests failed.
+missing_notice exit 1 |     Actual: '原楼已变化或无法确认，书签未跳转' /             Expected: 原楼已不在当前聊天中，书签 ... /               Actual: 原楼已变化或无法确认，书签 ... / 00:00 +0 -1: Some tests failed.
+canonical_url exit 1 | 00:00 +0 -1: Some tests failed.

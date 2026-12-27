@@ -4,7 +4,7 @@ import '../remote/remote_status.dart';
 import 'swipe.dart';
 
 /// 阅读器里对某一楼可用的操作（设计稿 §6.3）。
-enum FloorActionKind { copy, edit, delete, roll, tag }
+enum FloorActionKind { copy, edit, delete, roll, tag, bookmark }
 
 /// 一个可点的楼层操作：中文名 + 协议动作名（copy 是纯本地操作，不发协议）。
 class FloorActionOption {
@@ -24,6 +24,8 @@ class FloorActionOption {
     FloorActionKind.delete => RemoteActions.delete,
     FloorActionKind.roll => RemoteActions.roll,
     FloorActionKind.tag => RemoteActions.tag,
+    // 书签是纯本地操作，不会映射到服务器协议动作。
+    FloorActionKind.bookmark => 'bookmark',
   };
 }
 
@@ -49,6 +51,8 @@ List<Map<String, Object?>> snapshotRows(List<ChatMessage> messages) => [
 /// - `roll` 只给最后一楼，且用户楼不给
 /// - `delete` 不给用户楼
 /// - `tag` 只给尚无 tag 的助手楼；带给 [observe] 时按协议门禁用并附原因
+/// - [includeBookmark] 为 true 时额外插入纯本地书签项（默认不改变既有动作列表）；
+///   书签只是本地引用，不映射到任何服务器写动作
 /// - 正在查看非当前 swipe 的只读版本时，仅 [FloorActionKind.copy] 可用，
 ///   其他动作禁用并说明需切回原文版本
 List<FloorActionOption> availableFloorActions(
@@ -56,6 +60,8 @@ List<FloorActionOption> availableFloorActions(
   int index, {
   RemoteObserve? observe,
   int? viewedSwipe,
+  bool isBookmarked = false,
+  bool includeBookmark = false,
 }) {
   if (index < 0 || index >= messages.length) return const [];
   final rows = snapshotRows(messages);
@@ -68,6 +74,11 @@ List<FloorActionOption> availableFloorActions(
       : (tagBlockReason(observe) ?? '');
   return [
     const FloorActionOption(FloorActionKind.copy, '复制正文'),
+    if (includeBookmark)
+      FloorActionOption(
+        FloorActionKind.bookmark,
+        isBookmarked ? '移除书签' : '加入书签',
+      ),
     FloorActionOption(
       FloorActionKind.edit,
       '编辑',

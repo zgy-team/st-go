@@ -10,6 +10,7 @@ import 'package:st_render_assets/st_render_assets.dart';
 
 import '../../core/format.dart';
 import '../../core/app_db.dart';
+import '../../core/bookmarks.dart';
 import '../../core/reading_progress.dart';
 import '../../core/repository.dart';
 import '../../core/safe_markdown.dart';
@@ -84,6 +85,7 @@ class ReaderPage extends ConsumerStatefulWidget {
     required this.chat,
     this.focusFloor,
     this.latest = false,
+    this.focusBookmarkId,
   });
 
   final String avatar;
@@ -94,6 +96,9 @@ class ReaderPage extends ConsumerStatefulWidget {
 
   /// 用户显式选择“最新回复”：不自动恢复续读进度，首次加载后定位到尾部。
   final bool latest;
+
+  /// Issue #7：跨聊天（同角色、同账号）跳转的本地书签 id。
+  final int? focusBookmarkId;
 
   @override
   ConsumerState<ReaderPage> createState() => _ReaderPageState();
@@ -175,6 +180,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _latestRouteJumped = false;
   bool _latestAppliedInSync = false;
   String? _progressNotice;
+
+  /// Issue #7 第二阶段：本地只读书签。书签不写回服务器，只恢复原楼与候选版本。
+  final List<FloorBookmark> _bookmarks = <FloorBookmark>[];
+  StRepository? _bookmarksRepo;
+  Future<void>? _bookmarksHydration;
+  FloorBookmark? _routeBookmark;
+  bool _routeBookmarkLoaded = false;
+  bool _routeBookmarkApplied = false;
+  bool _routeBookmarkNoticeShown = false;
 
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
@@ -762,6 +776,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (floor != null && floor >= 0 && floor < count) {
       return (index: floor, alignment: 0.1);
     }
+    final bookmark = _routeBookmark;
+    final msgs = _messages;
+    if (bookmark != null &&
+        _routeBookmarkApplied &&
+        msgs != null &&
+        msgs.length == count) {
+      final res = resolveFloorBookmark(bookmark, msgs);
+      if (res.floor != null) return (index: res.floor!, alignment: 0.1);
+    }
     return null;
   }
 
@@ -853,6 +876,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   }
 
   Future<void> _loadReadingProgressFor(StRepository repo) async {
+    if (widget.focusBookmarkId != null) {
+      FloorBookmark? bookmark;
+      try {
+        bookmark = await repo.loadBookmark(widget.focusBookmarkId!);
+      } on Object {
+        bookmark = null;
+      }
+      if (!mounted ||
+          !_isCurrentRepo(repo) ||
+          !identical(_progressRepo, repo)) {
+        return;
+      }
+      _routeBookmark = bookmark;
+      _routeBookmarkLoaded = true;
+      _progressHydrated = true;
+      return;
+    }
     // 显式“最新回复”或通知/链接指定楼层优先，不能被旧续读记录抢走位置。
     if (widget.latest || widget.focusFloor != null) {
       if (mounted && _isCurrentRepo(repo) && identical(_progressRepo, repo)) {
@@ -910,6 +950,291 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     // 等首帧挂载/滚动完成后落一次，使“最近读过”能反映真实打开过的聊天。
     _progressForceSave = true;
     _scheduleReadingProgressSave(force: true);
+  }
+
+  // ---- Issue #7 第二阶段：本地只读书签 ----
+
+  Future<void> _ensureBookmarks(StRepository repo) {
+    if (identical(_bookmarksRepo, repo) && _bookmarksHydration != null) {
+      return _bookmarksHydration!;
+    }
+    _bookmarksRepo = repo;
+    final future = _loadBookmarksFor(repo);
+    _bookmarksHydration = future;
+    return future;
+  }
+
+  Future<void> _loadBookmarksFor(StRepository repo) async {
+    List<FloorBookmark> rows;
+    try {
+      rows = await repo.listBookmarks(avatar: widget.avatar);
+    } on Object {
+      rows = const <FloorBookmark>[];
+    }
+    if (!mounted ||
+        !_isCurrentRepo(repo) ||
+        !identical(_bookmarksRepo, repo) ||
+        !identical(ref.read(repositoryProvider), repo)) {
+      return;
+    }
+    setState(() {
+      _bookmarks
+        ..clear()
+        ..addAll(rows);
+    });
+  }
+
+  Future<void> _reloadBookmarks(StRepository repo) {
+    _bookmarksRepo = repo;
+    final future = _loadBookmarksFor(repo);
+    _bookmarksHydration = future;
+    return future;
+  }
+
+  FloorBookmark? _bookmarkForMessage(ChatMessage msg) {
+    final chat = normalizeChatName(widget.chat);
+    for (final b in _bookmarks) {
+      if (b.chat == chat &&
+          b.sendDate == msg.sendDate &&
+          b.isUser == msg.isUser) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  bool _tryApplyRouteBookmark(List<ChatMessage> msgs) {
+    if (widget.focusBookmarkId == null) return false;
+    if (_routeBookmarkApplied) return true;
+    if (!_routeBookmarkLoaded) return false;
+    if (!mounted) return false;
+    final b = _routeBookmark;
+    if (b == null ||
+        b.avatar != widget.avatar ||
+        b.chat != normalizeChatName(widget.chat)) {
+      if (!_routeBookmarkNoticeShown) {
+        _routeBookmarkNoticeShown = true;
+        setState(() => _progressNotice = '书签不存在或不属于当前账号');
+      }
+      return false;
+    }
+    final res = resolveFloorBookmark(b, msgs);
+    if (res.floor == null) {
+      if (!_routeBookmarkNoticeShown) {
+        _routeBookmarkNoticeShown = true;
+        setState(() => _progressNotice = res.notice ?? '原楼已变化或无法确认，书签未跳转');
+      }
+      return false;
+    }
+    _routeBookmarkApplied = true;
+    final index = res.floor!;
+    final m = msgs[index];
+    setState(() {
+      if (res.viewedSwipe != null) _swipeView[m.index] = res.viewedSwipe!;
+      _focusIndex = m.index;
+      _progressNotice = res.notice;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_itemScroll.isAttached) return;
+      _itemScroll.scrollTo(
+        index: index,
+        duration: const Duration(milliseconds: 300),
+        alignment: 0.1,
+      );
+    });
+    _progressForceSave = true;
+    _scheduleReadingProgressSave(force: true);
+    return true;
+  }
+
+  Future<void> _openBookmarks() async {
+    final session = ref.read(sessionProvider);
+    final repo = ref.read(repositoryProvider);
+    if (repo == null || !_isCurrentSession(session)) return;
+    await _ensureBookmarks(repo);
+    if (!mounted || !_isCurrentSession(session) || !_isCurrentRepo(repo)) {
+      return;
+    }
+    if (_isWindowed) {
+      final full = await _ensureFullMessages(repo);
+      if (full == null || !mounted || !_isCurrentSession(session)) return;
+      if (!_isCurrentRepo(repo)) return;
+    }
+    final currentChat = normalizeChatName(widget.chat);
+    final msgs = _messages;
+    final rows = List<FloorBookmark>.of(_bookmarks);
+    final action =
+        await showModalBottomSheet<({FloorBookmark bookmark, bool remove})>(
+          context: context,
+          isScrollControlled: true,
+          builder: (ctx) => ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
+            ),
+            child: SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ListTile(
+                    dense: true,
+                    leading: Icon(Icons.bookmarks_outlined),
+                    title: Text('书签'),
+                  ),
+                  if (rows.isEmpty)
+                    const Padding(
+                      key: ValueKey('bookmarks-empty'),
+                      padding: EdgeInsets.fromLTRB(24, 16, 24, 28),
+                      child: Text('还没有书签。长按正文楼层可加入书签。'),
+                    )
+                  else
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final b in rows)
+                            ListTile(
+                              key: ValueKey('bookmark-row-${b.id}'),
+                              title: Text(
+                                b.displayTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                [
+                                  _bookmarkStatusLabel(b, currentChat, msgs),
+                                  if (b.chat != currentChat) '聊天 ${b.chat}',
+                                  '更新于 ${formatDateTime(b.updatedAt)}',
+                                ].join(' · '),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onTap: () => Navigator.pop(ctx, (
+                                bookmark: b,
+                                remove: false,
+                              )),
+                              trailing: IconButton(
+                                tooltip: '移除书签',
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => Navigator.pop(ctx, (
+                                  bookmark: b,
+                                  remove: true,
+                                )),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+    if (action == null || !mounted || !_isCurrentSession(session)) return;
+    if (!_isCurrentRepo(repo)) return;
+    if (action.remove) {
+      await _removeBookmark(action.bookmark, session: session, repo: repo);
+      return;
+    }
+    await _openBookmark(action.bookmark, session, repo);
+  }
+
+  String _bookmarkStatusLabel(
+    FloorBookmark b,
+    String currentChat,
+    List<ChatMessage>? msgs,
+  ) {
+    if (b.chat == currentChat && msgs != null) {
+      final r = resolveFloorBookmark(b, msgs);
+      if (r.floor == null) return '原楼已变化，无法定位';
+      if (r.exact) return '第 ${r.floor! + 1} 楼 · 原位置';
+      return '第 ${r.floor! + 1} 楼 · 内容已更新';
+    }
+    return '来自聊天 ${b.chat}';
+  }
+
+  Future<void> _openBookmark(
+    FloorBookmark b,
+    SessionState session,
+    StRepository repo,
+  ) async {
+    if (b.chat == normalizeChatName(widget.chat)) {
+      if (_isWindowed) {
+        final full = await _ensureFullMessages(repo);
+        if (full == null || !mounted || !_isCurrentSession(session)) return;
+        if (!_isCurrentRepo(repo)) return;
+      }
+      final msgs = _messages;
+      if (msgs == null || !mounted) return;
+      final res = resolveFloorBookmark(b, msgs);
+      if (res.floor == null) {
+        setState(() => _progressNotice = res.notice ?? '原楼已变化或无法确认，书签未跳转');
+        return;
+      }
+      final index = res.floor!;
+      final m = msgs[index];
+      setState(() {
+        if (res.viewedSwipe != null) _swipeView[m.index] = res.viewedSwipe!;
+        _focusIndex = m.index;
+        _progressNotice = res.notice;
+        _searchOpen = false;
+        _search.clear();
+        _clearSearchMemo();
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_itemScroll.isAttached) return;
+        _itemScroll.scrollTo(
+          index: index,
+          duration: const Duration(milliseconds: 300),
+          alignment: 0.1,
+        );
+      });
+      _progressForceSave = true;
+      _scheduleReadingProgressSave(force: true);
+      return;
+    }
+    if (b.id == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReaderPage(
+          avatar: b.avatar,
+          chat: b.chat,
+          focusBookmarkId: b.id,
+          key: ValueKey('bookmark|${b.id}|${b.updatedAt}'),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _removeBookmark(
+    FloorBookmark b, {
+    required SessionState session,
+    required StRepository repo,
+  }) async {
+    if (b.id == null) return;
+    try {
+      await repo.deleteBookmark(b.id!);
+      if (!mounted || !_isCurrentSession(session) || !_isCurrentRepo(repo)) {
+        return;
+      }
+      await _reloadBookmarks(repo);
+      if (!mounted || !_isCurrentSession(session) || !_isCurrentRepo(repo)) {
+        return;
+      }
+      ref.invalidate(characterBookmarksProvider(widget.avatar));
+      _showSnack('已移除书签');
+    } on Object {
+      if (mounted && _isCurrentSession(session) && _isCurrentRepo(repo)) {
+        _showSnack('移除书签失败，请重试');
+      }
+    }
+  }
+
+  Future<String?> _promptBookmarkName(int index, ChatMessage msg) {
+    final who = msg.name.isEmpty ? (msg.isUser ? '用户' : '角色') : msg.name;
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _BookmarkNameDialog(subtitle: '第 ${index + 1} 楼 · $who'),
+    );
   }
 
   ({StRepository repo, ReadingProgress progress})? _captureReadingProgress() {
@@ -1057,6 +1382,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _latestAppliedInSync = false;
     _progressNotice = null;
     _hasNewerAfterRestore = false;
+    _bookmarks.clear();
+    _bookmarksRepo = null;
+    _bookmarksHydration = null;
+    _routeBookmark = null;
+    _routeBookmarkLoaded = false;
+    _routeBookmarkApplied = false;
+    _routeBookmarkNoticeShown = false;
     final oldSub = _syncSub;
     _syncSub = null;
     if (oldSub != null) unawaited(oldSub.cancel());
@@ -1136,6 +1468,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final progressHydration = repo == null
         ? Future<void>.value()
         : _ensureReadingProgress(repo);
+    if (repo != null) unawaited(_ensureBookmarks(repo));
     if (repo != null) unawaited(_loadCache(repo));
     if (!_covered) {
       // 首次挂接同步协调器前先恢复本聊天的持久渲染缓存，确保首帧就能命中，
@@ -1156,7 +1489,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     MessageWindow? cached;
     try {
       final saved = _savedProgress;
-      if (saved != null) {
+      if (saved != null || widget.focusBookmarkId != null) {
         // 有续读记录时先读完整本地快照以校验原楼全局唯一身份与候选版本；
         // 只读本地缓存，不发网络请求，也不改变服务器聊天。
         final full = await repo.cachedChat(widget.avatar, widget.chat);
@@ -1217,6 +1550,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _progressNotice = null;
       if (restored != null) _applyRestoredFields(restored, window.messages);
     });
+    if (widget.focusBookmarkId != null) {
+      _tryApplyRouteBookmark(window.messages);
+      return;
+    }
     if (restored != null) {
       _applyInitialPosition(restored: restored);
       return;
@@ -1303,6 +1640,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       if (restored != null) {
         _applyInitialPosition(restored: restored);
         return;
+      }
+      // 书签跳转只执行一次；找不到原楼时仅提示，绝不拿其他楼冒充书签目标。
+      if (widget.focusBookmarkId != null && !_routeBookmarkApplied) {
+        if (!_tryApplyRouteBookmark(msgs)) {
+          if (anchor != null) _restoreAnchor(anchor);
+          return;
+        }
       }
       // 显式“最新回复”/深链楼层优先于旧位置；即使首屏先展示了本地缓存，
       // 第一份在线快照也必须落回显式目标，不能被缓存锚点拉走。
@@ -1767,6 +2111,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
   IconData _iconFor(FloorActionKind kind) => switch (kind) {
     FloorActionKind.copy => Icons.copy_outlined,
+    FloorActionKind.bookmark => Icons.bookmarks_outlined,
     FloorActionKind.edit => Icons.edit_outlined,
     FloorActionKind.delete => Icons.delete_outline,
     FloorActionKind.roll => Icons.refresh,
@@ -1775,6 +2120,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
   String _labelOf(FloorActionKind kind) => switch (kind) {
     FloorActionKind.copy => '复制正文',
+    FloorActionKind.bookmark => '书签',
     FloorActionKind.edit => '编辑',
     FloorActionKind.delete => '删除',
     FloorActionKind.roll => '重 roll',
@@ -1808,6 +2154,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       final full = await _ensureFullMessages(repo);
       if (full == null || !mounted || !_isCurrentSession(session)) return;
     }
+    if (repo != null) {
+      await _ensureBookmarks(repo);
+      if (!mounted || !_isCurrentSession(session)) return;
+      if (!_isCurrentRepo(repo)) return;
+    }
     final messages = _messages;
     if (messages == null || index < 0 || index >= messages.length) return;
     final msg = messages[index];
@@ -1817,6 +2168,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       index,
       observe: _observe,
       viewedSwipe: shownSwipe,
+      isBookmarked: _bookmarkForMessage(msg) != null,
+      includeBookmark: true,
     );
     if (options.isEmpty) {
       _showSnack('这一楼不能操作（缺少时间戳、重复或被系统隐藏）');
@@ -1860,6 +2213,104 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       ),
     );
     if (kind == null || !mounted || !_isCurrentSession(session)) return;
+    if (kind == FloorActionKind.bookmark) {
+      if (repo == null) {
+        _showSnack('书签需要本地存储，请稍后再试');
+        return;
+      }
+      final latest = _messages;
+      if (latest == null ||
+          index < 0 ||
+          index >= latest.length ||
+          !confirmFloorRef(latest, selectedRef, 'bookmark')) {
+        _showSnack('这一楼已经变了，请重新选择');
+        return;
+      }
+      if (latest[index].isSystem ||
+          findStableFloorIndex(
+                latest,
+                sendDate: latest[index].sendDate,
+                isUser: latest[index].isUser,
+              ) !=
+              index) {
+        _showSnack('原楼时间戳不唯一，无法加入书签');
+        return;
+      }
+      final existing = _bookmarkForMessage(latest[index]);
+      if (existing != null) {
+        await _removeBookmark(existing, session: session, repo: repo);
+        return;
+      }
+      final label = await _promptBookmarkName(index, latest[index]);
+      if (label == null || !mounted || !_isCurrentSession(session)) return;
+      if (!_isCurrentRepo(repo)) return;
+      final after = _messages;
+      if (after == null ||
+          index < 0 ||
+          index >= after.length ||
+          !confirmFloorRef(after, selectedRef, 'bookmark')) {
+        _showSnack('这一楼已经变了，请重新选择');
+        return;
+      }
+      if (after[index].isSystem ||
+          findStableFloorIndex(
+                after,
+                sendDate: after[index].sendDate,
+                isUser: after[index].isUser,
+              ) !=
+              index) {
+        _showSnack('原楼时间戳不唯一，无法加入书签');
+        return;
+      }
+      final msg2 = after[index];
+      final swipes = swipeTexts(msg2);
+      final shown = (_swipeView[msg2.index] ?? initialSwipeIndex(msg2)).clamp(
+        0,
+        swipes.length - 1,
+      );
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final bookmark = FloorBookmark(
+        baseUrl: repo.baseUrl,
+        account: repo.account,
+        avatar: widget.avatar,
+        chat: normalizeChatName(widget.chat),
+        floorIndex: index,
+        sendDate: msg2.sendDate,
+        isUser: msg2.isUser,
+        swipeId: msg2.swipeId,
+        contentVersion: contentVersion(
+          mes: msg2.mes,
+          name: msg2.name,
+          type: msg2.extraType,
+        ),
+        viewedSwipe: shown,
+        viewedContentVersion: contentVersion(
+          mes: swipes[shown],
+          name: msg2.name,
+          type: msg2.extraType,
+        ),
+        label: label.trim(),
+        createdAt: now,
+        updatedAt: now,
+      );
+      try {
+        await repo.saveBookmark(bookmark);
+        if (!mounted || !_isCurrentSession(session) || !_isCurrentRepo(repo)) {
+          return;
+        }
+        await _reloadBookmarks(repo);
+        if (!mounted || !_isCurrentSession(session) || !_isCurrentRepo(repo)) {
+          return;
+        }
+        ref.invalidate(characterBookmarksProvider(widget.avatar));
+        _showSnack('已加入书签');
+      } on Object {
+        if (mounted && _isCurrentSession(session) && _isCurrentRepo(repo)) {
+          _showSnack('加入书签失败，请重试');
+        }
+      }
+      return;
+    }
     if (kind != FloorActionKind.copy &&
         _isViewingReadOnlySwipe(_messages ?? messages, index)) {
       _showSnack(readOnlySwipeHint);
@@ -1978,6 +2429,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     String? text,
   }) async {
     if (!_isCurrentSession(session)) return;
+    if (kind == FloorActionKind.bookmark) return;
     if (_sending) return;
     if (!_guardUnresolvedPending()) return;
     final repo = ref.read(repositoryProvider);
@@ -1986,6 +2438,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (messages == null) return;
     final action = switch (kind) {
       FloorActionKind.copy => 'copy',
+      FloorActionKind.bookmark => 'bookmark',
       FloorActionKind.edit => RemoteActions.edit,
       FloorActionKind.delete => RemoteActions.delete,
       FloorActionKind.roll => RemoteActions.roll,
@@ -2359,6 +2812,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            tooltip: '书签',
+            icon: const Icon(Icons.bookmarks_outlined),
+            onPressed: messages == null
+                ? null
+                : () => unawaited(_openBookmarks()),
+          ),
           IconButton(
             tooltip: '正文标签',
             icon: const Icon(Icons.sell_outlined),
@@ -3217,6 +3677,73 @@ class _JumpToFloorDialogState extends State<_JumpToFloorDialog> {
           key: const ValueKey('jump-floor-confirm'),
           onPressed: _allowed ? _submit : null,
           child: const Text('跳转'),
+        ),
+      ],
+    );
+  }
+}
+
+/// 给本地书签起一个可选的名字；空白名字仍可保存为“第 N 楼”。
+class _BookmarkNameDialog extends StatefulWidget {
+  const _BookmarkNameDialog({required this.subtitle});
+
+  final String subtitle;
+
+  @override
+  State<_BookmarkNameDialog> createState() => _BookmarkNameDialogState();
+}
+
+class _BookmarkNameDialogState extends State<_BookmarkNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() => Navigator.of(context).pop(_controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('加入书签'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.subtitle),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('bookmark-name-input'),
+            controller: _controller,
+            autofocus: true,
+            maxLength: 60,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              hintText: '可选：给这楼起个名字',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('bookmark-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const ValueKey('bookmark-save'),
+          onPressed: _save,
+          child: const Text('保存'),
         ),
       ],
     );

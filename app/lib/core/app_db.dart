@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:st_protocol/st_protocol.dart';
 
+import 'bookmarks.dart';
 import 'reading_progress.dart';
 
 class _SnapshotStale implements Exception {
@@ -16,13 +17,14 @@ class _SnapshotStale implements Exception {
 /// v4 起所有缓存行都带已认证账号 `account`；v3 及更早升级上来的旧行
 /// 标记为空串，永不自动归属给后来登录的账号。v5 增加按账号/聊天隔离的
 /// `render_cache`，让最近打开过的聊天在重启后也能复用显示投影结果；
-/// v6 增加按服务器 + 账号 + 角色 + 聊天隔离的 `reading_progress`。
+/// v6 增加按服务器 + 账号 + 角色 + 聊天隔离的 `reading_progress`；
+/// v7 增加同作用域的本地 `floor_bookmarks`（只读跳转的原楼书签）。
 class AppDb {
   AppDb._(this._db);
 
   final Database _db;
 
-  static const int schemaVersion = 6;
+  static const int schemaVersion = 7;
 
   /// 持久渲染缓存只保留最近使用的聊天；其它聊天重新解析即可恢复。
   static const int renderCacheMaxChats = 20;
@@ -53,6 +55,7 @@ class AppDb {
         await db.execute('ALTER TABLE draft_v4 RENAME TO draft');
         await _ensureRenderCacheTable(db);
         await _ensureReadingProgressTable(db);
+        await _ensureFloorBookmarksTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         // 旧结构迁移只针对 v3 及更早（或缺失待定请求表的半截旧库）。v4
@@ -117,6 +120,9 @@ class AppDb {
         if (newVersion >= 6) {
           await _ensureReadingProgressTable(db);
         }
+        if (newVersion >= 7) {
+          await _ensureFloorBookmarksTable(db);
+        }
       },
     );
     try {
@@ -124,6 +130,7 @@ class AppDb {
       // 仍需在打开后幂等修复，不能再次触发会清空账号归属的 v4 重建。
       await _ensureDraftTable(db);
       await _ensureReadingProgressTable(db);
+      await _ensureFloorBookmarksTable(db);
     } on Object {
       await db.close();
       rethrow;
@@ -257,6 +264,34 @@ class AppDb {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_reading_progress_recent '
       'ON reading_progress(base_url, account, saved_at)',
+    );
+  }
+
+  /// v7：本地楼层书签。按规范化服务器 + 已认证账号 + 角色 + 聊天隔离，
+  /// 同一聊天的同一原楼只允许一条；升级只建空表，不把旧数据自动归属账号。
+  static Future<void> _ensureFloorBookmarksTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS floor_bookmarks(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        base_url TEXT NOT NULL,
+        account TEXT NOT NULL DEFAULT '',
+        avatar TEXT NOT NULL,
+        chat TEXT NOT NULL,
+        floor_index INTEGER NOT NULL,
+        send_date TEXT NOT NULL,
+        is_user INTEGER NOT NULL DEFAULT 0,
+        swipe_id INTEGER NOT NULL DEFAULT 0,
+        content_version TEXT NOT NULL DEFAULT '',
+        viewed_swipe INTEGER NOT NULL DEFAULT 0,
+        viewed_content_version TEXT NOT NULL DEFAULT '',
+        label TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE(base_url, account, avatar, chat, send_date, is_user)
+      )''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_floor_bookmarks_scope '
+      'ON floor_bookmarks(base_url, account, avatar, updated_at)',
     );
   }
 
@@ -1004,6 +1039,91 @@ class AppDb {
       whereArgs: [baseUrl, account, avatar, chat],
     );
   }
+
+  // ---- v7：本地楼层书签（只读跳转派生数据，写到本机库、不写服务器） ----
+
+  /// 新增或更新同一原楼的书签：已有书签保留原 id/created_at，只更新
+  /// 楼层位置、版本、名称与 updated_at，避免重复插入同一楼。
+  Future<int> saveBookmark(FloorBookmark bookmark) async {
+    final row = bookmark.toDbRow();
+    row['chat'] = normalizeChatName(row['chat'] as String);
+    row.remove('id');
+    return _db.transaction((txn) async {
+      final existing = await txn.query(
+        'floor_bookmarks',
+        columns: ['id', 'created_at'],
+        where:
+            'base_url = ? AND account = ? AND avatar = ? AND chat = ? '
+            'AND send_date = ? AND is_user = ?',
+        whereArgs: [
+          row['base_url'],
+          row['account'],
+          row['avatar'],
+          row['chat'],
+          row['send_date'],
+          row['is_user'],
+        ],
+        limit: 1,
+      );
+      if (existing.isEmpty) {
+        return txn.insert('floor_bookmarks', row);
+      }
+      final id = existing.first['id']! as int;
+      row['created_at'] = existing.first['created_at'] ?? row['created_at'];
+      await txn.update(
+        'floor_bookmarks',
+        row,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      return id;
+    });
+  }
+
+  /// 按 id 读取当前服务器 + 账号的书签；其他账号/服务器不可见。
+  Future<FloorBookmark?> loadBookmark(
+    int id,
+    String baseUrl,
+    String account,
+  ) async {
+    final rows = await _db.query(
+      'floor_bookmarks',
+      where: 'id = ? AND base_url = ? AND account = ?',
+      whereArgs: [id, baseUrl, account],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return FloorBookmark.fromDbRow(rows.first);
+  }
+
+  /// 当前服务器 + 账号的书签；[avatar] 非空时只取同一角色的不同聊天。
+  Future<List<FloorBookmark>> listBookmarks(
+    String baseUrl,
+    String account, {
+    String? avatar,
+    int limit = 100,
+  }) async {
+    final rows = await _db.query(
+      'floor_bookmarks',
+      where: avatar == null
+          ? 'base_url = ? AND account = ?'
+          : 'base_url = ? AND account = ? AND avatar = ?',
+      whereArgs: avatar == null
+          ? [baseUrl, account]
+          : [baseUrl, account, avatar],
+      orderBy: 'updated_at DESC, id DESC',
+      limit: limit,
+    );
+    return [for (final row in rows) FloorBookmark.fromDbRow(row)];
+  }
+
+  /// 只删除本作用域的书签；返回受影响行数。不会触碰服务器聊天/进度/草稿。
+  Future<int> deleteBookmark(int id, String baseUrl, String account) =>
+      _db.delete(
+        'floor_bookmarks',
+        where: 'id = ? AND base_url = ? AND account = ?',
+        whereArgs: [id, baseUrl, account],
+      );
 }
 
 /// 聊天快照的一页消息：按楼层下标升序，附带 `hasMore` 与最早下标供继续翻页。

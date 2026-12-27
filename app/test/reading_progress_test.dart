@@ -120,6 +120,18 @@ void main() {
           isNull,
         );
         expect(findStableFloorIndex(list, sendDate: 'ok', isUser: false), 2);
+        // 顶部插入新楼时，旧消息对象上的 index 字段可能仍保留创建时下标；
+        // 结果必须是它在新快照中的真实位置，而不是过期字段。
+        final shiftedOnce = list[2];
+        final listWithStaleField = [_m(0, date: 'before'), shiftedOnce];
+        expect(
+          findStableFloorIndex(
+            listWithStaleField,
+            sendDate: 'ok',
+            isUser: false,
+          ),
+          1,
+        );
         expect(
           findStableFloorIndex(
             [_m(0, date: 'ok', swipeId: -1)],

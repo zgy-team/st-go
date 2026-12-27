@@ -1,0 +1,6 @@
+v1.103 pre-commit validation attempt 1 (keeping the failure, not a passing record)
+The first full-suite run before commit failed 3 existing floor_actions_test contract cases after bookmark was inserted unconditionally into availableFloorActions:
+  Expected: [copy, edit, delete, roll, tag] / [copy, edit, delete, tag] / [copy, edit]
+  Actual: bookmark inserted after copy in all three lists.
+The same run showed +115 -3 at cancellation time. Its /tmp output file was later overwritten by a rerun and the original raw log was not retained; this note is transcribed from the session record and is not presented as an original raw log.
+Fix: availableFloorActions keeps the existing default list unchanged; includeBookmark defaults false and only ReaderPage passes includeBookmark: true. The related target then passed (+21; later target +25 including bookmarks and avatar scoping). The failed attempt remains recorded and is not counted as a pass.

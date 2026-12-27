@@ -1,0 +1,21 @@
+00:00 +0: loading test\chat_images_test.dart
+00:00 +0: test\chat_images_test.dart: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +1: test\chat_images_test.dart: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +2: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +3: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +4: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +5: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +6: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +7: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +8: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +9: test\goldens_test.dart: contentVersion 金样与插件逐位一致
+00:00 +10: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +11: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +12: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +13: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +14: test\remote_test.dart: RemoteObserve.fromJson 解析插件 observe 返回
+00:00 +15: test\goldens_test.dart: requestId 是 32 位小写 hex 且不重复
+00:00 +16: test\goldens_test.dart: requestId 是 32 位小写 hex 且不重复
+00:00 +17: test\goldens_test.dart: requestId 是 32 位小写 hex 且不重复
+00:00 +18: test\remote_test.dart: RemoteTarget / FloorRef 序列化
+00:00 +19: All tests passed!

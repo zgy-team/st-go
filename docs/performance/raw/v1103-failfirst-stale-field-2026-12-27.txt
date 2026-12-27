@@ -1,0 +1,14 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart
+00:00 +0: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch
+00:00 +0 -1: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch [E]
+  Expected: <1>
+    Actual: <2>
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\reading_progress_test.dart 127:9               main.<fn>.<fn>
+
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch

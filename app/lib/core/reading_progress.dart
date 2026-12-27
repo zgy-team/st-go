@@ -39,7 +39,9 @@ int? findStableFloorIndex(
       found.swipeId > 10000) {
     return null;
   }
-  return found.index;
+  // 稳定身份是楼本身，不是创建消息时记录的旧下标：顶部插入/删除楼层后
+  // `index` 字段可能尚未重排，必须返回该对象在本次快照中的实际位置。
+  return messages.indexOf(found);
 }
 
 /// 一条可持久化的本地阅读进度。

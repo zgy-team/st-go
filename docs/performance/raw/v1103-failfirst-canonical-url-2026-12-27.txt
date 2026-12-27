@@ -1,0 +1,17 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id
+00:00 +0 -1: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id [E]
+  Bad state: BOOKMARK_SCOPE_MISMATCH
+  dart:async                                 new Future.error
+  package:st_go/core/repository.dart 194:14  StRepository.saveBookmark
+  test\bookmarks_test.dart 213:33            main.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                 Zone.registerUnaryCallback
+  test\bookmarks_test.dart 181:17            main.<fn>
+
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id

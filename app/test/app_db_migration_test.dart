@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:st_go/core/app_db.dart';
+import 'package:st_go/core/bookmarks.dart';
 import 'package:st_go/core/reading_progress.dart';
 import 'package:st_protocol/st_protocol.dart';
 
@@ -786,6 +787,193 @@ void main() {
     expect(
       (await reopened.loadKv('v6-key', account: 'alice'))?.value,
       'keep-kv',
+    );
+    await reopened.close();
+  });
+
+  test('v6→v7 只新增书签表；回滚到 v6 不丢旧数据，再升级可读回书签', () async {
+    final path = await _newPath('v6_to_v7');
+    // 先构造一个只到 v6 的旧库（包含旧表，无书签表）。
+    final legacyV6 = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 6,
+        onCreate: (db, _) async {
+          await _createSnapshotTables(db, v4: true);
+          await db.execute('''
+            CREATE TABLE pending_request(
+              request_id TEXT PRIMARY KEY,
+              base_url TEXT NOT NULL,
+              account TEXT NOT NULL DEFAULT '',
+              avatar TEXT NOT NULL,
+              chat TEXT NOT NULL,
+              action TEXT NOT NULL,
+              text TEXT NOT NULL,
+              epoch TEXT NOT NULL,
+              state TEXT NOT NULL,
+              job_json TEXT,
+              error TEXT NOT NULL DEFAULT '',
+              ref_json TEXT,
+              destination_json TEXT,
+              server_version TEXT NOT NULL DEFAULT '',
+              created_at INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL
+            )''');
+          await db.execute(
+            'CREATE INDEX idx_pending_scope '
+            'ON pending_request(base_url, account, avatar, chat)',
+          );
+          await db.execute('''
+            CREATE TABLE draft(
+              base_url TEXT NOT NULL,
+              account TEXT NOT NULL DEFAULT '',
+              avatar TEXT NOT NULL,
+              chat TEXT NOT NULL,
+              text TEXT NOT NULL,
+              updated_at INTEGER NOT NULL,
+              PRIMARY KEY(base_url, account, avatar, chat)
+            )''');
+          await db.execute('''
+            CREATE TABLE render_cache(
+              base_url TEXT NOT NULL,
+              account TEXT NOT NULL DEFAULT '',
+              chat_key TEXT NOT NULL,
+              request_key TEXT NOT NULL,
+              kind TEXT NOT NULL,
+              output TEXT NOT NULL,
+              missing_body INTEGER NOT NULL DEFAULT 0,
+              cache_key TEXT NOT NULL,
+              created_at INTEGER NOT NULL,
+              hit_at INTEGER NOT NULL,
+              PRIMARY KEY(base_url, account, chat_key, request_key)
+            )''');
+          await db.execute('''
+            CREATE TABLE reading_progress(
+              base_url TEXT NOT NULL,
+              account TEXT NOT NULL DEFAULT '',
+              avatar TEXT NOT NULL,
+              chat TEXT NOT NULL,
+              floor_index INTEGER NOT NULL,
+              send_date TEXT NOT NULL DEFAULT '',
+              is_user INTEGER NOT NULL DEFAULT 0,
+              swipe_id INTEGER NOT NULL DEFAULT 0,
+              content_version TEXT NOT NULL DEFAULT '',
+              viewed_swipe INTEGER NOT NULL DEFAULT 0,
+              viewed_content_version TEXT NOT NULL DEFAULT '',
+              stable_identity INTEGER NOT NULL DEFAULT 0,
+              anchor_fraction REAL NOT NULL DEFAULT 0,
+              total_floors INTEGER NOT NULL DEFAULT 0,
+              fetched_at INTEGER NOT NULL DEFAULT 0,
+              saved_at INTEGER NOT NULL,
+              PRIMARY KEY(base_url, account, avatar, chat)
+            )''');
+          await db.insert('draft', {
+            'base_url': _base,
+            'account': 'alice',
+            'avatar': _avatar,
+            'chat': _chat,
+            'text': 'keep-v6-draft',
+            'updated_at': 1,
+          });
+          await db.insert('reading_progress', {
+            'base_url': _base,
+            'account': 'alice',
+            'avatar': _avatar,
+            'chat': _chat,
+            'floor_index': 42,
+            'send_date': 'd-42',
+            'is_user': 0,
+            'swipe_id': 0,
+            'content_version': 'v42',
+            'viewed_swipe': 0,
+            'viewed_content_version': 'v42',
+            'stable_identity': 1,
+            'anchor_fraction': 0.4,
+            'total_floors': 2000,
+            'fetched_at': 20,
+            'saved_at': 100,
+          });
+          await db.insert('pending_request', {
+            'request_id': 'v6-req',
+            'base_url': _base,
+            'account': 'alice',
+            'avatar': _avatar,
+            'chat': _chat,
+            'action': 'send',
+            'text': 'keep-v6-pending',
+            'epoch': 'e1',
+            'state': 'queued',
+            'job_json': null,
+            'error': '',
+            'ref_json': null,
+            'destination_json': null,
+            'server_version': '0.1.22',
+            'created_at': 1,
+            'updated_at': 2,
+          });
+        },
+      ),
+    );
+    await legacyV6.close();
+
+    final upgraded = await AppDb.open(path: path);
+    expect(AppDb.schemaVersion, 7);
+    expect(await upgraded.loadDraft(_base, 'alice', _avatar, _chat), isNotNull);
+    expect(
+      (await upgraded.loadReadingProgress(
+        _base,
+        'alice',
+        _avatar,
+        _chat,
+      ))?.floorIndex,
+      42,
+    );
+    expect(
+      (await upgraded.loadPending(_base, 'alice', 'v6-req'))?.text,
+      'keep-v6-pending',
+    );
+    final bookmark = FloorBookmark(
+      baseUrl: _base,
+      account: 'alice',
+      avatar: _avatar,
+      chat: _chat,
+      floorIndex: 42,
+      sendDate: 'd-42',
+      isUser: false,
+      swipeId: 0,
+      contentVersion: 'v42',
+      viewedSwipe: 0,
+      viewedContentVersion: 'v42',
+      label: '迁移后书签',
+      createdAt: 10,
+      updatedAt: 10,
+    );
+    final bookmarkId = await upgraded.saveBookmark(bookmark);
+    expect(bookmarkId, greaterThan(0));
+    await upgraded.close();
+    final tables = await _tableNames(path);
+    expect(tables, contains('floor_bookmarks'));
+
+    // 模拟旧 v1.102（schema v6）打开更新后的库：不能删表或清空数据。
+    final rolledBack = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(version: 6),
+    );
+    expect(await rolledBack.getVersion(), 6);
+    expect(await rolledBack.query('draft'), hasLength(1));
+    expect(await rolledBack.query('pending_request'), hasLength(1));
+    expect(await rolledBack.query('reading_progress'), hasLength(1));
+    expect(await rolledBack.query('floor_bookmarks'), hasLength(1));
+    await rolledBack.close();
+
+    final reopened = await AppDb.open(path: path);
+    expect(
+      (await reopened.loadBookmark(bookmarkId, _base, 'alice'))?.label,
+      '迁移后书签',
+    );
+    expect(
+      (await reopened.loadDraft(_base, 'alice', _avatar, _chat))?.text,
+      'keep-v6-draft',
     );
     await reopened.close();
   });

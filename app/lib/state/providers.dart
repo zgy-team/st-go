@@ -8,6 +8,7 @@ import 'package:st_render_assets/st_render_assets.dart';
 
 import '../core/app_db.dart';
 import '../core/avatar_cache.dart';
+import '../core/bookmarks.dart';
 import '../core/device_profile.dart';
 import '../core/network_status.dart';
 import '../core/reader_style.dart';
@@ -232,6 +233,14 @@ final recentReadingProgressProvider =
       final repo = ref.watch(repositoryProvider);
       if (repo == null) return const [];
       return repo.listReadingProgress();
+    });
+
+/// 当前服务器 + 账号中同一角色（跨聊天）的本地楼层书签；未登录时为空。
+final characterBookmarksProvider = FutureProvider.autoDispose
+    .family<List<FloorBookmark>, String>((ref, avatar) async {
+      final repo = ref.watch(repositoryProvider);
+      if (repo == null) return const [];
+      return repo.listBookmarks(avatar: avatar);
     });
 
 /// 同步协调器：作用域与仓库一致（规范化服务器 + 已认证账号）。

@@ -1,0 +1,26 @@
+=== ST-Go v1.103.0+108 pre-commit validation ===
+cwd=/t/Github/SillyTavern/APP/st-go
+baseSha=b4ba7021772bc01c0b7f8890dca463bdd7cd7cfb
+workingTree= M app/lib/app/router.dart; M app/lib/core/app_db.dart; M app/lib/core/config.dart; M app/lib/core/reading_progress.dart; M app/lib/core/repository.dart; M app/lib/features/reader/floor_actions.dart; M app/lib/features/reader/reader_page.dart; M app/lib/state/providers.dart; M app/pubspec.yaml; M app/test/app_db_migration_test.dart; M app/test/reading_progress_test.dart;?? .tmp_v1103_failfirst.py;?? .tmp_v1103_validate.sh;?? app/lib/core/bookmarks.dart;?? app/test/bookmarks_test.dart;?? app/test/reader_bookmarks_test.dart;?? tooling/__pycache__/;
+OK   version :: PASS: version 1.103.0+108 matches pubspec.yaml, config.dart and Android Gradle wiring
+OK   ci_contract :: PASS: CI workflow contains all 13 required format/analyze/test/version checks
+OK   tooling_tests :: OK
+OK   protocol_test_r1 :: 00:00 +19: All tests passed!
+OK   client_test_r1 :: 00:02 +40: All tests passed!
+OK   render_test_r1 :: 00:00 +124: All tests passed!
+OK   app_test_r1 :: 01:59 +391: All tests passed!
+OK   protocol_test_r2 :: 00:00 +19: All tests passed!
+OK   client_test_r2 :: 00:02 +40: All tests passed!
+OK   render_test_r2 :: 00:00 +124: All tests passed!
+OK   app_test_r2 :: 02:05 +391: All tests passed!
+OK   protocol_test_r3 :: 00:00 +19: All tests passed!
+OK   client_test_r3 :: 00:02 +40: All tests passed!
+OK   render_test_r3 :: 00:00 +124: All tests passed!
+OK   app_test_r3 :: 02:17 +391: All tests passed!
+OK   protocol_analyze :: No issues found!
+OK   client_analyze :: No issues found!
+OK   render_analyze :: No issues found!
+OK   app_analyze :: No issues found! (ran in 2.6s)
+OK   format :: Formatted 156 files (0 changed) in 0.75 seconds.
+OK   lock_diff ::
+VALIDATION PRE OK v1.103.0+108

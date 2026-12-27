@@ -140,9 +140,16 @@ class _FakeNetwork implements NetworkStatusSource {
 
   bool online;
   final _changes = StreamController<bool>.broadcast();
+  int currentCalls = 0;
+  Future<bool> Function()? onCurrent;
 
   @override
-  Future<bool> current() async => online;
+  Future<bool> current() async {
+    currentCalls++;
+    final probe = onCurrent;
+    if (probe != null) return probe();
+    return online;
+  }
 
   @override
   Stream<bool> get changes => _changes.stream;
@@ -1041,6 +1048,53 @@ void main() {
     final lastObserve = events.whereType<SyncObserveEvent>().last;
     expect(lastObserve.error, isNull);
     expect(lastObserve.observe?.chatVersion, 'v1');
+    await close();
+  });
+
+  test('启动探测迟到的旧在线结果不覆盖随后到达的离线事件', () async {
+    final staleProbe = Completer<bool>();
+    final network = _FakeNetwork()..onCurrent = () => staleProbe.future;
+    await open(network: network);
+    await _waitFor(() => network.currentCalls == 1, reason: '启动时发出网络探测');
+    final onlineEvents = <bool>[];
+    final onlineSub = coordinator.onlineChanges.listen(onlineEvents.add);
+
+    network.set(false);
+    await _waitFor(
+      () => !coordinator.isOnline && onlineEvents.contains(false),
+      reason: '随后到达的离线事件先生效',
+    );
+    coordinator.attachReader(_target);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(client.observeCalls, 0, reason: '离线期间不应发起 observe');
+    staleProbe.complete(true);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(coordinator.isOnline, isFalse, reason: '启动时迟到的旧在线探测不能覆盖更新的离线事件');
+    expect(client.observeCalls, 0, reason: '迟到旧探测不能把离线会话误恢复为在线并发起自动同步');
+    expect(onlineEvents, [false], reason: '过期探测不得发出假的恢复在线事件');
+    await onlineSub.cancel();
+    await network.close();
+    await close();
+  });
+
+  test('启动探测迟到的旧离线结果不覆盖随后到达的在线事件', () async {
+    final staleProbe = Completer<bool>();
+    final network = _FakeNetwork()..onCurrent = () => staleProbe.future;
+    await open(network: network);
+    await _waitFor(() => network.currentCalls == 1, reason: '启动时发出网络探测');
+    final onlineEvents = <bool>[];
+    final onlineSub = coordinator.onlineChanges.listen(onlineEvents.add);
+
+    network.set(true);
+    await Future<void>.delayed(Duration.zero);
+    staleProbe.complete(false);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    expect(coordinator.isOnline, isTrue, reason: '启动时迟到的旧离线探测不能把更新的在线事件覆盖成离线');
+    expect(onlineEvents, isEmpty, reason: '过期探测不得发出假的离线事件');
+    await onlineSub.cancel();
+    await network.close();
     await close();
   });
 

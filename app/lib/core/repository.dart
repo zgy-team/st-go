@@ -493,6 +493,8 @@ class StRepository {
   ///   unknown（去电脑核对，不自动重发）
   /// - 找到了任务 → sent + 最新 job
   /// - 非 send 已确认 sent 但 observe.jobs 里没有（只保留最近若干条）→ 保持原样
+  /// - 精确回执的 id/action 必须与本地待定请求完全一致；任何动作错配都保持
+  ///   unknown，不能把别的任务回执当成本任务已完成并释放新写入
   ///
   /// send 先在 observe.jobs 按 requestId 找；列表截断没找到时再调用
   /// recovery-status 精确查询（st-remote 0.1.23+）。旧版 0.1.22 对 send 会回
@@ -554,8 +556,7 @@ class StRepository {
         if (base.state == PendingRequestState.sent) return base;
         return _markPendingUnknown(base, 'QUEUE_EXPIRED');
       }
-      if (base.action == RemoteActions.send &&
-          (job.id != base.requestId || job.action != base.action)) {
+      if (job.id != base.requestId || job.action != base.action) {
         return _markPendingUnknown(base, 'RECOVERY_UNSUPPORTED');
       }
       if (base.state == PendingRequestState.sent &&

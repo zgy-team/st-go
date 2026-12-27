@@ -419,6 +419,146 @@ void main() {
       await db.close();
     },
   );
+  test('resolvePending：非 send 精确回执 requestId 不匹配 → unknown，不解除占用', () async {
+    final server = _FakeServer();
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    final repo = StRepository(client: client, db: db, account: 'u');
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final action in [
+      RemoteActions.edit,
+      RemoteActions.delete,
+      RemoteActions.roll,
+      RemoteActions.tag,
+      RemoteActions.switchChat,
+    ]) {
+      final requestId = generateRequestId();
+      final pending = PendingRequest(
+        requestId: requestId,
+        target: _target,
+        action: action,
+        epoch: 'ep-1',
+        state: PendingRequestState.queued,
+        text: 'synthetic',
+        createdAt: now,
+        updatedAt: now,
+      );
+      await db.savePending(server.baseUrl, 'u', pending);
+      server.recoveryBody = {
+        'job': {
+          'id': 'other-$requestId',
+          'action': action,
+          'state': 'done',
+          'created': 1,
+          'updated': 2,
+          'reason': '',
+          'steps': [],
+        },
+      };
+
+      final resolved = await repo.resolvePending(pending, _observe());
+
+      expect(resolved.state, PendingRequestState.unknown, reason: action);
+      expect(resolved.error, 'RECOVERY_UNSUPPORTED', reason: action);
+      expect(resolved.job, isNull, reason: action);
+      expect(
+        StRepository.blocksNewRequest(resolved),
+        isTrue,
+        reason: '$action 错配回执不能释放新写入',
+      );
+      final stored = await db.loadPending(server.baseUrl, 'u', requestId);
+      expect(stored?.state, PendingRequestState.unknown, reason: action);
+      expect(stored?.job, isNull, reason: action);
+    }
+    expect(server.recoveryCalls, 5);
+    expect(server.enqueueCalls, 0);
+    await server.stop();
+    await db.close();
+  });
+
+  test('resolvePending：非 send 精确回执 action 不匹配 → unknown，不采用别的动作', () async {
+    final server = _FakeServer();
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    final repo = StRepository(client: client, db: db, account: 'u');
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final pending = PendingRequest(
+      requestId: generateRequestId(),
+      target: _target,
+      action: RemoteActions.edit,
+      epoch: 'ep-1',
+      state: PendingRequestState.queued,
+      text: 'synthetic edit',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.savePending(server.baseUrl, 'u', pending);
+    server.recoveryBody = {
+      'job': {
+        'id': pending.requestId,
+        'action': RemoteActions.delete,
+        'state': 'done',
+        'created': 1,
+        'updated': 2,
+        'reason': '',
+        'steps': [],
+      },
+    };
+
+    final resolved = await repo.resolvePending(pending, _observe());
+
+    expect(resolved.state, PendingRequestState.unknown);
+    expect(resolved.error, 'RECOVERY_UNSUPPORTED');
+    expect(resolved.job, isNull);
+    expect(server.recoveryCalls, 1);
+    await server.stop();
+    await db.close();
+  });
+
+  test('resolvePending：非 send 精确回执 id 与 action 均匹配时正常核对', () async {
+    final server = _FakeServer();
+    await server.start();
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = SillyTavernClient(baseUrl: server.baseUrl);
+    final repo = StRepository(client: client, db: db, account: 'u');
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final pending = PendingRequest(
+      requestId: generateRequestId(),
+      target: _target,
+      action: RemoteActions.edit,
+      epoch: 'ep-1',
+      state: PendingRequestState.queued,
+      text: 'synthetic edit',
+      createdAt: now,
+      updatedAt: now,
+    );
+    await db.savePending(server.baseUrl, 'u', pending);
+    server.recoveryBody = {
+      'job': {
+        'id': pending.requestId,
+        'action': RemoteActions.edit,
+        'state': 'done',
+        'created': 1,
+        'updated': 2,
+        'reason': '',
+        'steps': [],
+      },
+    };
+
+    final resolved = await repo.resolvePending(pending, _observe());
+
+    expect(resolved.state, PendingRequestState.sent);
+    expect(resolved.error, isEmpty);
+    expect(resolved.job?.id, pending.requestId);
+    expect(resolved.job?.action, RemoteActions.edit);
+    expect(resolved.job?.state, 'done');
+    expect(StRepository.blocksNewRequest(resolved), isFalse);
+    expect(server.recoveryCalls, 1);
+    await server.stop();
+    await db.close();
+  });
   test('enqueuePending：edit/delete/roll 带 ref 入队，本地校验不发网络', () async {
     final server = _FakeServer();
     await server.start();

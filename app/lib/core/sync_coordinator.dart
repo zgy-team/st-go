@@ -127,6 +127,8 @@ class SyncCoordinator {
   bool _disposed = false;
   bool _appActive = true;
   bool _online = true;
+  // 网络探测与变化事件共用代次：迟到的 current() 不能覆盖更新事件。
+  int _networkGeneration = 0;
   RemoteTarget? _keepAliveTarget;
 
   Stream<SyncEvent> get events => _events.stream;
@@ -311,20 +313,26 @@ class SyncCoordinator {
   void _bindNetwork() {
     final source = network;
     if (source == null) return;
-    _networkSub = source.changes.listen(_handleNetwork, onError: (Object _) {});
+    _networkSub = source.changes.listen((online) {
+      _networkGeneration++;
+      _handleNetwork(online);
+    }, onError: (Object _) {});
     unawaited(_refreshNetwork());
   }
 
   Future<void> _refreshNetwork() async {
     final source = network;
     if (source == null) return;
+    final generation = ++_networkGeneration;
     bool online;
     try {
       online = await source.current();
     } on Object {
       return;
     }
-    if (!_disposed) _handleNetwork(online);
+    if (!_disposed && generation == _networkGeneration) {
+      _handleNetwork(online);
+    }
   }
 
   void _handleNetwork(bool online) {

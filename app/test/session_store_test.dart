@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -226,6 +227,35 @@ void main() {
     expect(await store.loadRecentServers(), isEmpty);
   });
 
+  test('并发记录最近服务器不会互相覆盖或丢失条目', () async {
+    final race = _RaceRecentSecure();
+    final raceStore = SessionStore(
+      secure: race,
+      supportDirectory: () async => dir,
+    );
+    final first = raceStore.rememberServer('https://a.example');
+    await race.firstReadStarted.future;
+    final second = raceStore.rememberServer('https://b.example');
+    await Future<void>.delayed(Duration.zero);
+    race.releaseFirstRead.complete();
+    await Future.wait([first, second]);
+    expect(await raceStore.loadRecentServers(), [
+      'https://b.example',
+      'https://a.example',
+    ]);
+  });
+
+  test('读取最近服务器失败时不覆盖旧列表', () async {
+    await store.rememberServer('https://old.example');
+    secure.failRead = true;
+    await expectLater(
+      store.rememberServer('https://new.example'),
+      throwsA(isA<StateError>()),
+    );
+    secure.failRead = false;
+    expect(await store.loadRecentServers(), ['https://old.example']);
+  });
+
   test('最近服务器写失败向上抛，不触碰遗留明文会话文件', () async {
     secure.failWrite = true;
     await expectLater(
@@ -234,4 +264,23 @@ void main() {
     );
     expect(await legacy.exists(), isFalse);
   });
+}
+
+class _RaceRecentSecure extends _FakeSecure {
+  final _firstReadStarted = Completer<void>();
+  final _releaseFirstRead = Completer<void>();
+  var _recentReadCount = 0;
+
+  Completer<void> get firstReadStarted => _firstReadStarted;
+  Completer<void> get releaseFirstRead => _releaseFirstRead;
+
+  @override
+  Future<String?> read(String key) async {
+    final value = values[key];
+    if (key == 'stgo.recent_servers.v1' && _recentReadCount++ == 0) {
+      _firstReadStarted.complete();
+      await _releaseFirstRead.future;
+    }
+    return value;
+  }
 }

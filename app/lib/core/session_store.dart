@@ -96,21 +96,27 @@ class SessionStore {
   final SecureKeyValueStore _secure;
   final Future<Directory> Function() _supportDirectory;
 
-  Future<void> _tail = Future<void>.value();
+  bool _busy = false;
+  final List<Completer<void>> _waiters = [];
 
   /// 会话持久化变更串行执行：注销的删除与紧随其后的新登录写入不会乱序。
-  Future<T> _serialized<T>(Future<T> Function() action) {
-    final previous = _tail;
-    final done = Completer<void>();
-    _tail = done.future;
-    return () async {
-      await previous;
-      try {
-        return await action();
-      } finally {
-        done.complete();
+  Future<T> _serialized<T>(Future<T> Function() action) async {
+    if (_busy) {
+      final waiter = Completer<void>();
+      _waiters.add(waiter);
+      await waiter.future;
+    } else {
+      _busy = true;
+    }
+    try {
+      return await action();
+    } finally {
+      if (_waiters.isNotEmpty) {
+        _waiters.removeAt(0).complete();
+      } else {
+        _busy = false;
       }
-    }();
+    }
   }
 
   String _newSessionId() =>
@@ -229,13 +235,19 @@ class SessionStore {
   }
 
   /// 读取最近成功登录过的服务器地址；损坏或安全存储不可用时回退空列表。
-  Future<List<String>> loadRecentServers() async {
-    String? raw;
-    try {
-      raw = await _secure.read(_recentServersKey);
-    } on Object {
-      return const [];
-    }
+  Future<List<String>> loadRecentServers() {
+    return _serialized(() async {
+      try {
+        return await _readRecentServers();
+      } on Object {
+        return const [];
+      }
+    });
+  }
+
+  /// 读取最近服务器列表；安全存储读失败向上抛，供写操作中止而不是覆盖旧值。
+  Future<List<String>> _readRecentServers() async {
+    final raw = await _secure.read(_recentServersKey);
     if (raw == null) return const [];
     try {
       final decoded = jsonDecode(raw);
@@ -257,16 +269,19 @@ class SessionStore {
   /// 记下成功登录的服务器地址（仅地址，不写账号/密码/Cookie），最近在前、去重。
   ///
   /// 只写安全存储，不触碰旧版明文 `session.json`。写入失败向上抛，登录流程
-  /// 可忽略该辅助信息失败，不影响已经保存的会话。
-  Future<void> rememberServer(String baseUrl) async {
+  /// 可忽略该辅助信息失败，不影响已经保存的会话。读取失败同样向上抛，
+  /// 避免安全存储暂时不可读时用不完整的列表覆盖旧记录。
+  Future<void> rememberServer(String baseUrl) {
     final server = baseUrl.trim();
-    if (server.isEmpty) return;
-    final current = await loadRecentServers();
-    final next = <String>[server, ...current.where((item) => item != server)];
-    if (next.length > maxRecentServers) {
-      next.removeRange(maxRecentServers, next.length);
-    }
-    await _secure.write(_recentServersKey, jsonEncode(next));
+    if (server.isEmpty) return Future<void>.value();
+    return _serialized(() async {
+      final current = await _readRecentServers();
+      final next = <String>[server, ...current.where((item) => item != server)];
+      if (next.length > maxRecentServers) {
+        next.removeRange(maxRecentServers, next.length);
+      }
+      await _secure.write(_recentServersKey, jsonEncode(next));
+    });
   }
 
   /// 旧版明文 `session.json`：仅当成功写入安全存储并删除旧文件后才返回会话。

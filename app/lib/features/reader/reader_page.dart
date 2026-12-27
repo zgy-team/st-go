@@ -188,6 +188,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   final List<FloorBookmark> _bookmarks = <FloorBookmark>[];
   StRepository? _bookmarksRepo;
   Future<void>? _bookmarksHydration;
+  // 书签读取可能由返回阅读器、打开面板、保存/删除多处并发发起；只允许
+  // 最新一次查询写回内存列表，较早但迟到的结果不能覆盖较新的本地库状态。
+  int _bookmarksLoadSeq = 0;
   FloorBookmark? _routeBookmark;
   bool _routeBookmarkLoaded = false;
   bool _routeBookmarkApplied = false;
@@ -1016,12 +1019,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       return _bookmarksHydration!;
     }
     _bookmarksRepo = repo;
-    final future = _loadBookmarksFor(repo);
+    final seq = ++_bookmarksLoadSeq;
+    final future = _loadBookmarksFor(repo, seq);
     _bookmarksHydration = future;
     return future;
   }
 
-  Future<void> _loadBookmarksFor(StRepository repo) async {
+  Future<void> _loadBookmarksFor(StRepository repo, int seq) async {
     List<FloorBookmark> rows;
     try {
       rows = await repo.listBookmarks(avatar: widget.avatar);
@@ -1029,6 +1033,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       rows = const <FloorBookmark>[];
     }
     if (!mounted ||
+        seq != _bookmarksLoadSeq ||
         !_isCurrentRepo(repo) ||
         !identical(_bookmarksRepo, repo) ||
         !identical(ref.read(repositoryProvider), repo)) {
@@ -1043,7 +1048,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
   Future<void> _reloadBookmarks(StRepository repo) {
     _bookmarksRepo = repo;
-    final future = _loadBookmarksFor(repo);
+    final seq = ++_bookmarksLoadSeq;
+    final future = _loadBookmarksFor(repo, seq);
     _bookmarksHydration = future;
     return future;
   }
@@ -1463,6 +1469,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _bookmarks.clear();
     _bookmarksRepo = null;
     _bookmarksHydration = null;
+    _bookmarksLoadSeq++;
     _routeBookmark = null;
     _routeBookmarkLoaded = false;
     _routeBookmarkApplied = false;

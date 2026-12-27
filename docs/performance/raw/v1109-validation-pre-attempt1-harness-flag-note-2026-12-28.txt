@@ -1,0 +1,8 @@
+Attempt 1 of the local pre-validation script failed before product assertions because the
+new harness passed `--no-pub` to standalone `dart test` / `dart analyze`. Those Dart CLI
+commands do not accept that Flutter-only flag (`Could not find an option named "--no-pub".`).
+The app suite had completed its first round with +401 passing. The harness was fixed to
+invoke plain `dart test` / `dart analyze`; attempt 2 then passed every package and check
+(see v1109-validation-pre-2026-12-28.txt). This is retained as a harness failure, not a
+product or test failure. Representative raw logs from attempt 1 are retained beside this
+note as v1109-validation-pre-attempt1-harness-flag-*.txt.

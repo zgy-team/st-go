@@ -1,0 +1,38 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼稳定身份命中：位置变化仍跟随原楼，正文版本变化仅提示不跳别楼
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 只读候选版本在内容一致时恢复，候选被改写或删掉时回退当前版本
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: resolveFloorBookmark 原楼被删后明确缺失，绝不凭旧下标跳另一楼
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository：跨聊天列表按角色、账号和服务器隔离；同名原楼更新保持 id
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (tearDownAll)
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity normalize strips only a trailing chat extension
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity stable identity rejects system, empty, overlong and duplicate dates
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: reading progress identity findStableFloorIndex never guesses on duplicate or sender mismatch
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress keeps original floor when new floors are inserted above or removed below
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress deleted, duplicate or unstable original floor falls back nearby with notice
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress content edit keeps same floor and reports changed content
+00:00 +10: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress readonly swipe view survives unchanged and drops when candidate changed
+00:00 +11: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress server current swipe change reported even if viewed candidate text remains
+00:00 +12: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress unstable saved identity clamps instead of matching another duplicate
+00:00 +13: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_test.dart: resolveReadingProgress corrupted current swipe id is not accepted as a stable original floor
+00:00 +14: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: (setUpAll)
+00:00 +14: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: repository reading progress is scoped by server and authenticated account
+00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_repository_test.dart: (tearDownAll)
+00:02 +15: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: (setUpAll)
+00:02 +15: T:/Github/SillyTavern/APP/st-go/app/test/reading_progress_chats_test.dart: 对话页只展示当前账号真实聊天，并可用继续阅读/最新回复入口打开
+00:04 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:05 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:05 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:05 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_route_reuse_test.dart: GoRouter 同页切换聊天目标会加载新聊天且草稿仍属旧聊天
+00:06 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:06 +21: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2倍字号沉浸阅读：隐藏头部与常驻输入栏、单手入口可达、图片/标签/楼层不丢
+00:07 +22: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:07 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:07 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时切换账号，弹窗撤销且确认不会定位新账号聊天
+00:07 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 沉浸输入按需展开并发送，收起回到紧凑栏；系统返回先退出沉浸而非关闭页面
+00:07 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 跳转楼层弹窗停留时注销，弹窗自动关闭且不残留旧状态
+00:07 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 390dp 深色大字号与底部键盘：沉浸输入不溢出且发送仍单手可达
+00:07 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_jump_session_test.dart: 同一会话内跳转楼层弹窗仍可正常定位并高亮
+00:08 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 切换账号后不继承上一账号的沉浸阅读和输入焦点
+00:08 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: (tearDownAll)
+00:08 +30: All tests passed!

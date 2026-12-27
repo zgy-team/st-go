@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +54,36 @@ class _FakeClient extends SillyTavernClient {
   }) async {
     enqueueCalls++;
     throw StateError('本地书签不应向服务器写入');
+  }
+}
+
+class _DelayedBookmarkRepo extends StRepository {
+  _DelayedBookmarkRepo({
+    required super.client,
+    required super.db,
+    required super.account,
+  });
+
+  int delayNext = 0;
+  bool delayEntered = false;
+  final Completer<void> _gate = Completer<void>();
+
+  void releaseDelayed() {
+    if (!_gate.isCompleted) _gate.complete();
+  }
+
+  @override
+  Future<List<FloorBookmark>> listBookmarks({
+    String? avatar,
+    int limit = 100,
+  }) async {
+    final rows = await super.listBookmarks(avatar: avatar, limit: limit);
+    if (delayNext > 0) {
+      delayNext--;
+      delayEntered = true;
+      await _gate.future;
+    }
+    return rows;
   }
 }
 
@@ -132,12 +163,18 @@ Widget _app(
   required String chat,
   Key? key,
   int? focusBookmarkId,
+  GlobalKey<NavigatorState>? navigatorKey,
+  bool observeRoutes = false,
 }) => ProviderScope(
   overrides: [
     repositoryProvider.overrideWithValue(repo),
     syncCoordinatorProvider.overrideWithValue(coordinator),
   ],
   child: MaterialApp(
+    navigatorKey: navigatorKey,
+    navigatorObservers: observeRoutes
+        ? [readerRouteObserver]
+        : const <NavigatorObserver>[],
     home: ReaderPage(
       key: key,
       avatar: 'alice.png',
@@ -852,6 +889,112 @@ void main() {
       client.close();
       await tester.runAsync(() => db.close());
       tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('较早发起的书签列表读取迟到返回时，不覆盖较新的列表和楼层菜单', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-bookmark-stale-list-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    final messages = _messages('原聊天');
+    client.chats['chat1'] = messages;
+    final repo = _DelayedBookmarkRepo(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final bookmarkId = await tester.runAsync(
+      () => repo.saveBookmark(
+        _bookmarkFor(messages[2], chat: 'chat1', floor: 2, label: '将被删除'),
+      ),
+    );
+    final navigatorKey = GlobalKey<NavigatorState>();
+    try {
+      await tester.pumpWidget(
+        _app(
+          repo,
+          coordinator,
+          chat: 'chat1',
+          navigatorKey: navigatorKey,
+          observeRoutes: true,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('原聊天 第 2 楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'chat1 首屏',
+      );
+
+      // 旧查询先取走含书签的结果但尚未返回；期间书签被另一条路由删除，
+      // 用户打开书签页触发的新查询应得到空列表。
+      repo.delayNext = 1;
+      unawaited(
+        navigatorKey.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('临时覆盖页')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      navigatorKey.currentState!.pop();
+      await _pumpUntil(
+        tester,
+        () => repo.delayEntered,
+        reason: '返回阅读器后的旧书签查询开始',
+      );
+      await tester.runAsync(() => repo.deleteBookmark(bookmarkId!));
+      expect(
+        await tester.runAsync(() => repo.loadBookmark(bookmarkId!)),
+        isNull,
+      );
+
+      await tester.tap(find.byTooltip('书签'));
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('还没有书签').evaluate().isNotEmpty,
+        reason: '新查询读取到已删除状态',
+      );
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+
+      // 放行较早的旧结果：它携带已不存在的书签，不能回写覆盖新列表。
+      repo.releaseDelayed();
+      await tester.pumpAndSettle();
+      await tester.longPress(
+        find.textContaining('原聊天 第 2 楼正文', findRichText: true).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('加入书签'),
+        findsOneWidget,
+        reason: '本地库已无书签，菜单不能仍显示“移除书签”',
+      );
+      expect(find.text('移除书签'), findsNothing);
+      expect(client.enqueueCalls, 0);
+    } finally {
+      repo.releaseDelayed();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
     }
   });
 }

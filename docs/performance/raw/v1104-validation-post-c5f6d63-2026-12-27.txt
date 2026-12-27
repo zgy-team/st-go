@@ -1,0 +1,27 @@
+=== ST-Go v1.104.0+109 post_c5f6d63 validation ===
+cwd=/t/Github/SillyTavern/APP/st-go
+head=c5f6d634b4805d4993cdb9ab66ca93c02f23effb
+workingTree=?? .tmp_v1104_validate.sh;
+OK   version :: PASS: version 1.104.0+109 matches pubspec.yaml, config.dart and Android Gradle wiring
+OK   ci_contract :: PASS: CI workflow contains all 13 required format/analyze/test/version checks
+OK   tooling_tests :: OK
+OK   st_protocol_analyze :: No issues found!
+OK   st_protocol_test_r1 :: 00:00 +19: All tests passed!
+OK   st_protocol_test_r2 :: 00:00 +19: All tests passed!
+OK   st_protocol_test_r3 :: 00:00 +19: All tests passed!
+OK   st_client_analyze :: No issues found!
+OK   st_client_test_r1 :: 00:02 +40: All tests passed!
+OK   st_client_test_r2 :: 00:02 +40: All tests passed!
+OK   st_client_test_r3 :: 00:02 +40: All tests passed!
+OK   st_render_assets_analyze :: No issues found!
+OK   st_render_assets_test_r1 :: 00:00 +124: All tests passed!
+OK   st_render_assets_test_r2 :: 00:00 +124: All tests passed!
+OK   st_render_assets_test_r3 :: 00:00 +124: All tests passed!
+OK   app_analyze :: No issues found! (ran in 2.7s)
+OK   app_test_r1 :: 01:55 +394: All tests passed!
+OK   app_test_r2 :: 01:34 +394: All tests passed!
+OK   app_test_r3 :: 01:54 +394: All tests passed!
+OK   format :: Formatted 156 files (0 changed) in 0.72 seconds.
++ git diff -- '*.lock'
+OK   lock_diff :: (empty)
+VALIDATION post_c5f6d63 OK v1.104.0+109

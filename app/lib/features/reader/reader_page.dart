@@ -198,6 +198,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   // 书签定位动画尚未结束：期间收到的在线快照仍锚定书签目标，而不是把
   // 中间帧当成用户位置拉回。动画结束或用户主动拖动后清除。
   bool _bookmarkNavigationPending = false;
+  FloorBookmark? _bookmarkNavigationBookmark;
 
   SyncCoordinator? _coordinator;
   StreamSubscription<SyncEvent>? _syncSub;
@@ -789,32 +790,34 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
   /// 显式进入（最新回复/深链）的初始目标；用户尚未主动滚动前，后续快照
   /// 也必须锚定在这个目标，不能把程序化滚动动画的中间帧当成用户位置。
-  ({int index, double alignment})? _explicitRouteAnchor(int count) {
+  ({int index, double alignment})? _explicitRouteAnchor(
+    List<ChatMessage> msgs,
+  ) {
+    final count = msgs.length;
     if (count <= 0) return null;
-    final msgs = _messages;
-    final bookmark = _routeBookmark;
-    if (_bookmarkNavigationPending &&
-        bookmark != null &&
-        _routeBookmarkApplied &&
-        msgs != null &&
-        msgs.length == count) {
-      final res = resolveFloorBookmark(bookmark, msgs);
+    final navigating = _bookmarkNavigationBookmark;
+    if (_bookmarkNavigationPending && navigating != null && msgs.isNotEmpty) {
+      final res = resolveFloorBookmark(navigating, msgs);
       if (res.floor != null) return (index: res.floor!, alignment: 0.1);
     }
+    final bookmark = _routeBookmark;
     if (_restoreApplied) return null;
     if (widget.latest) return (index: count - 1, alignment: 0);
     final floor = widget.focusFloor;
     if (floor != null && floor >= 0 && floor < count) {
       return (index: floor, alignment: 0.1);
     }
-    if (bookmark != null &&
-        _routeBookmarkApplied &&
-        msgs != null &&
-        msgs.length == count) {
+    if (bookmark != null && _routeBookmarkApplied && msgs.isNotEmpty) {
       final res = resolveFloorBookmark(bookmark, msgs);
       if (res.floor != null) return (index: res.floor!, alignment: 0.1);
     }
     return null;
+  }
+
+  /// 取消书签滚动导航的显式锚点，改以用户当前可见位置为准。
+  void _clearBookmarkNavigation() {
+    _bookmarkNavigationPending = false;
+    _bookmarkNavigationBookmark = null;
   }
 
   /// 列表数据替换后保持原先可见楼层的视口位置（锚点越界时贴近新窗口边界）。
@@ -1094,6 +1097,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _routeBookmarkApplied = true;
     _restoreApplied = true;
     _bookmarkNavigationPending = true;
+    _bookmarkNavigationBookmark = b;
     final index = res.floor!;
     final m = msgs[index];
     setState(() {
@@ -1109,7 +1113,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       _progressNotice = res.notice;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_itemScroll.isAttached) return;
+      if (!mounted) return;
+      if (!_itemScroll.isAttached) {
+        _clearBookmarkNavigation();
+        return;
+      }
       unawaited(
         _itemScroll
             .scrollTo(
@@ -1118,7 +1126,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
               alignment: 0.1,
             )
             .whenComplete(() {
-              if (mounted) _bookmarkNavigationPending = false;
+              if (mounted && identical(_bookmarkNavigationBookmark, b)) {
+                _clearBookmarkNavigation();
+              }
             }),
       );
     });
@@ -1253,6 +1263,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       }
       final index = res.floor!;
       final m = msgs[index];
+      // 用户已通过书签明确导航；晚到的旧续读记录不得再接管初始位置。
+      _restoreApplied = true;
       setState(() {
         final viewed = res.viewedSwipe;
         if (viewed != null) {
@@ -1267,13 +1279,27 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _clearSearchMemo();
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_itemScroll.isAttached) return;
-        _itemScroll.scrollTo(
-          index: index,
-          duration: const Duration(milliseconds: 300),
-          alignment: 0.1,
+        if (!mounted) return;
+        if (!_itemScroll.isAttached) {
+          _clearBookmarkNavigation();
+          return;
+        }
+        unawaited(
+          _itemScroll
+              .scrollTo(
+                index: index,
+                duration: const Duration(milliseconds: 300),
+                alignment: 0.1,
+              )
+              .whenComplete(() {
+                if (mounted && identical(_bookmarkNavigationBookmark, b)) {
+                  _clearBookmarkNavigation();
+                }
+              }),
         );
       });
+      _bookmarkNavigationPending = true;
+      _bookmarkNavigationBookmark = b;
       _progressForceSave = true;
       _scheduleReadingProgressSave(force: true);
       return;
@@ -1689,9 +1715,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           : _appendedFloorCount(old, msgs, oldStart);
       // 全量替换（编辑、删除、迟到图片或追加）都会保持当前可见真实楼层：
       // 主动阅读历史时新楼/图/编辑不得把读者强行拉到底。
-      final explicitAnchor = !_userScrolled
-          ? _explicitRouteAnchor(msgs.length)
-          : null;
+      final explicitAnchor = !_userScrolled ? _explicitRouteAnchor(msgs) : null;
+      final bookmarkTargetLost =
+          _bookmarkNavigationPending &&
+          _bookmarkNavigationBookmark != null &&
+          !_userScrolled &&
+          explicitAnchor == null;
       final anchor =
           explicitAnchor ?? (old != null ? _visibleTopAnchor() : null);
       final nextSwipeView = remapSwipeViews(
@@ -1733,6 +1762,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _fromCache = false;
         _error = null;
         _loadingFresh = false;
+        if (bookmarkTargetLost) {
+          _clearBookmarkNavigation();
+          _progressNotice = '原楼已变化或无法确认，书签未跳转';
+        }
         if (appended > 0) _newContentCount += appended;
         if (event.removedIndexes.isNotEmpty) _focusIndex = null;
         _swipeView
@@ -1828,7 +1861,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _jumpToLatest() {
     final msgs = _messages;
     if (msgs == null || _totalCount <= 0) return;
-    _bookmarkNavigationPending = false;
+    _clearBookmarkNavigation();
     setState(() {
       _newContentCount = 0;
       _hasNewerAfterRestore = false;
@@ -2129,6 +2162,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (_floorJumped || floor == null) return;
     _floorJumped = true;
     if (floor < 0 || floor >= count) return;
+    _clearBookmarkNavigation();
     setState(() => _focusIndex = floor);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_itemScroll.isAttached) return;
@@ -3166,7 +3200,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                               notification.dragDetails !=
                                                   null)) {
                                         _userScrolled = true;
-                                        _bookmarkNavigationPending = false;
+                                        _clearBookmarkNavigation();
                                       }
                                       return false;
                                     },

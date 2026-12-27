@@ -21,7 +21,10 @@ class _FakeClient extends SillyTavernClient {
 
   final Map<String, List<ChatMessage>> chats = {};
   int enqueueCalls = 0;
+  int chatGetCalls = 0;
   String chatVersion = 'v1';
+  Completer<void>? chatGetGate;
+  bool chatGetWaiting = false;
 
   @override
   Future<RemoteObserve> remoteObserve(RemoteTarget target) async =>
@@ -40,7 +43,17 @@ class _FakeClient extends SillyTavernClient {
   Future<List<ChatMessage>> chatGet({
     required String avatar,
     required String chat,
-  }) async => chats[chat] ?? const [];
+  }) async {
+    chatGetCalls++;
+    final gate = chatGetGate;
+    if (gate != null) {
+      chatGetGate = null;
+      chatGetWaiting = true;
+      await gate.future;
+      chatGetWaiting = false;
+    }
+    return chats[chat] ?? const [];
+  }
 
   @override
   Future<RemoteJob> remoteEnqueue({
@@ -883,6 +896,181 @@ void main() {
       );
       expect(client.enqueueCalls, 0);
     } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-bookmark-sync-during-scroll-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _FakeClient();
+    // 正文要超过一屏，书签跳转才有可观察的 300ms 滚动动画。
+    final messages = _messages('同步书签', count: 60);
+    client.chats['chat1'] = messages;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final bookmarkId = await tester.runAsync(
+      () => repo.saveBookmark(
+        _bookmarkFor(messages[30], chat: 'chat1', floor: 30, label: '三十楼书签'),
+      ),
+    );
+    final gate = Completer<void>();
+    try {
+      await tester.pumpWidget(_app(repo, coordinator, chat: 'chat1'));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('同步书签 第 0 楼正文', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '同步书签首屏',
+      );
+      await _pumpUntil(
+        tester,
+        () => client.chatGetCalls >= 1,
+        reason: '首份在线快照完成',
+      );
+      // 让下一轮 observe 看到 v2，但把 v2 快照的 chatGet 卡在途；打开
+      // 书签面板（列表读取是本地库，不依赖该网络请求）。
+      client.chatVersion = 'v2';
+      client.chatGetGate = gate;
+      await tester.tap(find.byTooltip('书签'));
+      await _pumpUntil(
+        tester,
+        () =>
+            client.chatGetWaiting &&
+            find
+                .byKey(ValueKey('bookmark-row-$bookmarkId'))
+                .evaluate()
+                .isNotEmpty,
+        reason: '书签列表出现且 v2 快照在途',
+      );
+      // 面板滑入动画完成后列表行才在可点击区域；此时网络快照仍被 gate 卡住。
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byKey(ValueKey('bookmark-row-$bookmarkId')));
+      // 等滚动动画真正离开顶楼但仍未到第 30 楼，再放行快照，模拟电脑
+      // 刚好在书签跳转动画中推送聊天版本变化。
+      var reachedMidScroll = false;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        final top =
+            (tester.state(
+                  find.byType(ReaderPage),
+                ) as dynamic).debugFirstVisibleFloor
+                as int?;
+        if (top != null && top > 0 && top < 30) {
+          reachedMidScroll = true;
+          break;
+        }
+      }
+      expect(reachedMidScroll, isTrue, reason: '书签跳转动效应先到中间楼层');
+      // 电脑在动画期间往目标之前插入一楼：书签必须按稳定身份重新解析到新下标 31，
+      // 不能继续用动画开始时缓存的旧下标 30。
+      final before = client.chats['chat1']!;
+      ChatMessage moved(ChatMessage m, int index) => ChatMessage(
+        index: index,
+        name: m.name,
+        isUser: m.isUser,
+        sendDate: m.sendDate,
+        mes: m.mes,
+        swipeId: m.swipeId,
+        swipes: m.swipes,
+        isSystem: m.isSystem,
+        extraType: m.extraType,
+        raw: m.raw,
+      );
+      const insertedDate = '2026-12-25 09:59:59';
+      const insertedBody = '<content>电脑在目标前插入的新楼</content>';
+      final movedMessages = <ChatMessage>[];
+      for (var i = 0; i < before.length; i++) {
+        if (i == 3) {
+          movedMessages.add(
+            ChatMessage(
+              index: movedMessages.length,
+              name: 'Alice',
+              isUser: false,
+              sendDate: insertedDate,
+              mes: insertedBody,
+              swipeId: 0,
+              swipes: const [insertedBody],
+              raw: const {
+                'name': 'Alice',
+                'is_user': false,
+                'send_date': insertedDate,
+                'mes': insertedBody,
+                'swipe_id': 0,
+                'swipes': [insertedBody],
+              },
+            ),
+          );
+        }
+        movedMessages.add(moved(before[i], movedMessages.length));
+      }
+      client.chats['chat1'] = movedMessages;
+      if (!gate.isCompleted) gate.complete();
+      // 给在途 chatGet → 本地快照事务 → SyncSnapshotEvent 足够帧完成。
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pumpAndSettle();
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      final finalTop = state.debugFirstVisibleFloor as int?;
+      expect(
+        finalTop != null && finalTop >= 28 && finalTop <= 31,
+        isTrue,
+        reason: '书签滚动中收到的快照不得把读者拽回动画中间楼层',
+      );
+      expect(
+        find.byKey(const ValueKey('reader-floor-31')),
+        findsOneWidget,
+        reason: '前楼插入后书签原楼应移动到下标 31 并仍在当前视口附近',
+      );
+      final targetTop = tester
+          .getTopLeft(find.byKey(const ValueKey('reader-floor-31')))
+          .dy;
+      expect(
+        targetTop >= 0 && targetTop <= 220,
+        isTrue,
+        reason: '书签原楼应停在视口前部（alignment 0.1），实际顶部偏移 $targetTop',
+      );
+      var saved = await tester.runAsync<ReadingProgress?>(
+        () => repo.loadReadingProgress('alice.png', 'chat1'),
+      );
+      for (var i = 0; i < 80 && saved?.floorIndex != finalTop; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        saved = await tester.runAsync<ReadingProgress?>(
+          () => repo.loadReadingProgress('alice.png', 'chat1'),
+        );
+      }
+      expect(
+        saved?.floorIndex,
+        finalTop,
+        reason: '书签跳转后的续读位置应记录稳定后的视口前楼，而不是被快照打断的中间楼层',
+      );
+      expect(client.enqueueCalls, 0);
+    } finally {
+      if (!gate.isCompleted) gate.complete();
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 50));
       coordinator.dispose();

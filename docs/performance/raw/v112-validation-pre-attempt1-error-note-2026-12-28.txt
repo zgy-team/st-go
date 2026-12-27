@@ -1,0 +1,18 @@
+Validation pre attempt 1 failure note (v1.112.0+117)
+====================================================
+Command: bash .tmp_v112_validate.sh pre
+Captured script log: v112-validation-pre-attempt1-invalid-dart-analyze-no-pub-2026-12-28.txt
+Result: RESULT fail=3 (all protocol/client/render/app test rounds passed; protocol/client/render analyze steps exited 64).
+
+Cause: the temporary validation script passed an unsupported `--no-pub` option to the standalone `dart analyze` command for the three pure Dart packages.
+Observed stderr excerpt from the captured tool output (repeated for protocol/client/render):
+  Could not find an option named "--no-pub".
+  Usage: dart analyze [arguments] [<directory>]
+  ...
+  -h, --help                   Print this usage information.
+      --fatal-infos            Treat info level issues as fatal.
+      --[no-]fatal-warnings    Treat warning level issues as fatal.
+                               (defaults to on)
+  Run "dart help" to see global options.
+
+Fix: removed `--no-pub` from the three standalone `dart analyze` invocations only; `flutter analyze --no-pub` remained. Re-ran the full validation; the corrected log is v112-validation-pre-2026-12-28.txt (VALIDATION pre OK version: 1.112.0+117).

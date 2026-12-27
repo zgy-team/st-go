@@ -1,0 +1,55 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 应用路由挂载阅读器路由观察者
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:02 +2: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:02 +3: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:02 +4: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:02 +5: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:02 +6: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:03 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:03 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:03 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:03 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:03 +11: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:03 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_swipe_sync_test.dart: 电脑删除前楼后，只读 swipe 视图跟随原楼而不错位到下一楼
+00:03 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:03 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 楼层操作菜单打开期间切换账号，不得把旧账号正文复制到剪贴板
+00:04 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:04 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:04 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:04 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:04 +19: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:04 +20: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:04 +21: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:05 +22: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:05 +23: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态继续向上滚近顶部时提前预取更早一页，不等占位入口进入视口
+00:05 +24: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:06 +25: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:06 +26: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:06 +27: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:06 +28: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:07 +29: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:07 +30: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:08 +31: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 窗口态真实入口：长按楼层、搜索旧楼与导出会补全缓存且保留既有能力
+00:08 +32: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 协调器切换前未到防抖的新草稿写入旧仓库且不串到新账号
+00:08 +33: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+00:11 +34: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+00:11 +35: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:11 +36: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 旧页迟到且快照已更新时拒绝混入，保留当前窗口并可重试/等待新快照
+00:11 +37: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:11 +38: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:11 +39: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:11 +40: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+00:12 +41: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+00:12 +42: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+00:12 +43: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 输入栏按楼层号跳转：窗口旧楼先补全缓存并定位高亮，保留草稿且不写服务器
+00:12 +44: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:12 +45: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+00:12 +46: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+00:13 +47: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 楼层号非法或越界有提示且不跳转，首尾边界可到达
+00:13 +48: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 弹窗期间在线快照缩短：确认越界目标提示当前总楼数且不跳转
+00:13 +49: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 补齐完整缓存期间在线快照替换：旧加载结果作废且不跳转到旧目标
+00:14 +50: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: 缓存损坏行保留楼层占位，后续正文仍可阅读且同步后自愈
+00:14 +51: T:/Github/SillyTavern/APP/st-go/app/test/reader_window_test.dart: (tearDownAll)
+00:14 +51: All tests passed!

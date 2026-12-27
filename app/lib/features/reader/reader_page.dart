@@ -135,6 +135,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   int? _focusIndex;
   bool _floorJumped = false;
   bool _focusAppliedInSync = false;
+
+  /// 用户主动滚动/离开初始目标后，显式“最新回复”/深链只应保持为一次性
+  /// 定位；后续同步快照必须跟随用户所在楼层，不能再次套用入口目标。
+  bool _explicitTargetAbandoned = false;
   bool _jumpToFloorDialogOpen = false;
   final Map<int, int> _swipeView = {};
 
@@ -801,7 +805,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       if (res.floor != null) return (index: res.floor!, alignment: 0.1);
     }
     final bookmark = _routeBookmark;
-    if (_restoreApplied) return null;
+    if (_restoreApplied || _explicitTargetAbandoned) return null;
     if (widget.latest) return (index: count - 1, alignment: 0);
     final floor = widget.focusFloor;
     if (floor != null && floor >= 0 && floor < count) {
@@ -1542,6 +1546,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _focusIndex = null;
     _floorJumped = false;
     _focusAppliedInSync = false;
+    _explicitTargetAbandoned = false;
     _swipeView.clear();
     _pending = null;
     _sendStatus = '';
@@ -1715,7 +1720,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           : _appendedFloorCount(old, msgs, oldStart);
       // 全量替换（编辑、删除、迟到图片或追加）都会保持当前可见真实楼层：
       // 主动阅读历史时新楼/图/编辑不得把读者强行拉到底。
-      final explicitAnchor = !_userScrolled ? _explicitRouteAnchor(msgs) : null;
+      // 本次事件结束时会重置 _userScrolled；先保存用户已主动滚动的意图，
+      // 让同一份迟到快照的显式跳转分支也不能把读者拉回入口目标。
+      final wasUserScrolled = _userScrolled || _explicitTargetAbandoned;
+      final explicitAnchor = !wasUserScrolled
+          ? _explicitRouteAnchor(msgs)
+          : null;
       final bookmarkTargetLost =
           _bookmarkNavigationPending &&
           _bookmarkNavigationBookmark != null &&
@@ -1797,16 +1807,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       // 第一份在线快照也必须落回显式目标，不能被缓存锚点拉走。
       if (widget.latest && !_restoreApplied && !_latestAppliedInSync) {
         _latestAppliedInSync = true;
-        _jumpToLatest();
-        return;
+        if (!wasUserScrolled) {
+          _jumpToLatest();
+          return;
+        }
       }
       if (widget.focusFloor != null &&
           !_restoreApplied &&
           !_focusAppliedInSync) {
         _focusAppliedInSync = true;
-        _floorJumped = false;
-        _jumpToFocusFloor(msgs.length);
-        return;
+        if (!wasUserScrolled) {
+          _floorJumped = false;
+          _jumpToFocusFloor(msgs.length);
+          return;
+        }
+        _floorJumped = true;
       }
       if (anchor != null) _restoreAnchor(anchor);
       _jumpToFocusFloor(msgs.length);
@@ -3200,6 +3215,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                               notification.dragDetails !=
                                                   null)) {
                                         _userScrolled = true;
+                                        _explicitTargetAbandoned = true;
                                         _clearBookmarkNavigation();
                                       }
                                       return false;

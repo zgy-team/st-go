@@ -1,0 +1,93 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 真实阅读器：首次打开落盘、停顿自动保存、离页重建自动恢复原楼
+00:01 +1: 从对话页进入真实阅读器后立即返回，最近阅读立即更新
+00:02 +2: 恢复遇到原楼正文已改：停在同一楼并提示，不跳底
+00:02 +3: 主动阅读历史时电脑追加、编辑旧楼和迟到图不拉底；点新内容才到最新并保存
+00:02 +4: 显式最新/深链优先于旧记录；A/B 账号同服务器同聊天不串读
+00:03 +5: 进入后台立即落盘；离线重开从本账号缓存恢复且不发起服务器写入
+00:03 +6: 显式最新打开后先看缓存历史：延迟到达的首份在线快照不再次拉底
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <12>
+  Actual: <17>
+在线首份快照应保留用户刚滚到的历史楼层，不能再跳回 latest
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart:940:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart line 940
+The test description was:
+  显式最新打开后先看缓存历史：延迟到达的首份在线快照不再次拉底
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +6 -1: 显式最新打开后先看缓存历史：延迟到达的首份在线快照不再次拉底 [E]
+  Test failed. See exception logs above.
+  The test description was: 显式最新打开后先看缓存历史：延迟到达的首份在线快照不再次拉底
+
+00:04 +6 -1: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <12>
+  Actual: <18>
+两次后台变化后仍应停在用户主动选择的历史位置
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart:1050:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart line 1050
+The test description was:
+  显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +6 -2: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点 [E]
+  Test failed. See exception logs above.
+  The test description was: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+
+00:04 +6 -2: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: <9>
+  Actual: <4>
+首份在线快照不得把已滚走的用户拉回深链目标
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart:1146:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart line 1146
+The test description was:
+  深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +6 -3: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者 [E]
+  Test failed. See exception logs above.
+  The test description was: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者
+
+00:05 +6 -3: (tearDownAll)
+00:05 +6 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后主动读历史：连续两次后台变化都保持用户锚点
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 显式最新打开后先看缓存历史：延迟到达的首份在线快照不再次拉底
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 深链目标首份快照晚到及后续变化均不打断已离开目标的读者

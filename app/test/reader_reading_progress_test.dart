@@ -866,4 +866,334 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('显式最新打开后先看缓存历史：延迟到达的首份在线快照不再次拉底', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-latest-cache-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final messages = _buildMessages(_texts(20));
+    await tester.runAsync(
+      () => db.saveSnapshot(
+        'http://127.0.0.1:1',
+        'alice',
+        'alice.png',
+        'chat1',
+        messages,
+      ),
+    );
+    final gate = Completer<void>();
+    var calls = 0;
+    final client = _FakeClient()
+      ..onChat = (_, _) async {
+        calls++;
+        if (calls == 1) await gate.future;
+        return messages;
+      };
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        _readerApp(
+          repo,
+          coordinator,
+          key: const ValueKey('latest-cache'),
+          latest: true,
+        ),
+      );
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugFirstVisibleFloor != null &&
+            (state.debugFirstVisibleFloor as int) > 12 &&
+            calls == 1,
+        reason: '缓存先显示并完成显式最新跳转',
+      );
+      expect(gate.isCompleted, isFalse, reason: '首份在线快照仍未到达');
+
+      // 真实手势向上翻到历史区，随后才放行被延迟的首份在线快照。
+      await tester.drag(
+        find.byType(ScrollablePositionedList),
+        const Offset(0, 1600),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      final scrolledTop = state.debugFirstVisibleFloor as int;
+      expect(scrolledTop, lessThanOrEqualTo(12), reason: '已主动滚到历史区');
+      await tester.pump(const Duration(milliseconds: 900));
+      var saved = await _loadProgress(tester, repo);
+      expect(saved!.floorIndex, scrolledTop);
+
+      gate.complete();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(
+        state.debugFirstVisibleFloor,
+        scrolledTop,
+        reason: '在线首份快照应保留用户刚滚到的历史楼层，不能再跳回 latest',
+      );
+      await tester.pump(const Duration(milliseconds: 800));
+      saved = await _loadProgress(tester, repo);
+      expect(saved!.floorIndex, scrolledTop);
+      expect(client.enqueueCalls, 0);
+      expect(tester.takeException(), isNull);
+    } finally {
+      if (!gate.isCompleted) gate.complete();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('显式最新打开后主动读历史：连续两次后台变化都保持用户锚点', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-latest-sync-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    var texts = _texts(20);
+    var messages = _buildMessages(texts);
+    await tester.runAsync(
+      () => db.saveSnapshot(
+        'http://127.0.0.1:1',
+        'alice',
+        'alice.png',
+        'chat1',
+        messages,
+      ),
+    );
+    final client = _FakeClient()..onChat = (_, _) async => messages;
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        _readerApp(
+          repo,
+          coordinator,
+          key: const ValueKey('latest-sync'),
+          latest: true,
+        ),
+      );
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugFirstVisibleFloor != null &&
+            (state.debugFirstVisibleFloor as int) > 12,
+        reason: '首份在线快照定位最新',
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+
+      await tester.drag(
+        find.byType(ScrollablePositionedList),
+        const Offset(0, 1600),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      final historyTop = state.debugFirstVisibleFloor as int;
+      expect(historyTop, lessThanOrEqualTo(12));
+      await tester.pump(const Duration(milliseconds: 900));
+      var saved = await _loadProgress(tester, repo);
+      expect(saved!.floorIndex, historyTop);
+
+      // 第一次后台变化：用户刚拖动过，本次正确保持历史位置。
+      texts = [...texts, '第 20 楼 新回复。${'新内容正文。' * 20}'];
+      messages = _buildMessages(texts);
+      client.chatVersion = 'v2';
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 21 &&
+            find.text('有新内容 (1)').evaluate().isNotEmpty,
+        reason: '第一次后台追加',
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(state.debugFirstVisibleFloor, historyTop);
+
+      // 第二次后台变化：旧实现会在上一份快照末尾清掉用户滚动标记，
+      // 于是重新套用显式 latest 锚点，把读者拉回底部。
+      texts = [...texts, '第 21 楼 新回复。${'新内容正文。' * 20}'];
+      messages = _buildMessages(texts);
+      client.chatVersion = 'v3';
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 22 &&
+            find.text('有新内容 (2)').evaluate().isNotEmpty,
+        reason: '第二次后台追加',
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(
+        state.debugFirstVisibleFloor,
+        historyTop,
+        reason: '两次后台变化后仍应停在用户主动选择的历史位置',
+      );
+      await tester.pump(const Duration(milliseconds: 800));
+      saved = await _loadProgress(tester, repo);
+      expect(saved!.floorIndex, historyTop);
+      expect(client.enqueueCalls, 0);
+      expect(tester.takeException(), isNull);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('深链目标首份快照晚到及后续变化均不打断已离开目标的读者', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-focus-sync-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    var texts = _texts(20);
+    var messages = _buildMessages(texts);
+    await tester.runAsync(
+      () => db.saveSnapshot(
+        'http://127.0.0.1:1',
+        'alice',
+        'alice.png',
+        'chat1',
+        messages,
+      ),
+    );
+    final gate = Completer<void>();
+    var calls = 0;
+    final client = _FakeClient()
+      ..onChat = (_, _) async {
+        calls++;
+        if (calls == 1) await gate.future;
+        return messages;
+      };
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        _readerApp(
+          repo,
+          coordinator,
+          key: const ValueKey('focus-cache'),
+          focusFloor: 5,
+        ),
+      );
+      final state = tester.state(find.byType(ReaderPage)) as dynamic;
+      await _pumpUntil(tester, () {
+        final top = state.debugFirstVisibleFloor as int?;
+        return top != null && top >= 4 && top <= 5 && calls == 1;
+      }, reason: '缓存先定位深链目标');
+      expect(gate.isCompleted, isFalse);
+
+      // 用户沿时间线向新楼层滚走，离开通知/深链指定的第 5 楼。
+      await tester.drag(
+        find.byType(ScrollablePositionedList),
+        const Offset(0, -1600),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      final movedTop = state.debugFirstVisibleFloor as int;
+      expect(movedTop, greaterThan(7), reason: '用户已离开深链目标');
+      await tester.pump(const Duration(milliseconds: 900));
+      var saved = await _loadProgress(tester, repo);
+      expect(saved!.floorIndex, movedTop);
+
+      gate.complete();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(
+        state.debugFirstVisibleFloor,
+        movedTop,
+        reason: '首份在线快照不得把已滚走的用户拉回深链目标',
+      );
+
+      texts = [...texts, '第 20 楼 新回复。${'新内容正文。' * 20}'];
+      messages = _buildMessages(texts);
+      client.chatVersion = 'v2';
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 21 &&
+            find.text('有新内容 (1)').evaluate().isNotEmpty,
+        reason: '后台第一次追加',
+      );
+      expect(state.debugFirstVisibleFloor, movedTop);
+
+      texts = [...texts, '第 21 楼 新回复。${'新内容正文。' * 20}'];
+      messages = _buildMessages(texts);
+      client.chatVersion = 'v3';
+      await _pumpUntil(
+        tester,
+        () =>
+            state.debugLoadedFloorCount == 22 &&
+            find.text('有新内容 (2)').evaluate().isNotEmpty,
+        reason: '后台第二次追加',
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(state.debugFirstVisibleFloor, movedTop);
+      await tester.pump(const Duration(milliseconds: 800));
+      saved = await _loadProgress(tester, repo);
+      expect(saved!.floorIndex, movedTop);
+      expect(client.enqueueCalls, 0);
+      expect(tester.takeException(), isNull);
+    } finally {
+      if (!gate.isCompleted) gate.complete();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+      coordinator.dispose();
+      client.close();
+      await tester.runAsync(() => db.close());
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

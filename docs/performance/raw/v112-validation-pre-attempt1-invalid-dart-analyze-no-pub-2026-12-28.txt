@@ -1,0 +1,46 @@
+### round 1
+== protocol round 1
+exit=0
+== client round 1
+exit=0
+== render round 1
+exit=0
+== app round 1
+exit=0
+### round 2
+== protocol round 2
+exit=0
+== client round 2
+exit=0
+== render round 2
+exit=0
+== app round 2
+exit=0
+### round 3
+== protocol round 3
+exit=0
+== client round 3
+exit=0
+== render round 3
+exit=0
+== app round 3
+exit=0
+== analyze_protocol
+exit=64
+== analyze_client
+exit=64
+== analyze_render
+exit=64
+== analyze_app
+exit=0
+== tooling_version
+exit=0
+== tooling_ci_contract
+exit=0
+== tooling_tests
+exit=0
+== format
+exit=0
+== lock_diff
+exit=0
+== RESULT fail=3

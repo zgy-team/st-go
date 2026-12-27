@@ -1,0 +1,26 @@
+=== ST-Go v1.106.0+111 post-push 048edf0 validation ===
+cwd=/t/Github/SillyTavern/APP/st-go
+baseSha=048edf0896b4c12d240628bb820535416cb87ef5
+workingTree=?? .tmp_v1106_validate.sh;?? .tmp_v1106_validate_post.sh;
+OK   version :: PASS: version 1.106.0+111 matches pubspec.yaml, config.dart and Android Gradle wiring
+OK   ci_contract :: PASS: CI workflow contains all 13 required format/analyze/test/version checks
+OK   tooling_tests :: OK
+OK   protocol_test_r1 :: 00:00 +19: All tests passed!
+OK   client_test_r1 :: 00:02 +40: All tests passed!
+OK   render_test_r1 :: 00:00 +124: All tests passed!
+OK   app_test_r1 :: 02:11 +398: All tests passed!
+OK   protocol_test_r2 :: 00:00 +19: All tests passed!
+OK   client_test_r2 :: 00:02 +40: All tests passed!
+OK   render_test_r2 :: 00:00 +124: All tests passed!
+OK   app_test_r2 :: 02:15 +398: All tests passed!
+OK   protocol_test_r3 :: 00:00 +19: All tests passed!
+OK   client_test_r3 :: 00:02 +40: All tests passed!
+OK   render_test_r3 :: 00:00 +124: All tests passed!
+OK   app_test_r3 :: 02:22 +398: All tests passed!
+OK   protocol_analyze :: No issues found!
+OK   client_analyze :: No issues found!
+OK   render_analyze :: No issues found!
+OK   app_analyze :: No issues found! (ran in 2.4s)
+OK   format :: Formatted 157 files (0 changed) in 0.78 seconds.
+OK   lock_diff ::
+VALIDATION POST OK v1.106.0+111

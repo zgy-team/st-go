@@ -1,0 +1,13 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/remote_keepalive_test.dart
+00:00 +0: start → update → stop，相同文案不重复过通道
+00:00 +1: 5 分钟没有 touch 自动停服，touch 会续命
+00:00 +2: 通道缺失时静默忽略
+00:00 +3: start 通道拒绝不留下幽灵运行态，同文案可重试启动
+00:00 +4: update 通道失败保留旧通知，恢复后同文案可重试更新
+00:00 +5: start 失败时已有较新请求，继续对齐而不是停在幽灵状态
+00:00 +6: start 失败期间 release 后重新 acquire 同文案，仍会重试启动
+00:00 +7: stop 失败期间出现新 acquire，继续更新到新文案
+00:00 +8: 同 key 并发 acquire 等待在途启动完成，不提前报告成功
+00:00 +9: 同 key 并发 acquire 在首次启动失败时共同等待回滚，之后仍可重试
+00:00 +10: 通知文案：优先角色名，找不到退回头像名，聊天去掉 .jsonl
+00:00 +11: All tests passed!

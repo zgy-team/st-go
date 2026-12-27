@@ -1,0 +1,12 @@
+== round 1 ==
+00:04 +44: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:05 +45: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: (tearDownAll)
+00:05 +45: All tests passed!
+== round 2 ==
+00:04 +44: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:04 +45: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+00:04 +45: All tests passed!
+== round 3 ==
+00:03 +44: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:03 +45: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+00:03 +45: All tests passed!

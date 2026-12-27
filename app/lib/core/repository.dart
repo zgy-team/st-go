@@ -495,6 +495,8 @@ class StRepository {
   /// - 非 send 已确认 sent 但 observe.jobs 里没有（只保留最近若干条）→ 保持原样
   /// - 精确回执的 id/action 必须与本地待定请求完全一致；任何动作错配都保持
   ///   unknown，不能把别的任务回执当成本任务已完成并释放新写入
+  /// - 已保存终态回执的任务不会因 recovery 异常、查无、旧插件不支持或回执
+  ///   错配降级为 unknown；没有确认结果时保持原终态，不释放/篡改结果
   ///
   /// send 先在 observe.jobs 按 requestId 找；列表截断没找到时再调用
   /// recovery-status 精确查询（st-remote 0.1.23+）。旧版 0.1.22 对 send 会回
@@ -547,15 +549,18 @@ class StRepository {
           );
         } on StException catch (e) {
           if (e.code == 'QUEUE_RESET') {
+            if (existingTerminal) return base;
             return _markPendingUnknown(base, 'QUEUE_RESET');
           }
           if (base.action == RemoteActions.send) {
             if (_isRecoveryUnsupported(e)) {
+              if (existingTerminal) return base;
               return _markPendingUnknown(base, 'RECOVERY_UNSUPPORTED');
             }
             rethrow;
           }
           if (e.code == 'REQUEST_CONFLICT') {
+            if (existingTerminal) return base;
             return _markPendingUnknown(base, e.code);
           }
           rethrow;
@@ -564,12 +569,14 @@ class StRepository {
       if (job == null) {
         if (base.action == RemoteActions.send) {
           // 服务端明确查无此任务：不能据此断言未执行或按失败放行新请求。
+          if (existingTerminal) return base;
           return _markPendingUnknown(base, 'QUEUE_EXPIRED');
         }
         if (base.state == PendingRequestState.sent) return base;
         return _markPendingUnknown(base, 'QUEUE_EXPIRED');
       }
       if (job.id != base.requestId || job.action != base.action) {
+        if (existingTerminal) return base;
         return _markPendingUnknown(base, 'RECOVERY_UNSUPPORTED');
       }
       if (existingJob != null) {

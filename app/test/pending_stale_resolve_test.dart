@@ -11,6 +11,7 @@ class _RecoveryClient extends SillyTavernClient {
   _RecoveryClient() : super(baseUrl: 'http://127.0.0.1:1');
 
   RemoteJob? recoveryJob;
+  StException? recoveryFailure;
   int recoveryCalls = 0;
 
   @override
@@ -20,6 +21,7 @@ class _RecoveryClient extends SillyTavernClient {
     required String requestId,
   }) async {
     recoveryCalls++;
+    if (recoveryFailure != null) throw recoveryFailure!;
     return recoveryJob;
   }
 }
@@ -318,6 +320,88 @@ void main() {
       expect(stored?.job?.state, RemoteJobStates.done);
     }
     expect(client.recoveryCalls, 0);
+    await db.close();
+  });
+
+  test('已收到终态回执后 recovery 异常、查无、不支持或错配不得把结果改成 unknown', () async {
+    final db = await AppDb.open(path: inMemoryDatabasePath);
+    final client = _RecoveryClient();
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final cases = <String, ({String action, void Function(String id) arrange})>{
+      'QUEUE_RESET': (
+        action: RemoteActions.send,
+        arrange: (_) => client.recoveryFailure = const StException(
+          StChannel.protocol,
+          'QUEUE_RESET',
+        ),
+      ),
+      '旧插件不支持 send 精确查询': (
+        action: RemoteActions.send,
+        arrange: (_) => client.recoveryFailure = const StException(
+          StChannel.protocol,
+          'REQUEST_CONFLICT',
+        ),
+      ),
+      'send 精确查询查无任务': (
+        action: RemoteActions.send,
+        arrange: (_) => client.recoveryJob = null,
+      ),
+      '精确回执 requestId 错配': (
+        action: RemoteActions.send,
+        arrange: (id) => client.recoveryJob = _job(
+          '$id-other',
+          RemoteActions.send,
+          RemoteJobStates.done,
+          updated: 9,
+        ),
+      ),
+      '精确回执 action 错配': (
+        action: RemoteActions.edit,
+        arrange: (id) => client.recoveryJob = _job(
+          id,
+          RemoteActions.roll,
+          RemoteJobStates.done,
+          updated: 9,
+        ),
+      ),
+    };
+    for (final entry in cases.entries) {
+      client.recoveryFailure = null;
+      client.recoveryJob = null;
+      final requestId = generateRequestId();
+      final action = entry.value.action;
+      final terminalJob = _job(
+        requestId,
+        action,
+        RemoteJobStates.done,
+        updated: 4,
+      );
+      final pending = _pending(
+        requestId: requestId,
+        action: action,
+        state: PendingRequestState.sent,
+        job: terminalJob,
+      );
+      await db.savePending(repo.baseUrl, 'alice', pending);
+      entry.value.arrange(requestId);
+
+      final result = await repo.resolvePending(pending, _observe());
+      expect(result.state, PendingRequestState.sent, reason: entry.key);
+      expect(result.error, isEmpty, reason: entry.key);
+      expect(result.job?.state, RemoteJobStates.done, reason: entry.key);
+      expect(result.job?.updated, 4, reason: entry.key);
+      expect(StRepository.blocksNewRequest(result), isFalse, reason: entry.key);
+      final stored = await db.loadPending(repo.baseUrl, 'alice', requestId);
+      expect(stored?.state, PendingRequestState.sent, reason: entry.key);
+      expect(stored?.error, isEmpty, reason: entry.key);
+      expect(stored?.job?.state, RemoteJobStates.done, reason: entry.key);
+      expect(stored?.job?.updated, 4, reason: entry.key);
+      expect(
+        StRepository.blocksNewRequest(stored!),
+        isFalse,
+        reason: entry.key,
+      );
+    }
     await db.close();
   });
 }

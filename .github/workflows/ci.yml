@@ -6,9 +6,21 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PUB_HOSTED_URL: https://pub.dev
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -21,12 +33,15 @@ jobs:
           (cd packages/st_render_assets && dart pub get)
           (cd app && flutter pub get)
       - name: format check
+        if: runner.os == 'Linux'
         run: dart format --output=none --set-exit-if-changed packages app/lib app/test
+      - name: check lockfiles
+        run: git diff --exit-code -- '*.lock'
       - name: check versions and CI contract
         run: |
-          python3 tooling/check_version_consistency.py
-          python3 tooling/check_ci_contract.py
-          python3 -m unittest discover -s tooling -p 'test_*.py'
+          python tooling/check_version_consistency.py
+          python tooling/check_ci_contract.py
+          python -m unittest discover -s tooling -p 'test_*.py'
       - name: analyze packages
         run: |
           (cd packages/st_protocol && dart analyze)

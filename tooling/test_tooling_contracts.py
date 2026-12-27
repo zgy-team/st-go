@@ -67,6 +67,23 @@ class CiContractTests(unittest.TestCase):
         errors = check_ci_contract.check_text(broken)
         self.assertTrue(any("render analyze" in error for error in errors), errors)
 
+    def test_workflow_runs_on_linux_and_windows_with_cross_platform_python(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("ubuntu-latest", text)
+        self.assertIn("windows-latest", text)
+        self.assertIn("runs-on: ${{ matrix.os }}", text)
+        self.assertIn("shell: bash", text)
+        self.assertIn("actions/setup-python@v5", text)
+        self.assertIn("PUB_HOSTED_URL: https://pub.dev", text)
+        self.assertIn("if: runner.os == 'Linux'", text)
+        self.assertIn("python tooling/check_version_consistency.py", text)
+
+    def test_missing_lockfile_check_is_detected(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        broken = text.replace("git diff --exit-code -- '*.lock'", "")
+        errors = check_ci_contract.check_text(broken)
+        self.assertTrue(any("lockfile check" in error for error in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

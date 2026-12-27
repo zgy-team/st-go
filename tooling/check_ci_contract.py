@@ -22,9 +22,10 @@ REQUIRED = {
     "render tests": "(cd packages/st_render_assets && dart test)",
     "app analyze": "(cd app && flutter analyze)",
     "app tests": "(cd app && flutter test)",
-    "version check": "python3 tooling/check_version_consistency.py",
-    "CI contract check": "python3 tooling/check_ci_contract.py",
-    "tooling tests": "python3 -m unittest discover -s tooling -p 'test_*.py'",
+    "version check": "python tooling/check_version_consistency.py",
+    "CI contract check": "python tooling/check_ci_contract.py",
+    "tooling tests": "python -m unittest discover -s tooling -p 'test_*.py'",
+    "lockfile check": "git diff --exit-code -- '*.lock'",
 }
 
 

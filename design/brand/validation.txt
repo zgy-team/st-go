@@ -1,0 +1,30 @@
+Geometry: 180-degree symmetry; adaptive bound radius 75.563/78.222; 53 margin; 18 horizontal rail gap
+logo-app.svg XML OK
+logo-store.svg XML OK
+logo-mono-inverse.svg XML OK
+logo-mark-light.svg XML OK
+logo-adaptive-foreground.svg XML OK
+wordmark-dark.svg XML OK
+logo-mark-dark.svg XML OK
+logo-mono.svg XML OK
+logo-symbol-small.svg XML OK
+wordmark-light.svg XML OK
+logo-adaptive-monochrome.svg XML OK
+  16px: chromatic pixel counts 14/16
+  24px: chromatic pixel counts 34/43
+  32px: chromatic pixel counts 61/76
+  48px: chromatic pixel counts 172/172
+  64px: chromatic pixel counts 297/301
+  72px: chromatic pixel counts 390/391
+  96px: chromatic pixel counts 696/703
+ 144px: chromatic pixel counts 1580/1586
+ 192px: chromatic pixel counts 2881/2895
+ 512px: chromatic pixel counts 20374/20395
+1024px: chromatic pixel counts 81609/81642
+GIF decode 14 frames 1560ms; holds final frame (entry <=520ms; preview loops)
+dark wordmark alpha bounds (35, 32, 573, 136)
+light wordmark alpha bounds (35, 32, 573, 136)
+HTML static alignment and offline check OK
+1200px dark PASS theme/status/new/replay/reduced-motion/no-overflow/no-pageerror
+390px light PASS theme/status/new/replay/reduced-motion/no-overflow/no-pageerror
+320px dark PASS theme/status/new/replay/reduced-motion/no-overflow/no-pageerror

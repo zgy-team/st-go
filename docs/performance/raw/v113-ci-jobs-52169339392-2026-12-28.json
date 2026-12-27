@@ -1,0 +1,317 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {
+      "id": 161320509838,
+      "run_id": 52169339392,
+      "workflow_name": "ci",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/zgy-team/st-go/actions/runs/52169339392",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWf_h-s8AAAAlj3Ohjg",
+      "head_sha": "93161a33531e489c358860caf35545b49429996e",
+      "url": "https://api.github.com/repos/zgy-team/st-go/actions/jobs/161320509838",
+      "html_url": "https://github.com/zgy-team/st-go/actions/runs/52169339392/job/161320509838",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-27T20:48:20Z",
+      "started_at": "2026-12-27T20:48:26Z",
+      "completed_at": "2026-12-27T20:51:57Z",
+      "name": "test (ubuntu-latest)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-27T20:48:27Z",
+          "completed_at": "2026-12-27T20:48:28Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-27T20:48:28Z",
+          "completed_at": "2026-12-27T20:48:29Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-27T20:48:29Z",
+          "completed_at": "2026-12-27T20:48:29Z"
+        },
+        {
+          "name": "Run subosito/flutter-action@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-27T20:48:29Z",
+          "completed_at": "2026-12-27T20:48:51Z"
+        },
+        {
+          "name": "pub get (packages)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-27T20:48:51Z",
+          "completed_at": "2026-12-27T20:48:53Z"
+        },
+        {
+          "name": "format check",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-27T20:48:53Z",
+          "completed_at": "2026-12-27T20:48:53Z"
+        },
+        {
+          "name": "check lockfiles",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-27T20:48:53Z",
+          "completed_at": "2026-12-27T20:48:53Z"
+        },
+        {
+          "name": "check versions and CI contract",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-27T20:48:53Z",
+          "completed_at": "2026-12-27T20:48:54Z"
+        },
+        {
+          "name": "analyze packages",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-27T20:48:54Z",
+          "completed_at": "2026-12-27T20:48:56Z"
+        },
+        {
+          "name": "test packages",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-27T20:48:56Z",
+          "completed_at": "2026-12-27T20:49:17Z"
+        },
+        {
+          "name": "analyze app",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-27T20:49:17Z",
+          "completed_at": "2026-12-27T20:49:33Z"
+        },
+        {
+          "name": "test app",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-27T20:49:33Z",
+          "completed_at": "2026-12-27T20:51:54Z"
+        },
+        {
+          "name": "Post Run subosito/flutter-action@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-12-27T20:51:54Z",
+          "completed_at": "2026-12-27T20:51:55Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-27T20:51:55Z",
+          "completed_at": "2026-12-27T20:51:55Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-12-27T20:51:55Z",
+          "completed_at": "2026-12-27T20:51:55Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-12-27T20:51:55Z",
+          "completed_at": "2026-12-27T20:51:55Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/zgy-team/st-go/check-runs/161320509838",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000000981,
+      "runner_name": "GitHub Actions 1000000981",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 161320510042,
+      "run_id": 52169339392,
+      "workflow_name": "ci",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/zgy-team/st-go/actions/runs/52169339392",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWf_h-s8AAAAlj3OiWg",
+      "head_sha": "93161a33531e489c358860caf35545b49429996e",
+      "url": "https://api.github.com/repos/zgy-team/st-go/actions/jobs/161320510042",
+      "html_url": "https://github.com/zgy-team/st-go/actions/runs/52169339392/job/161320510042",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-27T20:48:20Z",
+      "started_at": "2026-12-27T20:48:22Z",
+      "completed_at": "2026-12-27T20:54:23Z",
+      "name": "test (windows-latest)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-27T20:48:22Z",
+          "completed_at": "2026-12-27T20:48:23Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-27T20:48:24Z",
+          "completed_at": "2026-12-27T20:48:29Z"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-27T20:48:29Z",
+          "completed_at": "2026-12-27T20:48:29Z"
+        },
+        {
+          "name": "Run subosito/flutter-action@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-27T20:48:29Z",
+          "completed_at": "2026-12-27T20:50:23Z"
+        },
+        {
+          "name": "pub get (packages)",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-27T20:50:23Z",
+          "completed_at": "2026-12-27T20:50:28Z"
+        },
+        {
+          "name": "format check",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 6,
+          "started_at": "2026-12-27T20:50:28Z",
+          "completed_at": "2026-12-27T20:50:28Z"
+        },
+        {
+          "name": "check lockfiles",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-27T20:50:28Z",
+          "completed_at": "2026-12-27T20:50:29Z"
+        },
+        {
+          "name": "check versions and CI contract",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-27T20:50:29Z",
+          "completed_at": "2026-12-27T20:50:41Z"
+        },
+        {
+          "name": "analyze packages",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-27T20:50:41Z",
+          "completed_at": "2026-12-27T20:50:47Z"
+        },
+        {
+          "name": "test packages",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-27T20:50:47Z",
+          "completed_at": "2026-12-27T20:51:14Z"
+        },
+        {
+          "name": "analyze app",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-27T20:51:14Z",
+          "completed_at": "2026-12-27T20:51:35Z"
+        },
+        {
+          "name": "test app",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-27T20:51:35Z",
+          "completed_at": "2026-12-27T20:54:19Z"
+        },
+        {
+          "name": "Post Run subosito/flutter-action@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-12-27T20:54:19Z",
+          "completed_at": "2026-12-27T20:54:20Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-27T20:54:20Z",
+          "completed_at": "2026-12-27T20:54:20Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-12-27T20:54:20Z",
+          "completed_at": "2026-12-27T20:54:22Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-12-27T20:54:22Z",
+          "completed_at": "2026-12-27T20:54:22Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/zgy-team/st-go/check-runs/161320510042",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000000982,
+      "runner_name": "GitHub Actions 1000000982",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

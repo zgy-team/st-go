@@ -1,0 +1,68 @@
+=== round 1 ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 单换行中文正文提升为段落，已有空行不重复
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 围栏代码内保留原始换行，不插入空行
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 标题、列表与引用容器保持原结构，只整理外层正文
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 忽略行内代码中的强调符，只整理未闭合强调与硬换行之外的行
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 表格、数学块、原始 HTML 与缩进代码保持原样
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 统一换行表示，保留末尾换行，不改变非换行字符
+00:08 +6: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:09 +7: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:09 +8: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:09 +9: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:09 +10: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 对不可信开场白清洗脚本并保留安全 HTML
+00:09 +11: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 把单换行中文正文分段并留出段间距
+00:12 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：初始加载晚到不会覆盖刚调整的字号
+00:12 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：段间距调整立即保存，旧加载晚到不会改回
+00:12 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去
+00:12 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+00:13 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: (setUpAll)
+00:13 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+00:14 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：服务器身份不明的旧键保留但不自动认领
+00:14 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: (tearDownAll)
+00:14 +18: All tests passed!
+=== round 2 ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 单换行中文正文提升为段落，已有空行不重复
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 围栏代码内保留原始换行，不插入空行
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 标题、列表与引用容器保持原结构，只整理外层正文
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 忽略行内代码中的强调符，只整理未闭合强调与硬换行之外的行
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 表格、数学块、原始 HTML 与缩进代码保持原样
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 统一换行表示，保留末尾换行，不改变非换行字符
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:00 +8: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:00 +9: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 对不可信开场白清洗脚本并保留安全 HTML
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 把单换行中文正文分段并留出段间距
+00:02 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：初始加载晚到不会覆盖刚调整的字号
+00:02 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：段间距调整立即保存，旧加载晚到不会改回
+00:02 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去
+00:02 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+00:03 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: (setUpAll)
+00:03 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+00:04 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：服务器身份不明的旧键保留但不自动认领
+00:04 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: (tearDownAll)
+00:04 +18: All tests passed!
+=== round 3 ===
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 单换行中文正文提升为段落，已有空行不重复
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 围栏代码内保留原始换行，不插入空行
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 标题、列表与引用容器保持原结构，只整理外层正文
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 忽略行内代码中的强调符，只整理未闭合强调与硬换行之外的行
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 表格、数学块、原始 HTML 与缩进代码保持原样
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/prose_paragraphs_test.dart: 统一换行表示，保留末尾换行，不改变非换行字符
+00:01 +6: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:01 +7: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:02 +10: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 对不可信开场白清洗脚本并保留安全 HTML
+00:02 +11: T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart: SafeMarkdown 把单换行中文正文分段并留出段间距
+00:02 +12: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：初始加载晚到不会覆盖刚调整的字号
+00:02 +13: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：段间距调整立即保存，旧加载晚到不会改回
+00:02 +14: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 阅读样式：恢复默认后旧加载结果晚到不会把默认样式改回去
+00:02 +15: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_race_test.dart: 设置页：初始样式加载晚到时拖动字号滑杆仍保持用户选择
+00:04 +16: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：同一账号在不同服务器互不串用，重开后各自保持
+00:04 +17: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: 阅读样式：服务器身份不明的旧键保留但不自动认领
+00:04 +18: T:/Github/SillyTavern/APP/st-go/app/test/reader_style_server_scope_test.dart: (tearDownAll)
+00:04 +18: All tests passed!

@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/safe_markdown_test.dart
+00:00 +0: SafeMarkdown 屏蔽 Markdown/HTML/data 图片并保留普通文本
+00:00 +1: SafeMarkdown 对不可信开场白清洗脚本并保留安全 HTML
+00:00 +2: SafeMarkdown 把单换行中文正文分段并留出段间距
+00:00 +3: All tests passed!

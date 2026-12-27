@@ -1,0 +1,14 @@
+PASS: version 1.99.0+104 matches pubspec.yaml, config.dart and Android Gradle wiring
+PASS: CI workflow contains all 12 required format/analyze/test/version checks
+test_missing_render_analyze_is_detected (test_tooling_contracts.CiContractTests.test_missing_render_analyze_is_detected) ... ok
+test_missing_render_test_is_detected (test_tooling_contracts.CiContractTests.test_missing_render_test_is_detected) ... ok
+test_repository_workflow_runs_every_package (test_tooling_contracts.CiContractTests.test_repository_workflow_runs_every_package) ... ok
+test_hardcoded_android_version_is_rejected (test_tooling_contracts.VersionConsistencyTests.test_hardcoded_android_version_is_rejected) ... ok
+test_malformed_version_is_rejected (test_tooling_contracts.VersionConsistencyTests.test_malformed_version_is_rejected) ... ok
+test_mismatched_config_version_is_rejected (test_tooling_contracts.VersionConsistencyTests.test_mismatched_config_version_is_rejected) ... ok
+test_repository_version_is_consistent (test_tooling_contracts.VersionConsistencyTests.test_repository_version_is_consistent) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.038s
+
+OK

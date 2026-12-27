@@ -1,0 +1,8 @@
+FAIL: missing required CI command for protocol analyze: (cd packages/st_protocol && dart analyze)
+FAIL: missing required CI command for client analyze: (cd packages/st_client && dart analyze)
+FAIL: missing required CI command for render analyze: (cd packages/st_render_assets && dart analyze)
+FAIL: missing required CI command for render tests: (cd packages/st_render_assets && dart test)
+FAIL: missing required CI command for version check: python3 tooling/check_version_consistency.py
+FAIL: missing required CI command for CI contract check: python3 tooling/check_ci_contract.py
+FAIL: missing required CI command for tooling tests: python3 -m unittest discover -s tooling -p 'test_*.py'
+old_contract_errors=7

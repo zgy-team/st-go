@@ -22,10 +22,21 @@ jobs:
           (cd app && flutter pub get)
       - name: format check
         run: dart format --output=none --set-exit-if-changed packages app/lib app/test
+      - name: check versions and CI contract
+        run: |
+          python3 tooling/check_version_consistency.py
+          python3 tooling/check_ci_contract.py
+          python3 -m unittest discover -s tooling -p 'test_*.py'
+      - name: analyze packages
+        run: |
+          (cd packages/st_protocol && dart analyze)
+          (cd packages/st_client && dart analyze)
+          (cd packages/st_render_assets && dart analyze)
       - name: test packages
         run: |
           (cd packages/st_protocol && dart test)
           (cd packages/st_client && dart test)
+          (cd packages/st_render_assets && dart test)
       - name: analyze app
         run: (cd app && flutter analyze)
       - name: test app

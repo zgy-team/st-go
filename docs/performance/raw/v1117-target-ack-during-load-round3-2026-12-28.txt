@@ -1,0 +1,5 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 首次加载待定期间用户已解除占用，迟到的旧列表不得复活人工核对任务
+00:00 +1: (tearDownAll)
+00:00 +1: All tests passed!

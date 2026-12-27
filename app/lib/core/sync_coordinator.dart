@@ -242,6 +242,9 @@ class SyncCoordinator {
         s.pending!.requestId != ifCurrentRequestId) {
       return;
     }
+    // 任何页面写入（包括解除占用/人工核对）都晚于进行中的本地待定列表读取；
+    // 迟到的旧列表不能覆盖这次写入。
+    s.pendingRevision++;
     if (pending.state == PendingRequestState.acknowledged) {
       // 用户已人工解除占用：让读者清掉提示并释放保活，不自动发网络请求。
       s.pending = null;
@@ -654,16 +657,17 @@ class SyncCoordinator {
   Future<void> _ensurePendingLoaded(_Session s, int gen) async {
     if (s.pendingLoaded) return;
     s.pendingLoaded = true;
+    final revisionAtStart = s.pendingRevision;
     List<PendingRequest> rows;
     try {
       rows = await repo.listPendingForTarget(s.target.avatar, s.target.chat);
     } on Object {
-      s.pendingLoaded = false;
+      if (s.pendingRevision == revisionAtStart) s.pendingLoaded = false;
       return;
     }
     if (!_valid(s, gen)) return;
-    // 读取期间页面已经登记了新请求：以页面刚入队的那条为准。
-    if (s.pending != null && s.pendingLoaded) return;
+    // 读取期间页面已经登记新请求或解除占用：以页面这次写入为准。
+    if (s.pendingRevision != revisionAtStart) return;
     PendingRequest? active;
     for (final p in rows) {
       if (StRepository.blocksNewRequest(p)) {
@@ -949,6 +953,7 @@ class _Session {
 
   bool pendingLoaded = false;
   PendingRequest? pending;
+  int pendingRevision = 0;
 
   bool snapshotInFlight = false;
   bool snapshotQueued = false;

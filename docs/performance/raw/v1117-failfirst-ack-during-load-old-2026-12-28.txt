@@ -1,0 +1,17 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 首次加载待定期间用户已解除占用，迟到的旧列表不得复活人工核对任务
+00:00 +0 -1: 首次加载待定期间用户已解除占用，迟到的旧列表不得复活人工核对任务 [E]
+  Expected: empty
+    Actual: [Instance of 'SyncPendingEvent']
+  迟到旧列表不得重新登记已 acknowledged 的待定任务
+
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\sync_coordinator_test.dart 1469:5              main.<fn>
+
+00:00 +0 -1: (tearDownAll)
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 首次加载待定期间用户已解除占用，迟到的旧列表不得复活人工核对任务

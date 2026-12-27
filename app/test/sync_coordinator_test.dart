@@ -223,6 +223,45 @@ RemoteJob _job(String id, String state, {int updated = 1}) => RemoteJob(
   updated: updated,
 );
 
+PendingRequest _unknownPending() {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  return PendingRequest(
+    requestId: generateRequestId(),
+    target: _target,
+    action: RemoteActions.send,
+    epoch: 'ep-1',
+    state: PendingRequestState.unknown,
+    error: 'QUEUE_EXPIRED',
+    text: 'synthetic',
+    account: 'alice',
+    serverVersion: '0.1.22',
+    createdAt: now,
+    updatedAt: now,
+  );
+}
+
+class _DelayedPendingRepo extends StRepository {
+  _DelayedPendingRepo({
+    required super.client,
+    required super.db,
+    required super.account,
+  });
+
+  Completer<List<PendingRequest>>? gate;
+  bool listCalled = false;
+
+  @override
+  Future<List<PendingRequest>> listPendingForTarget(
+    String avatar,
+    String chat,
+  ) {
+    listCalled = true;
+    final current = gate;
+    if (current != null) return current.future;
+    return super.listPendingForTarget(avatar, chat);
+  }
+}
+
 // 轮询等待的是异步完成条件，而不是延迟上限；保持宽松默认预算，
 // 避免 Windows CI 的调度/IO 抖动让完全正确的实现误报超时。
 Future<void> _waitFor(
@@ -254,11 +293,14 @@ void main() {
   Future<void> open({
     NetworkStatusSource? network,
     Duration? idleInterval,
+    StRepository Function(AppDb db, _FakeClient client)? repoFactory,
   }) async {
     tempDir = await Directory.systemTemp.createTemp('stgo-sync-test-');
     db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
     client = _FakeClient();
-    repo = StRepository(client: client, db: db, account: 'alice');
+    repo = repoFactory == null
+        ? StRepository(client: client, db: db, account: 'alice')
+        : repoFactory(db, client);
     coordinator = SyncCoordinator(
       repo: repo,
       network: network,
@@ -1385,6 +1427,58 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 80));
     expect(client.observeCalls, offlineObserves);
     await network.close();
+    await close();
+  });
+
+  test('首次加载待定期间用户已解除占用，迟到的旧列表不得复活人工核对任务', () async {
+    late _DelayedPendingRepo delayed;
+    await open(
+      repoFactory: (db, client) => delayed = _DelayedPendingRepo(
+        client: client,
+        db: db,
+        account: 'alice',
+      ),
+    );
+    final pending = _unknownPending();
+    await db.savePending(repo.baseUrl, 'alice', pending);
+    final gate = Completer<List<PendingRequest>>();
+    delayed.gate = gate;
+    client.onObserve = (t) async => _obs(chatVersion: 'v1');
+    client.onChat = (a, c) async => _msgs(const ['缓存']);
+
+    coordinator.attachReader(_target);
+    await _waitFor(() => delayed.listCalled, reason: '首次加载待定已开始');
+    final acknowledged = await repo.acknowledgePending(pending);
+    expect(acknowledged.state, PendingRequestState.acknowledged);
+    expect(
+      StRepository.blocksNewRequest(acknowledged),
+      isFalse,
+      reason: '用户明确解除占用后不应再阻塞新请求',
+    );
+    coordinator.trackPending(acknowledged);
+    final baseline = events.length;
+
+    // DB 写入 acknowledged 之后，更早发起但迟到的列表仍包含旧 unknown 记录。
+    gate.complete([pending]);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    await coordinator.refreshNow(_target);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+
+    final revived = events
+        .skip(baseline)
+        .whereType<SyncPendingEvent>()
+        .where((e) => e.pending != null)
+        .toList();
+    expect(revived, isEmpty, reason: '迟到旧列表不得重新登记已 acknowledged 的待定任务');
+    final pendingEvents = events.whereType<SyncPendingEvent>().toList();
+    expect(pendingEvents, isNotEmpty);
+    expect(pendingEvents.last.pending, isNull);
+    final stored = await db.loadPending(
+      repo.baseUrl,
+      'alice',
+      pending.requestId,
+    );
+    expect(stored?.state, PendingRequestState.acknowledged);
     await close();
   });
 }

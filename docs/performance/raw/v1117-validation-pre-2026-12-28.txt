@@ -1,0 +1,47 @@
+===== protocol analyze
+Analyzing st_protocol...
+No issues found!
+===== protocol test round 1
+00:00 +19: All tests passed!
+===== protocol test round 2
+00:00 +19: All tests passed!
+===== protocol test round 3
+00:00 +19: All tests passed!
+===== client analyze
+Analyzing st_client...
+No issues found!
+===== client test round 1
+00:02 +40: All tests passed!
+===== client test round 2
+00:02 +40: All tests passed!
+===== client test round 3
+00:02 +40: All tests passed!
+===== render assets analyze
+Analyzing st_render_assets...
+No issues found!
+===== render assets test round 1
+00:00 +124: All tests passed!
+===== render assets test round 2
+00:00 +124: All tests passed!
+===== render assets test round 3
+00:00 +124: All tests passed!
+===== app analyze
+Analyzing app...
+No issues found! (ran in 3.7s)
+===== app test round 1
+01:24 +421: All tests passed!
+===== app test round 2
+01:40 +421: All tests passed!
+===== app test round 3
+02:07 +421: All tests passed!
+===== format
+Formatted 158 files (0 changed) in 0.80 seconds.
+===== repo contracts
+PASS: version 1.117.0+122 matches pubspec.yaml, config.dart and Android Gradle wiring
+PASS: CI workflow contains all 13 required format/analyze/test/version checks
+----------------------------------------------------------------------
+Ran 9 tests in 0.014s
+
+OK
+===== lock diff
+VALIDATION PRE OK 1.117.0+122

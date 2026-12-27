@@ -1,0 +1,43 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (setUpAll)
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 文字回复与迟到图自动同步，快照变化不结束任务轮询
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 同一目标的待核对任务在角色名加载后刷新保活文案
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧插件拒绝精确核对：转人工核对停止轮询与保活，但本地仍阻塞新发送
+00:01 +3: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 人工解除占用事件清空待定状态，不发起观察或核对
+00:01 +4: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: 迟到旧 observe 不能把已终态 send 回退为旧状态或旧时间戳
+00:01 +5: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+00:01 +6: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 快照增量 diff：新增、修改、删除及无变化可区分
+00:01 +7: T:/Github/SillyTavern/APP/st-go/app/test/pending_stale_resolve_test.dart: epoch 重置后的 unknown 不被迟到旧 epoch observe 复活
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 旧版本快照迟到时丢弃，不覆盖新版本、不进 UI 事件和缓存
+00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 落盘窗口版本前进时撤销旧快照写入，失败重取不污染缓存
+00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 前后台切换：后台无任务不轮询，回前台立即刷新；离页与切目标取消旧请求
+00:02 +15: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 进程重启后从未确认请求恢复核对：原 requestId 查到终态，不重发
+00:02 +16: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 后台有待核对任务继续轮询直至终态，结束后停止空闲轮询
+00:02 +17: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 回前台时后台 observe 仍在飞：完成后立即补一轮，不等空闲定时器
+00:02 +18: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 失败保留错误并自动重试，恢复后清理错误且不丢缓存
+00:02 +19: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动探测迟到的旧在线结果不覆盖随后到达的离线事件
+00:02 +20: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动探测迟到的旧离线结果不覆盖随后到达的在线事件
+00:02 +21: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线暂停空闲轮询并显示离线错误，恢复联网立即完整对账（版本未变也刷新快照）
+00:03 +22: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线后迟到的 observe 成功回执不清除离线错误，联网后重新对账
+00:03 +23: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 离线期间不重置待定请求，恢复后立即用原 requestId 对账且不产生新请求
+00:03 +24: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 启动时已离线则不发起请求；联网后自动开始首次对账
+00:03 +25: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 手动强制刷新在版本变化时只拉取并推送一次快照
+00:03 +26: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: observe 在飞期间再次 refreshNow，等待者只在各自请求的新回执后完成
+00:03 +27: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 已知离线时 refreshNow 立即返回 null 且不发起网络 observe
+00:03 +28: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: 首次加载待定期间用户已解除占用，迟到的旧列表不得复活人工核对任务
+00:04 +29: T:/Github/SillyTavern/APP/st-go/app/test/sync_coordinator_test.dart: (tearDownAll)
+00:06 +29: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: (setUpAll)
+00:06 +29: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 核对前发出的旧待确认列表晚到，不得把已解决请求重新显示
+00:07 +30: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:07 +31: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:07 +32: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时改换目标，旧任务不得弹旧提示或改动新选择
+00:07 +33: T:/Github/SillyTavern/APP/st-go/app/test/remote_pending_load_race_test.dart: 无法自动核对的发送需确认后解除本地占用，取消则不变
+00:08 +34: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 等待切聊天回执时页面销毁，收尾不得使用已销毁 ref 抛异常
+00:08 +35: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间账号切换，旧请求不得入队到旧仓库
+00:08 +36: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: 确认切聊天弹窗期间 observe 更新，入队使用最新 epoch
+00:08 +37: T:/Github/SillyTavern/APP/st-go/app/test/remote_switch_lifecycle_test.dart: (tearDownAll)
+00:08 +37: All tests passed!

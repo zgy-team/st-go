@@ -1,17 +1,19 @@
 # ST-Go 迭代开发与验收路线
 
-> 版本：v1.0 · 2026-12-25
+> 版本：v2.0 · 2026-12-28
 >
-> 本文是执行优先级与交付清单；[app-design.md](app-design.md) 定义产品架构、协议和性能预算，[AGENTS.md](../AGENTS.md) 规定跨设备协作。发现矛盾时先核对实际实现与兼容契约，更新相关文档，不降低验收标准。
+> 本文是执行优先级与交付清单；[app-design.md](app-design.md) 定义产品架构、协议和性能预算，[AGENTS.md](../AGENTS.md) 规定跨设备协作，[ADR-0001](adr/0001-cloud-first-v2.md) 记录 v2.0 云优先架构决策。**2026-12-28 起新工作按 §2.1 S0–S4 顺序推进；§3–§5 的 M0–M5 历史顺序与记录保留用于追溯，不删除既有证据或门禁。** 发现矛盾时先核对实际实现与兼容契约，更新相关文档，不降低验收标准。
 
 ## 1. 目标与非目标
 
-**核心体验：手机负责阅读、输入和楼层管理；电脑负责原生生成、柏宝绘及其他酒馆扩展；文字和图片自动同步，无需手动刷新或回到电脑操作。**
+**核心体验（v2.0，S0 已定，S1–S4 待实现）：ST-Go 是能够独立使用的 SillyTavern 原生手机客户端。默认直连云酒馆聊天，无电脑也能使用；专业部署由 Cloud Runner + 持久任务协调器自动运行原版 ST 生成，无服务端部署权限保留单个同源 ST WebView 前台兼容；电脑只在用户显式选择生成增强或对指定楼使用柏宝绘时才需要。阅读层独立于生成端并持续优先，文字与图片自动同步，不用刷新按钮代替。**
 
 - 保持 Flutter + Dart 协议层 + 原生平台适配，Android 首发；Windows、Linux、macOS 可并行开发，后续扩展其他平台。
-- 优先保证数据隔离、任务可靠性、免刷新、正文保真和长聊天性能。现有功能不因重构被删除。
-- 酒馆仍是事实源，App 缓存不作为服务器聊天写入源；电脑仍走现有 st-remote 协议。
-- 不在本轮重写 SillyTavern 核心、不实现手机本地酒馆、不引入大量无需求依赖、不基于 Linux 软件渲染数据提前切换 Kotlin。
+- 现有电脑遥控/原生生成协同与精确回执能力保留，不推倒重做；电脑是可选增强，不默认抢占、不创建副本聊天；已受理或结果未知的任务同一 requestId 固定执行端，不能自动换端重发。
+- 优先保证数据隔离、任务可靠性、用户数据不丢、免刷新、正文保真和长聊天性能。独立阅读 #9/#8/#5/#6/#7（保真、配图标签、后台投影、有界长聊天、续读/书签）继续推进，不等待云架构。
+- 酒馆仍是唯一事实源，App 缓存不作为服务器聊天写入源；云端/兼容/电脑路径不共享跨账号凭据，不在手机保存模型密钥或重写完整 ST prompt builder。
+- 写入一致性分级：MVP 明确托管写者串行及其外部写者限制；专业正式发布需权威写入闸门覆盖真实 save/编辑/删除/swipe/迟到媒体/外部写者边界，不宣称 exactly-once 或全局强一致。
+- 不在本轮重写 SillyTavern 核心、不实现手机本地酒馆、不引入大量无需求依赖、不基于 Linux 软件渲染数据提前切换 Kotlin。Cloud Runner、持久协调器、WebView 兼容适配器和独立云端聊天 UI 仍是规划/未发布，PoC 观测不等于产品实现或真机验收。
 
 ## 2. 已核对的基线与待修问题
 
@@ -28,7 +30,28 @@
 
 严重程度由实际复现和影响范围校正。发现同根因的 Issue 或已有候选修复时优先复验，不重复实现；不同根因另行记录。
 
-## 3. 执行顺序
+## 2.1 v2.0 阶段目标与执行门禁（2026-12-28 起）
+
+```mermaid
+flowchart TD
+    S0["S0 · 定位/ADR/兼容边界<br/>纯文档，不升版本"] --> S1["S1 · 云酒馆独立聊天最小闭环<br/>Cloud Runner 自动原生文本 + 单同源 WebView 前台兼容"]
+    S1 --> S2["S2 · 持久任务协调器<br/>durable journal · 固定 route · fencing/租约 · cancel"]
+    S2 --> S3["S3 · 双端与权威写保护<br/>PC 可选增强 · 托管写者串行 · 写入闸门"]
+    S3 --> S4["S4 · 独立聊天/双端正式发布<br/>真机/真实部署/性能/安全/签名"]
+```
+
+| 阶段 | 必须完成 | 验收证据/门禁 | 当前状态 |
+|---|---|---|---|
+| S0 定位与文档 | [ADR-0001](adr/0001-cloud-first-v2.md)、README/AGENTS/设计/本路线一致；保留旧 PC 能力与阅读优先；区分现有/规划/PoC/未测 | 文档审阅 + 无应用版本/DTO/schema/依赖改动；不发布功能 | 2026-12-28 文档对齐完成（报告见末尾 S0 记录） |
+| S1 独立聊天最小闭环 | 隔离真实 ST + Cloud Runner 自动启动/单目标原生生成；无部署权限单同源 ST WebView 前台 PoC；登录、角色/世界书/预设、流式/停止/重生成/切换/免刷新 | 关闭电脑/电脑接单后通过真实原生生成链；Android 真机 G-A 3/3（文本完整、停止/重生成、切换目标、免刷新/无重复楼、配置兼容）；真实部署/设备缺失即记未跑，不拿主机/模型代替 | 未开始/未实现 |
+| S2 持久协调 | durable journal、runner identity/capabilities、固定 route、租约/fencing、精确恢复、cancel、有限队列、Cloud Runner 不需手动接单 | 真实双 Runner + 真实 SQLite/WAL 进程死亡、延迟/重复/错配回执、旧 ID/重启/环境迁移不重复执行；旧未终态/结果未知继续 exact reconcile；E4 Python 模型升级为产品回归 | 未开始/未实现 |
+| S3 双端与权威写保护 | 用户可选 PC 文本/手动柏宝绘图；MVP 托管写者串行；专业强制写入闸门覆盖真实 ST save/编辑/删除/swipe/迟到图片；迁移旧版 | E3 旧快照覆盖 fail-first 后真实路径 3/3 不丢新楼；PC 离线/断网/回执丢失/进程退出/切执行端/两设备并发不重复不覆盖；未覆盖外部写者明确限制与 UI 告知，不宣称全局强一致 | 未开始/未实现 |
+| S4 正式发布 | 独立聊天/双端端到端 #4/#5/#6/#9、云部署/账号/生图、性能/省电/安全/许可证/签名/升级兼容 | 所有硬门和真机/真实部署证据通过、发布检查、回滚/迁移；不把 PoC/未测当正式系统 | 未开始 |
+
+> S1–S3 产品代码尚未开始；Issue #10 的 E1/E2/E3/E5 是隔离浏览器实验、E4 是独立 Python 模型证据，不能写成已发布功能或替代 Android/真实酒馆验收。阅读保真 #9、后台渲染 worker #5、有界长聊天 #6、续读/书签 #7、缺陷修复可并行，不绕开各自门禁。
+
+## 3. 执行顺序（v1.x 历史顺序，保留追溯）
+
 
 ```mermaid
 flowchart TD
@@ -140,8 +163,13 @@ flowchart TD
 
 ## 5. 进度记录
 
-| 阶段 | 状态（2026-12-25） | 证据 |
+| 阶段 | 状态（2026-12-28） | 证据 |
 |---|---|---|
+| S0 | 定位与架构文档对齐完成；纯文档，不升应用版本、不发布功能 | [ADR-0001](adr/0001-cloud-first-v2.md)、README/AGENTS/app-design/本路线；S0 记录见本文末尾 |
+| S1 | 未开始/未实现；需 Cloud Runner 与单同源 WebView 兼容真实入口、Android 真机 | 仅 PoC 报告（Issue #10 E1/E5），不是产品代码；G-A 3/3 未跑 |
+| S2 | 未开始/未实现 | 仅独立 Python journal 模型 E4（63/63）；无产品持久协调器/真实故障注入 |
+| S3 | 未开始/未实现 | E2/E3 PoC 说明路由/写入风险；无权威写入闸门或真实路径 3/3 |
+| S4 | 未开始；不得发布 | 真实部署/真机/性能/安全/签名门禁未过 |
 | I0 | 本机等价检查三轮通过；format 修复 `b23a01d`；M2.1 提交 `e881e51` 的 CI run `51746832073` 已成功 | [I0 基线报告](performance/I0-baseline.md)；[原 CI format check 失败](https://github.com/zgy-team/st-go/actions/runs/51735652262) |
 | M2.1 | 主机侧 L1/L2 通过（R01–R03）；L3/真机阻塞，阶段未通过；v1.32.0+37 补注销凭据清理可靠性与并发会话隔离（主机 L1/L2，真机与真实酒馆 L3 待验） | [M2.1 验收记录](performance/M2.1.md)：app 75 项、client 21 项、protocol 12 项 |
 | M2.2 | R04 核心链路主机侧 L1/L2 通过：协调器 8 项、阅读器/电脑页真实入口 Widget 各 1 项，全量 app 85 项；后续 v1.9.0+12 补「新内容累计提示」（电脑追加新楼计数、不强制跳底、点击定位最新），全量 app 128 项；v1.10.0+14 补网络状态监听（`connectivity_plus` → `NetworkStatusSource`：离线暂停空闲轮询并显示阅读器离线横幅、保留待定请求，恢复联网立即 `observe`、强制完整快照刷新并用原 `requestId` 对账，提交 `612a76b`，CI run `51781717014` 成功），全量 app 132 项、protocol 19 项，关键回归三轮每轮 15 项；逐楼 Widget 复用与普通正则 depth 缓存键归一化由 v1.22.0+27 补主机 L1/L2（未变化楼层不重建、追加场景主机微基准约 -95.6%；列表容器/SPL `itemBuilder` 仍全量，v1.25.0+30 补逐楼请求/key memo 复用减少列表重建时的重复哈希），L3/真机仍阻塞，阶段未通过；v1.33.0+38 修复快照替换时只读 swipe 视图下标错配（唯一发送时间优先、完整指纹唯一兜底，删除前楼/插入新楼后仍保持原楼只读版本，主机 L1/L2，真机/L3 待验）；v1.34.0+39 修复阅读器被新聊天路由覆盖返回后自动同步停止（`RouteObserver` 覆盖时暂停、返回后重新挂接协调器并无刷新补拉文字与迟到图，主机 L1/L2，真机/L3 待验） | [M2.2 验收记录](performance/M2.2.md)：版本 `1.2.0+3`，基点 `e881e51`；三轮关键回归每轮 19 项；新内容提示见第 8 节、网络监听见第 9 节 |
@@ -330,12 +358,14 @@ M2.1/M2.2/M3 编辑楼层弹窗与会话失效隔离（2026-12-26，v1.58.0+63�
 
 > M3/Issue #7 第一阶段显式“最新回复”/深链定位后的用户滚动接管（2026-12-28，v1.112.0+117，主机 L1/L2，真机与真实酒馆 L3 未验收）：本轮只改 `app/lib/features/reader/reader_page.dart` 的显式目标/滚动意图状态与回归测试、版本号及 raw 证据；不改协议、DTO、SQLite schema v7 或服务端。ReaderPage 把显式 latest、focusFloor、恢复锚点、书签导航与自动恢复分离：已加载消息时，首次在线快照仅在用户未滚动时保持显式目标；若用户已在迟到缓存或接续同步前主动拖动，后续快照与异步恢复不得把位置拉回旧楼或把中间帧保存为续读。旧码 3 个 Widget 回归失败（Expected 12 Actual 17/18、Expected 9 Actual 4），新码 progress 9×3、相关 51、全量 protocol 19/client 40/render 124/app 406 ×3、四包 analyze 0、format 157 files 0 changed、tooling 9 通过；提交 `e0f1d2a`（基线 `27a3ab1`），推送后实际 SHA pre/post 校验通过、CI `52165657091` Windows+Ubuntu success。脚本参数误用失败记录保留于 raw。2000 楼真机性能/省电及真实酒馆 L3 未验收，Issue #7 仍 OPEN；回滚 `git revert e0f1d2a`。
 
-> M2.2 同步网络安全代次与精确回执身份（2026-12-28，v1.113.0+118，主机 L1/L2；真机与真实酒馆 L3 未验收）：本轮仅改 `SyncCoordinator` 的异步网络探测代次守卫、`StRepository.resolvePending` 对所有动作的 recovery-status 回执 id+action 校验、对应回归测试、版本与 raw 证据；不改协议、DTO、SQLite schema v7、服务器数据、依赖锁或电脑原生生成/生图模型。旧 `_refreshNetwork()` 在 `await source.current()` 后直接应用结果，启动时探测的迟到旧值可覆盖已到达的 `changes` 事件；旧精确回执校验只对 `send` 生效，非 send 任务可被 id/action 错配的 job 标记完成并清占用。现网络事件到达递增 `_networkGeneration`，探测结果仅代次未变且未释放时应用；所有动作都要求 `job.id == requestId && job.action == 动作`，错配保持 `unknown`。旧码 fail-first `+28 -4`，新码目标两文件 `+32`×3、相关 8 文件 64 项通过；全量 pre 与推送后实际 SHA `93161a33531e489c358860caf35545b49429996e` 的 post 均 protocol 19×3/client 40×3/render 124×3/app 411×3、四包 analyze 0、format 157 files 0 changed、tooling 9 通过；CI run `52169339392` Windows/Ubuntu 均成功。仅主机 L1/L2，真机网络切换/后台省电/性能与真实酒馆 L3 未验收；M0.5/M1.5/M2/M3 门禁与 Issue #1–#7 状态不变，回滚 `git revert 93161a3`。详见 [M2.2 第 39 节](docs/performance/M2.2.md)。
+> M2.2 同步网络安全代次与精确回执身份（2026-12-28，v1.113.0+118，主机 L1/L2；真机与真实酒馆 L3 未验收）：本轮仅改 `SyncCoordinator` 的异步网络探测代次守卫、`StRepository.resolvePending` 对所有动作的 recovery-status 回执 id+action 校验、对应回归测试、版本与 raw 证据；不改协议、DTO、SQLite schema v7、服务器数据、依赖锁或电脑原生生成/生图模型。旧 `_refreshNetwork()` 在 `await source.current()` 后直接应用结果，启动时探测的迟到旧值可覆盖已到达的 `changes` 事件；旧精确回执校验只对 `send` 生效，非 send 任务可被 id/action 错配的 job 标记完成并清占用。现网络事件到达递增 `_networkGeneration`，探测结果仅代次未变且未释放时应用；所有动作都要求 `job.id == requestId && job.action == 动作`，错配保持 `unknown`。旧码 fail-first `+28 -4`，新码目标两文件 `+32`×3、相关 8 文件 64 项通过；全量 pre 与推送后实际 SHA `93161a33531e489c358860caf35545b49429996e` 的 post 均 protocol 19×3/client 40×3/render 124×3/app 411×3、四包 analyze 0、format 157 files 0 changed、tooling 9 通过；CI run `52169339392` Windows/Ubuntu 均成功。仅主机 L1/L2，真机网络切换/后台省电/性能与真实酒馆 L3 未验收；M0.5/M1.5/M2/M3 门禁与 Issue #1–#7 状态不变，回滚 `git revert 93161a3`。详见 [M2.2 第 39 节](performance/M2.2.md)。
 
-> M2.2 待定任务回执单调性与迟到核对隔离（2026-12-28，v1.114.0+119，主机 L1/L2；真机与真实酒馆 L3 未验收）：`StRepository.resolvePending` 保留已确认的服务器终态，不被迟到 epoch/版本作用域变化改回 unknown，`QUEUE_RESET`/`VERSION_MISMATCH` 阻断结论不被旧 observe 复活；按 `updated` 与终态单调合并，旧 observe/精确回执不能降级终态或回退时间戳。`SyncCoordinator.trackPending` 增加 `ifCurrentRequestId` 守卫，电脑页手动核对/解除占用只更新当前同 requestId 的待办，迟到旧结果不能覆盖新登记任务；当前 pending 为空时保留手动核对兼容。旧码 fail-first 分别为 `+0 -1` 与 `+1 -4`，新目标 6 项与真实页面入口回归通过、相关 9 文件 71 项通过；pre/post 全量 app 418×3（protocol 19/client 40/render 124 各×3）、四包 analyze 0、format 158 files 0 changed、tooling 9 通过，代码 `b65b8cc`、CI `52175972360` Windows/Ubuntu success。未验收真机/真实酒馆 L3/性能省电；不改协议/DTO/schema v7/依赖，可回滚 `git revert b65b8cc`，详见 [M2.2 第 40 节](docs/performance/M2.2.md) 与 `docs/performance/raw/v1114-*`。
+> M2.2 待定任务回执单调性与迟到核对隔离（2026-12-28，v1.114.0+119，主机 L1/L2；真机与真实酒馆 L3 未验收）：`StRepository.resolvePending` 保留已确认的服务器终态，不被迟到 epoch/版本作用域变化改回 unknown，`QUEUE_RESET`/`VERSION_MISMATCH` 阻断结论不被旧 observe 复活；按 `updated` 与终态单调合并，旧 observe/精确回执不能降级终态或回退时间戳。`SyncCoordinator.trackPending` 增加 `ifCurrentRequestId` 守卫，电脑页手动核对/解除占用只更新当前同 requestId 的待办，迟到旧结果不能覆盖新登记任务；当前 pending 为空时保留手动核对兼容。旧码 fail-first 分别为 `+0 -1` 与 `+1 -4`，新目标 6 项与真实页面入口回归通过、相关 9 文件 71 项通过；pre/post 全量 app 418×3（protocol 19/client 40/render 124 各×3）、四包 analyze 0、format 158 files 0 changed、tooling 9 通过，代码 `b65b8cc`、CI `52175972360` Windows/Ubuntu success。未验收真机/真实酒馆 L3/性能省电；不改协议/DTO/schema v7/依赖，可回滚 `git revert b65b8cc`，详见 [M2.2 第 40 节](performance/M2.2.md) 与 `docs/performance/raw/v1114-*`。
 > M3 楼层操作异步等待后的原楼身份复核（2026-12-28，v1.115.0+120，主机 L1/L2）：ReaderPage `_openFloorActions` 在等待书签读取或补全窗口前记录长按的原楼 `ChatMessage`，await 返回后按当前消息与下标复核下标/发送时间/发送者/swipeId/正文/名字/extraType；前楼插入、删除或正文变化导致目标移位时提示「这一楼已经变了，请重新选择」，不展示菜单、不写书签、不执行编辑/删除/重生成/标签或发送请求。旧码真实 Widget 回归 `+0 -1`（挂起书签读取时前插一楼并长按旧下标，旧码对移位相邻楼展示菜单）；新码书签套件 12×3、相关 24 项、全量 app 419×3、protocol 19/client 40/render 124 各×3、四包 analyze 0、format 158 files 0 changed、lock 无 diff；提交 `22145507e7d453647ceffa48e1fc85f5d52113ed` 推送前后均复验通过，CI `52182361966` Windows/Ubuntu success。pre 首轮临时脚本把版本工具名误写为 `check_version.py` 的失败日志保留在 raw，修正后通过。仅主机 L1/L2，未重装真机/模拟器，未跑真实 SillyTavern+st-remote L3、真实后台/2000 楼性能/PSS/省电；Issue #1–#7 与 M0.5/M1.5/M2/M3 门禁不变；不改协议/DTO/schema v7/依赖，无需升级电脑插件，回滚 `git revert 2214550`，详见 M3 第 76 节与 `docs/performance/raw/v1115-*`。
 
 > M2.2 待定任务终态回执在 recovery 异常/错配下保持单调（2026-12-28，v1.116.0+121，主机 L1/L2；真机与真实酒馆 L3 未验收）：`StRepository.resolvePending` 在 QUEUE_RESET、send 不支持/查无、requestId 或 action 错配五个分支对已保存终态 job 的待定请求直接保留原 `sent`/error 空/job/updated，不降级为 `unknown` 阻塞新写入也不丢已确认结果；非终态路径不变。旧码 fail-first `+6 -1`（新增测试 `Expected sent` 实际 `unknown`，reason QUEUE_RESET）；新码 7×3、相关 47、全量 app 420×3、三包 19/40/124×3、四包 analyze 0、format 158、lock 无 diff；提交 `e27f6c8a32c21e6531abdef4e2f7585d4660e627` 推送前后实际 SHA 复验通过，CI run `52187374638` Windows/Ubuntu success；pre 首轮脚本 `--no-fatal-infos` 不存在、次轮测试未格式化两次日志原样保留后修正通过，未降低门禁。仅主机 L1/L2，未重装真机/模拟器、未跑真实 SillyTavern+st-remote L3、真实后台/2000 楼性能与省电；不改协议/DTO/schema v7/依赖，无需升级电脑插件，回滚 `git revert e27f6c8`，详见 M3 第 77 节与 `docs/performance/raw/v1116-*`。
 > M2.2 待定首次加载与用户解除占用竞态（2026-12-28，v1.117.0+122，主机 L1/L2；真机与真实酒馆 L3 未验收）：`SyncCoordinator` 为每个会话增加 `pendingRevision`，`trackPending`（包括 acknowledged 清提示和普通登记）在通过 stale-requestId 守卫后递增修订号；`_ensurePendingLoaded` 在 await 本地待定列表前记录修订号，返回后如用户已在加载期间写入/解除占用则忽略旧列表，加载异常仅在无人写入时撤销 `pendingLoaded`，不得复活已解除的 unknown 任务或重启保活。旧码真实 DB+延迟列表 fail-first `+0 -1`（迟到列表发出非空 SyncPendingEvent）；新码目标 3 轮、相关 37 项、全量 app 421×3、三包 19/40/124×3、四包 analyze 0、format 158 files 0 changed、tooling 9 项与 lock 无 diff；提交 `897316982db98ab99029c3a4aae87245fbf14207` 推送前后实际 SHA 复验通过，CI `52190009944` Windows/Ubuntu success。仅主机 L1/L2，未重装真机/模拟器，未跑真实 SillyTavern+st-remote L3、真实后台/2000 楼性能与省电；不改协议/DTO/schema v7/依赖，无需升级电脑插件，回滚 `git revert 8973169`，详见 M3 第 78 节与 `docs/performance/raw/v1117-*`。
-> M2.2 阅读器绑定已有协调器时恢复待定任务占用（2026-12-28，v1.118.0+123，主机 L1/L2；真机与真实酒馆 L3 未验收）：`ReaderPage._bindCoordinator` 重置账号态后从 `next.pendingFor(_target)` 恢复非 acknowledged 待定请求与 `_sendStatus`，避免电脑页/通知入口已登记任务时阅读器误放行重复发送；`_guardUnresolvedPending` 与协调器事件核对路径不变。旧码真实 AppDb + coordinator + ReaderPage fail-first 找不到 `发送：排队中`，新码目标用例 3 轮、相关 reader 五文件 49 项、app 全量 422×3、三包 19/40/124×3、四包 analyze 0、format 159 files 0 changed、tooling 9 项与 lock 无 diff；提交 `f0ab3c257629b264390ca1b9773333481d0a1da8` 推送前后实际 SHA 复验通过，CI `52195031159` Windows/Ubuntu success。未验收真机/真实酒馆 L3/性能省电；不改协议/DTO/schema v7/依赖，无需升级电脑插件，回滚 `git revert f0ab3c2`，详见 [M3 第 79 节](docs/performance/M3.md) 与 `docs/performance/raw/v1118-*`。
-> M1.5 配图提示词结构投影与槽位计数对齐（2026-12-28，v1.119.0+124，主机 L1/L2；真机与真实酒馆 L3 未验收）：`display_pipeline.dart` 先由 `inspectReaderText` 按原始正文识别边界，再以 `projectBbiImagePrompts`/`hideImageTagPrompt` 在词法 token 层投影完整配图块为槽位、把未闭合块隐藏到文本末尾；代码围栏/行内代码/HTML 注释/转义/raw-text 中的示例不再误报槽位或泄漏提示词，`chat_images.dart` 复用 `bbi_image_scan.dart` 的同一规则计数，`rendererVersion` 升 `m1.7.0` 使旧缓存失效。旧码 fail-first render `+33 -7`、protocol `+6 -1`；新码目标 protocol 7、render 129、真实 ReaderPage Widget 各 3 轮，全量 pre 与提交 `c99fd563e972dea6625fbfe4770288f9149558e6` 的 post 均 protocol 20×3、client 40×3、render 129×3、app 423×3、四包 analyze 0、format 161 files 0 changed、tooling/版本/CI 契约通过、lock 无 diff；CI `52280742673` Windows/Ubuntu success。修复后首次全量 render `+128 -1` 为版本变化导致 FNV 金样预期更新，已更新并三轮通过；首次预验 format 失败日志被同路径复跑覆盖，如实记录，修正格式后完整重跑通过。仅主机 L1/L2，未重装真机/模拟器或跑真实酒馆 L3、真机性能/省电；不改 DTO/外部协议、schema v7、依赖，无需升级电脑插件，回滚 `git revert c99fd56`，详见 [M3 第 80 节](docs/performance/M3.md) 与 `docs/performance/raw/v1119-*`。
+> M2.2 阅读器绑定已有协调器时恢复待定任务占用（2026-12-28，v1.118.0+123，主机 L1/L2；真机与真实酒馆 L3 未验收）：`ReaderPage._bindCoordinator` 重置账号态后从 `next.pendingFor(_target)` 恢复非 acknowledged 待定请求与 `_sendStatus`，避免电脑页/通知入口已登记任务时阅读器误放行重复发送；`_guardUnresolvedPending` 与协调器事件核对路径不变。旧码真实 AppDb + coordinator + ReaderPage fail-first 找不到 `发送：排队中`，新码目标用例 3 轮、相关 reader 五文件 49 项、app 全量 422×3、三包 19/40/124×3、四包 analyze 0、format 159 files 0 changed、tooling 9 项与 lock 无 diff；提交 `f0ab3c257629b264390ca1b9773333481d0a1da8` 推送前后实际 SHA 复验通过，CI `52195031159` Windows/Ubuntu success。未验收真机/真实酒馆 L3/性能省电；不改协议/DTO/schema v7/依赖，无需升级电脑插件，回滚 `git revert f0ab3c2`，详见 [M3 第 79 节](performance/M3.md) 与 `docs/performance/raw/v1118-*`。
+> M1.5 配图提示词结构投影与槽位计数对齐（2026-12-28，v1.119.0+124，主机 L1/L2；真机与真实酒馆 L3 未验收）：`display_pipeline.dart` 先由 `inspectReaderText` 按原始正文识别边界，再以 `projectBbiImagePrompts`/`hideImageTagPrompt` 在词法 token 层投影完整配图块为槽位、把未闭合块隐藏到文本末尾；代码围栏/行内代码/HTML 注释/转义/raw-text 中的示例不再误报槽位或泄漏提示词，`chat_images.dart` 复用 `bbi_image_scan.dart` 的同一规则计数，`rendererVersion` 升 `m1.7.0` 使旧缓存失效。旧码 fail-first render `+33 -7`、protocol `+6 -1`；新码目标 protocol 7、render 129、真实 ReaderPage Widget 各 3 轮，全量 pre 与提交 `c99fd563e972dea6625fbfe4770288f9149558e6` 的 post 均 protocol 20×3、client 40×3、render 129×3、app 423×3、四包 analyze 0、format 161 files 0 changed、tooling/版本/CI 契约通过、lock 无 diff；CI `52280742673` Windows/Ubuntu success。修复后首次全量 render `+128 -1` 为版本变化导致 FNV 金样预期更新，已更新并三轮通过；首次预验 format 失败日志被同路径复跑覆盖，如实记录，修正格式后完整重跑通过。仅主机 L1/L2，未重装真机/模拟器或跑真实酒馆 L3、真机性能/省电；不改 DTO/外部协议、schema v7、依赖，无需升级电脑插件，回滚 `git revert c99fd56`，详见 [M3 第 80 节](performance/M3.md) 与 `docs/performance/raw/v1119-*`。
+
+> S0 产品定位与云优先架构对齐（2026-12-28，纯文档，不提高应用版本）：按 [Issue #10](https://github.com/zgy-team/st-go/issues/10) 决策新增 [ADR-0001](adr/0001-cloud-first-v2.md)，并同步 README、AGENTS.md、app-design（v2.2）与本路线：默认直连云酒馆独立聊天；专业部署 Cloud Runner + 持久任务协调器自动运行真实 ST 原生生成；无部署服务权限保留单个同源 ST WebView 前台兼容；电脑仅用户显式选择时作为可选增强，不默认抢占、不创建副本聊天；请求固定执行端、沿用精确回执/unknown 保护；MVP 托管写者串行并显式限制外部写者，专业发布须权威写入闸门，不宣称 exactly-once/全局强一致。保留既有 M0–M3/电脑 st-remote 实现与历史记录，阅读 #9/#8/#5/#6/#7 继续独立优先。S1–S4 未开始/未实现，Issue #10 的 E1–E5 仅隔离浏览器/Python PoC，不能替代产品真机/真实部署验收；本轮不改应用版本、DTO、schema、依赖锁或发布物。证据与未验收项见 [S0 验收记录](performance/S0-v2.0.md)。

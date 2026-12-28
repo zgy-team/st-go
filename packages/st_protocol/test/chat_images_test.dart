@@ -111,6 +111,34 @@ void main() {
     expect(chatImageSlotCount(message), 1);
   });
 
+  test('Issue #8：代码围栏/行内代码/注释/转义示例不计为真实配图槽位', () {
+    String prompt(String marker) => '<bbi_image>$marker</bbi_image>';
+    final message = _msg(
+      '真实${prompt('real')}\n'
+      '```html\n${prompt('fenced')}\n```\n'
+      '`${prompt('inline')}` '
+      r'\<bbi_image>escaped\</bbi_image>'
+      ' <!-- ${prompt('comment')} -->',
+      extra: _bucket([
+        for (final entry in [
+          ('real', '/user/images/real.png', 0),
+          ('fenced', '/user/images/fenced.png', 1),
+          ('inline', '/user/images/inline.png', 2),
+          ('escaped', '/user/images/escaped.png', 3),
+          ('comment', '/user/images/comment.png', 4),
+        ])
+          {
+            'status': 'ready',
+            'prompt': prompt(entry.$1),
+            'path': entry.$2,
+            'slotSeq': entry.$3,
+          },
+      ]),
+    );
+    expect(chatImageSlotCount(message), 1);
+    expect(chatImagePaths(message), ['/user/images/real.png']);
+  });
+
   test('tag 大小写/属性按完整原文匹配，多标签按 slotSeq 最新 createdAt 去重', () {
     const upper = '<BBI_IMAGE src="x">Cat</BBI_IMAGE >';
     final message = _msg(

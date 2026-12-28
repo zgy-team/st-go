@@ -1,0 +1,149 @@
+00:00 +0: loading test\display_pipeline_placement_test.dart
+00:00 +0: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +1: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +2: test\display_regex_st119_golden_test.dart: ST 1.19 regexFromString 兼容 裸 pattern 按正则执行而不是被跳过
+00:00 +3: test\display_regex_st119_golden_test.dart: ST 1.19 regexFromString 兼容 裸 pattern 按正则执行而不是被跳过
+00:00 +4: test\display_regex_st119_golden_test.dart: ST 1.19 regexFromString 兼容 裸 pattern 按正则执行而不是被跳过
+00:00 +5: test\display_regex_st119_golden_test.dart: ST 1.19 regexFromString 兼容 裸 pattern 按正则执行而不是被跳过
+00:00 +6: test\display_regex_st119_golden_test.dart: ST 1.19 regexFromString 兼容 裸 pattern 按正则执行而不是被跳过
+00:00 +7: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +8: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +9: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +21: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +22: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +23: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +24: test\fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +25: test\fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +25 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +25 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth） [E]
+  Expected: '29fb9dbc73b11849'
+    Actual: '647e0b4cab545fae'
+     Which: is different.
+            Expected: 29fb9dbc73 ...
+              Actual: 647e0b4cab ...
+                      ^
+             Differ at offset 0
+
+  package:matcher            expect
+  test\fnv64_test.dart 64:7  main.<fn>.<fn>
+
+00:00 +26 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +27 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +28 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +29 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +30 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +31 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +32 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +33 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +34 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +35 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +36 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +37 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +38 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +39 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +40 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +41 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +42 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +43 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +44 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +45 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +46 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +47 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +48 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +49 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +50 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +51 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +52 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +53 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +54 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +55 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +56 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +57 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +58 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +59 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +60 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +61 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +62 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +63 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +64 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +65 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +66 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +67 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +68 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +69 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +70 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +71 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +72 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +73 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +74 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +75 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +76 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +77 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +78 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +79 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +80 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +81 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +82 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +83 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +84 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +85 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +86 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +87 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +88 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +89 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +90 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +91 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +92 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +93 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +94 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +95 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +96 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +97 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +98 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +99 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +100 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +101 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +102 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +103 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +104 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +105 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +106 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +107 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +108 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +109 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +110 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +111 -1: test\render_test.dart: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +112 -1: test\render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +113 -1: test\render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:00 +114 -1: test\render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +115 -1: test\render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +116 -1: test\render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +117 -1: test\render_test.dart: renderDisplay user messages are not body-projected
+00:00 +118 -1: test\render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:00 +119 -1: test\render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +120 -1: test\render_test.dart: renderDisplay renders HTML message safely and drops script
+00:00 +121 -1: test\render_test.dart: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +122 -1: test\render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:00 +123 -1: test\render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +124 -1: test\render_test.dart: renderDisplay computes depths only for non-system messages
+00:00 +125 -1: test\render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +126 -1: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +127 -1: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +128 -1: Some tests failed.
+
+Failing tests:
+  test\fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'bbi_image_scan.dart';
 
 /// 柏宝绘配图在聊天快照里的只读契约（对齐 st-remote-poc 0.1.22
 /// `extension/model.js:imagePaths`）：
@@ -10,11 +11,6 @@ import 'models.dart';
 /// - 只接受 `status == "ready"`，同一 `slotSeq` 取 `createdAt` 最新的一条。
 ///
 /// 这里只做白名单元数据选择；真正下载由客户端附加会话凭据并再次校验同源。
-final RegExp _bbiImageTag = RegExp(
-  r'<bbi_image\b[^>]*>[\s\S]*?<\/bbi_image\s*>',
-  caseSensitive: false,
-);
-
 final RegExp _allowedChatImagePath = RegExp(
   r'^/user/(images|files)/.+\.(png|jpe?g|webp|gif|avif)$',
   caseSensitive: false,
@@ -86,7 +82,7 @@ String? normalizeChatImagePath(String? path) {
 /// 正文里的 `<bbi_image>` 标签数量；[messageText] 用于只读查看其他 swipe 时
 /// 传入该 swipe 的原始正文，缺省取当前 [ChatMessage.mes]。
 int chatImageSlotCount(ChatMessage message, {String? messageText}) =>
-    _bbiImageTag.allMatches(messageText ?? message.mes).length;
+    bbiImageBlocks(messageText ?? message.mes).length;
 
 /// 当前 swipe 应显示的配图路径（顺序与插件 `imagePaths` 一致）。
 ///
@@ -99,7 +95,7 @@ List<String> chatImagePaths(
 }) {
   final text = messageText ?? message.mes;
   final shownSwipe = swipeId ?? message.swipeId;
-  final tags = _bbiImageTag.allMatches(text).map((m) => m[0]).toSet();
+  final tags = bbiImageBlocks(text).toSet();
   if (tags.isEmpty) return const [];
   final extra = message.raw['extra'];
   if (extra is! Map) return const [];

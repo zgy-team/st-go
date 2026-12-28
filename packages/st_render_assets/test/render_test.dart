@@ -25,7 +25,10 @@ void main() {
     test('projects selected tags and drops thought blocks', () {
       const raw =
           '<content>你好<think>秘密</think><bbi_image prompt="x">prompt</bbi_image>！</content>';
-      expect(projectReaderText(raw), '<content>你好！</content>');
+      expect(
+        projectReaderText(raw),
+        '<content>你好<div data-bbi-slot=""></div>！</content>',
+      );
     });
 
     test('keeps scaffold only at top level for thought tags', () {
@@ -420,7 +423,8 @@ void main() {
       expect(result.text, isNot(contains('一只猫')));
       expect(result.text, isNot(contains('bbi_image')));
       expect(result.text, contains('data-bbi-slot'));
-      expect(hideImageTagPrompt('a<bbi_image>未闭合'), 'a未闭合');
+      // 残缺 BBI 块的提示正文不可见；不能只删开标签而泄漏后面的 prompt。
+      expect(hideImageTagPrompt('a<bbi_image>未闭合'), 'a');
     });
 
     test('hides mixed-case bbi image prompts and leaves slot', () {
@@ -447,7 +451,7 @@ void main() {
         hideImageTagPrompt(
           'a<BBI_IMAGE prompt="x">HIDDEN</BBI_IMAGE>b<bBi_Image>未闭合',
         ),
-        'a<div data-bbi-slot=""></div>b未闭合',
+        'a<div data-bbi-slot=""></div>b',
       );
 
       // 用户/系统楼不经过正文标签投影，大小写漏判会直接把 prompt 文本显示出来。

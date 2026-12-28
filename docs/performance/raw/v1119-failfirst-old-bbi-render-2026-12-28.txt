@@ -1,0 +1,121 @@
+00:00 +0: loading test/image_prompt_projection_test.dart
+00:00 +0: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +1: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +2: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +2 -1: test/render_test.dart: projectReaderText projects selected tags and drops thought blocks
+00:00 +3 -1: test/render_test.dart: projectReaderText keeps scaffold only at top level for thought tags
+00:00 +4 -1: test/render_test.dart: projectReaderText returns null when selected body is missing or empty
+00:00 +5 -1: test/render_test.dart: projectReaderText ignores tags inside fenced code, inline code and comments
+00:00 +6 -1: test/render_test.dart: projectReaderText supports nested selected tags and custom tags
+00:00 +7 -1: test/render_test.dart: projectReaderText drops script/style/iframe raw content
+00:00 +8 -1: test/render_test.dart: projectReaderText unwraps tags and separates adjacent selected tags
+00:00 +9 -1: test/render_test.dart: projectReaderText handles unclosed selected tag at end of input
+00:00 +10 -1: test/render_test.dart: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:00 +10 -1: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt [E]
+  Expected: true
+    Actual: <false>
+
+  package:matcher                              expect
+  test\image_prompt_projection_test.dart 17:7  main.<fn>.<fn>
+
+00:00 +11 -1: test/render_test.dart: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +11 -2: test/render_test.dart: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +11 -2: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块不吞掉它之前可证明的正文或同级真实正文块 [E]
+  Expected: not contains '第二段'
+    Actual: '第一段\n'
+              '\n'
+              '第二段SECRET_2'
+
+  package:matcher                              expect
+  test\image_prompt_projection_test.dart 37:7  main.<fn>.<fn>
+
+00:00 +12 -2: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文
+00:00 +13 -2: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文
+00:00 +13 -3: test/render_test.dart: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +14 -3: test/render_test.dart: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +14 -3: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文 [E]
+  Expected: <2>
+    Actual: <0>
+
+  package:matcher                              expect
+  test\image_prompt_projection_test.dart 55:7  main.<fn>.<fn>
+
+00:00 +15 -3: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +15 -4: test/render_test.dart: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +16 -4: test/render_test.dart: DisplayRegexConfig invalid regex is skipped safely
+00:00 +16 -4: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位 [E]
+  Expected: '示例 `<bbi_image>INLINE</bbi_image>` 和 \\<bbi_image>ESCAPED</bbi_image> 以及 <!-- <bbi_image>COMMENT</bbi_image> -->'
+    Actual: '示例 `<div data-bbi-slot=""></div>` 和 \\<div data-bbi-slot=""></div> 以及 <!-- <div data-bbi-slot=""></div> -->'
+     Which: is different.
+            Expected: 示例 `<bbi_image> ...
+              Actual: 示例 `<div data-b ...
+                           ^
+             Differ at offset 5
+
+  package:matcher                              expect
+  test\image_prompt_projection_test.dart 76:7  main.<fn>.<fn>
+
+00:00 +17 -4: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏内残缺示例不触发吞尾，围栏外残缺真实块才隐藏尾部
+00:00 +17 -5: test/render_test.dart: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +18 -5: test/render_test.dart: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +18 -5: test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏内残缺示例不触发吞尾，围栏外残缺真实块才隐藏尾部 [E]
+  Expected: '```\n'
+              '<bbi_image>CODE</bbi_image>\n'
+              '```\n'
+              '尾文'
+    Actual: '```\n'
+              '<div data-bbi-slot=""></div>\n'
+              '```\n'
+              '尾文REAL_PROMPT'
+     Which: is different.
+            Expected: ```\n<bbi_image> ...
+              Actual: ```\n<div data-b ...
+                            ^
+             Differ at offset 6
+
+  package:matcher                              expect
+  test\image_prompt_projection_test.dart 97:7  main.<fn>.<fn>
+
+00:00 +19 -5: test/render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +20 -5: test/render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:00 +21 -5: test/render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +22 -5: test/render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +23 -5: test/render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +24 -5: test/render_test.dart: renderDisplay user messages are not body-projected
+00:00 +25 -5: test/render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:00 +25 -6: test/render_test.dart: renderDisplay hides bbi image prompts and leaves slot [E]
+  Expected: 'a'
+    Actual: 'a未闭合'
+     Which: is different. Both strings start the same, but the actual value also has the following trailing characters: 未闭合
+
+  package:matcher              expect
+  test\render_test.dart 424:7  main.<fn>.<fn>
+
+00:00 +25 -6: test/render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +25 -7: test/render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot [E]
+  Expected: 'a<div data-bbi-slot=""></div>b'
+    Actual: 'a<div data-bbi-slot=""></div>b未闭合'
+     Which: is different. Both strings start the same, but the actual value also has the following trailing characters: 未闭合
+
+  package:matcher              expect
+  test\render_test.dart 447:7  main.<fn>.<fn>
+
+00:00 +25 -7: test/render_test.dart: renderDisplay renders HTML message safely and drops script
+00:00 +26 -7: test/render_test.dart: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +27 -7: test/render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:00 +28 -7: test/render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +29 -7: test/render_test.dart: renderDisplay computes depths only for non-system messages
+00:00 +30 -7: test/render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +31 -7: test/render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +32 -7: test/render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +33 -7: Some tests failed.
+
+Failing tests:
+  test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+  test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏内残缺示例不触发吞尾，围栏外残缺真实块才隐藏尾部
+  test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文
+  test/image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块不吞掉它之前可证明的正文或同级真实正文块
+  ... and 3 more
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

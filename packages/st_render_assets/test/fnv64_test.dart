@@ -60,9 +60,9 @@ void main() {
       // v1.68.0（Issue #1）：标签投影语义变化，rendererVersion 升到 m1.6.0，
       // 请求 key 与渲染 key 随版本金样更新，旧派生缓存键自然失效。
       // v1.96.0：缓存 key 改为长度前缀字段编码，避免分隔符歧义；
-      // rendererVersion 升至 m1.6.2，旧进程内/持久化派生 key 全部失效并重建。
-      expect(computeRequestKey(request), '29fb9dbc73b11849');
-      expect(result.cacheKey, '7490c4ae3617525a');
+      // rendererVersion 升至 m1.7.0（Issue #8 结构 BBI 投影），旧派生 key 失效重建。
+      expect(computeRequestKey(request), '647e0b4cab545fae');
+      expect(result.cacheKey, 'b0f969c7be90470f');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

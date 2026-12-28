@@ -1168,4 +1168,89 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #8：阅读器不显示残缺配图提示词，代码示例也不误报配图占位', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    final tempDir = Directory.systemTemp.createTempSync('stgo-bbi-projection-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final rawBody = r'''<content>正文开头
+```html
+<bbi_image>FENCED_PROMPT</bbi_image>
+```
+`<bbi_image>INLINE_PROMPT</bbi_image>`
+<bbi_image>COMPLETE_PROMPT_SECRET</bbi_image>
+正文结尾</content>
+<bbi_image>UNCLOSED_PROMPT_SECRET''';
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('正文结尾', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '配图正文示例完成渲染',
+      );
+      expect(
+        find.textContaining('FENCED_PROMPT', findRichText: true),
+        findsOneWidget,
+        reason: '围栏里的示例应作为代码正文保留',
+      );
+      expect(
+        find.textContaining('INLINE_PROMPT', findRichText: true),
+        findsOneWidget,
+        reason: '行内代码里的示例应作为正文保留',
+      );
+      expect(
+        find.textContaining('COMPLETE_PROMPT_SECRET', findRichText: true),
+        findsNothing,
+        reason: '完整配图块的提示词不能显示给读者',
+      );
+      expect(
+        find.textContaining('UNCLOSED_PROMPT_SECRET', findRichText: true),
+        findsNothing,
+        reason: '残缺配图块也必须隐藏提示词',
+      );
+      expect(
+        find.byKey(const ValueKey('chat-image-pending-0')),
+        findsOneWidget,
+        reason: '只有真实完整块计入等待配图占位',
+      );
+      expect(
+        find.textContaining('还有', findRichText: true),
+        findsNothing,
+        reason: '代码示例与残缺块不应被当作待加载配图',
+      );
+      expect(find.text('配图尚未就绪，稍后会自动更新'), findsOneWidget);
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

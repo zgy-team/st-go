@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.6.2';
+const String rendererVersion = 'm1.7.0';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 
@@ -77,16 +77,6 @@ class DisplayResult {
   bool get isEmpty => text.trim().isEmpty;
 }
 
-/// 将成对的 `<bbi_image ...>...</bbi_image>` 替换为配图槽位；未配对的标签
-/// 只移除标签本身，保留其间文本（防止残缺标签把正文吞掉）。
-final RegExp _bbiPairedPattern = RegExp(
-  r'<bbi_image\b[^>]*>[\s\S]*?</bbi_image\s*>',
-  caseSensitive: false,
-);
-final RegExp _bbiTagPattern = RegExp(
-  r'</?bbi_image\b[^>]*>',
-  caseSensitive: false,
-);
 final RegExp _htmlDocumentStartPattern = RegExp(
   r'^<(?:!doctype|html|body|div|table|section|article|main)\b',
   caseSensitive: false,
@@ -99,10 +89,10 @@ final RegExp _htmlBlockPattern = RegExp(
 String hideImageTagPrompt(String text) {
   // 标签正则忽略大小写；快速路径也必须识别大小写变体，否则用户/系统楼
   // 或正则注入的大写 <BBI_IMAGE> 会绕过槽位替换并把 prompt 文本显示出来。
-  if (!_bbiTagPattern.hasMatch(text)) return text;
-  var out = text.replaceAll(_bbiPairedPattern, '<div data-bbi-slot=""></div>');
-  out = out.replaceAll(_bbiTagPattern, '');
-  return out;
+  // 结构扫描复用 reader_tags 的词法 token，不把代码示例/注释/转义当配图，
+  // 且残缺块会隐藏到结尾，不能只删开标签而泄漏 prompt。
+  if (text.isEmpty || !text.toLowerCase().contains('bbi_image')) return text;
+  return projectBbiImagePrompts(text);
 }
 
 bool _looksLikeHtml(String text) {
@@ -126,11 +116,8 @@ DisplayResult renderDisplay(DisplayRequest request) {
   if (request.isUser || request.isSystem) {
     source = raw;
   } else {
-    // 成对配图提示在进入正文投影前先替换为槽位，提示正文不会显示。
-    final inspection = inspectReaderText(
-      hideImageTagPrompt(raw),
-      tags: request.readerTags,
-    );
+    // 先让结构投影器识别正文与配图块边界；残块不会在正文解析前被抹平。
+    final inspection = inspectReaderText(raw, tags: request.readerTags);
     final projected = inspection.text;
     if (projected == null) {
       source = missingBodyHintFor(

@@ -8,6 +8,9 @@ library;
 
 const List<String> defaultReaderTags = ['content'];
 
+/// 完整配图提示块在显示文档中的安全占位；不携带 prompt 或任意原始属性。
+const String bbiImageSlotHtml = '<div data-bbi-slot=""></div>';
+
 const Set<String> thoughtTags = {
   'think',
   'thinking',
@@ -576,6 +579,9 @@ ReaderTextInspection inspectReaderText(
       if (closing && name == hidden.last.name) {
         final node = hidden.removeLast();
         if (hidden.isEmpty && node.scaffold) output.write('</$name>');
+        if (hidden.isEmpty && name == 'bbi_image' && selected.isNotEmpty) {
+          appendSelectedText(bbiImageSlotHtml);
+        }
       } else if (!rawTextTags.contains(hidden.last.name) &&
           !closing &&
           !self &&
@@ -714,6 +720,61 @@ String unwrapReaderTags(String text, List<String> tags) {
   }
   result.write(source.substring(cursor));
   return result.toString();
+}
+
+/// 在词法 token 层把完整的 `<bbi_image>` 块替换为安全槽位，并隐藏未闭合块。
+///
+/// 代码围栏、行内代码、HTML 注释、raw-text 块与转义标签由 [_readerTokens]
+/// 整体跳过，因此不会被当成真实配图，也不会收走其后的示例正文。
+/// 找不到匹配闭合标签的真实块必然隐藏到文本末尾，避免 prompt 泄漏。
+String projectBbiImagePrompts(String text) {
+  if (text.isEmpty) return text;
+  final tokens = _readerTokens(text)
+      .where(
+        (token) =>
+            token.kind == _ReaderTokenKind.tag && token.name == 'bbi_image',
+      )
+      .toList(growable: false);
+  if (tokens.isEmpty) return text;
+  final out = StringBuffer();
+  var cursor = 0;
+  var i = 0;
+  while (i < tokens.length) {
+    final token = tokens[i];
+    if (token.selfClosing || token.closing) {
+      // 空标签与孤立闭合标签只隐藏标签本身，不凭空生成槽位。
+      out.write(text.substring(cursor, token.start));
+      cursor = token.end;
+      i++;
+      continue;
+    }
+    out.write(text.substring(cursor, token.start));
+    var depth = 1;
+    int? closeIndex;
+    for (var j = i + 1; j < tokens.length; j++) {
+      final candidate = tokens[j];
+      if (candidate.closing) {
+        depth--;
+        if (depth == 0) {
+          closeIndex = j;
+          break;
+        }
+      } else if (!candidate.selfClosing) {
+        depth++;
+      }
+    }
+    if (closeIndex == null) {
+      // 未闭合真实块：隐藏到文本末尾，不泄漏块内 prompt 或后续混合内容。
+      cursor = text.length;
+      i = tokens.length;
+      break;
+    }
+    out.write(bbiImageSlotHtml);
+    cursor = tokens[closeIndex].end;
+    i = closeIndex + 1;
+  }
+  if (cursor < text.length) out.write(text.substring(cursor));
+  return out.toString();
 }
 
 /// 从原始消息投影显示正文；找不到任何选中标签内内容时返回 null。

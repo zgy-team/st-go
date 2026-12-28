@@ -155,9 +155,10 @@ void main() {
     });
 
     test('标签投影/隐藏语义变化递增 rendererVersion', () {
-      // v1.79 修复混合大小写 bbi_image 的 prompt 隐藏与配图槽位保留；
+      // v1.124（Issue #8）改为结构扫描 BBI：未闭合/跨边界块严格隐藏，
+      // 代码示例不作为真实配图；输出语义变化必须让旧缓存 key 自然失效。
       // 输出语义变化必须让旧的进程内与持久化渲染缓存 key 自然失效。
-      expect(rendererVersion, 'm1.6.2');
+      expect(rendererVersion, 'm1.7.0');
     });
   });
 

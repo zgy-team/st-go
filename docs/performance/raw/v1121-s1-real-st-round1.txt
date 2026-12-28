@@ -1,0 +1,12 @@
+▶ S1 Cloud Runner against an isolated real SillyTavern 1.19.0
+  ✔ three native sends persist in order with replay and conflict protection (6609.2059ms)
+  ✔ a missing target becomes a persisted blocked result without sending (184.6657ms)
+✔ S1 Cloud Runner against an isolated real SillyTavern 1.19.0 (27988.9598ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33308.3352

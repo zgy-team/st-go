@@ -1,0 +1,10 @@
+✔ worker start waits until SillyTavern has removed its initialization loader (1208.0802ms)
+✔ composer fill retries a transient overwrite before the Send side effect (770.8121ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2329.9935

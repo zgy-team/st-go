@@ -1,0 +1,42 @@
+✖ worker start waits until SillyTavern has removed its initialization loader (579.1202ms)
+✖ composer fill retries a transient overwrite before the Send side effect (532.0242ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1478.8633
+
+✖ failing tests:
+
+test at test\st-worker-readiness.test.mjs:38:1
+✖ worker start waits until SillyTavern has removed its initialization loader (579.1202ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   loaderPresent: true,
+  +   marker: false
+  -   loaderPresent: false,
+  -   marker: true
+    }
+  
+      at TestContext.<anonymous> (file:///T:/Github/SillyTavern/APP/st-go/runner/test/st-worker-readiness.test.mjs:65:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { marker: false, loaderPresent: true },
+    expected: { marker: true, loaderPresent: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\st-worker-readiness.test.mjs:73:1
+✖ composer fill retries a transient overwrite before the Send side effect (532.0242ms)
+  TypeError: worker._fillComposer is not a function
+      at TestContext.<anonymous> (file:///T:/Github/SillyTavern/APP/st-go/runner/test/st-worker-readiness.test.mjs:99:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

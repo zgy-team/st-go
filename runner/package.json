@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node src/main.mjs",
-    "test": "node --test test/config.test.mjs test/gateway.test.mjs test/journal.test.mjs test/service.test.mjs",
+    "test": "node --test test/config.test.mjs test/gateway.test.mjs test/journal.test.mjs test/service.test.mjs test/st-worker-readiness.test.mjs",
+    "test:worker": "node --test test/st-worker-readiness.test.mjs",
     "test:real-st": "node --test test/real-st.integration.test.mjs"
   },
   "dependencies": {

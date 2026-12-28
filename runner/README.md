@@ -1,6 +1,6 @@
 # ST-Go Cloud Runner S1 PoC
 
-这是 [ADR-0001](../docs/adr/0001-cloud-first-v2.md) 的 **S1 主机侧 Cloud Runner 最小实现**：用受控浏览器打开真实的原版 SillyTavern，按持久化请求找角色与聊天、填写输入栏并点击原版 Send，等待原版 Generate 与 ST 自身保存完成。它不调用模型 API、不组装提示词、不改写 ST 源码，也不保存聊天正文快照。
+这是 [ADR-0001](../docs/adr/0001-cloud-first-v2.md) 的 **S1 主机侧 Cloud Runner 最小实现**：用受控浏览器打开真实的原版 SillyTavern，等待其初始化完成，按持久化请求找角色与聊天、填写并复核输入栏后点击原版 Send，等待原版 Generate 与 ST 自身保存完成。它不调用模型 API、不组装提示词、不改写 ST 源码，也不保存聊天正文快照。
 
 > 这是开发 PoC，不是正式云端服务，也不是 Android/真机端到端功能。当前只支持**本机回环 HTTP**、**单浏览器单页串行**、**单预置账号**、**无登录流程**、**OpenAI 兼容主 API** 和 **`send` 一个动作**。
 
@@ -60,11 +60,13 @@ node src/main.mjs
 
 ## 测试
 
-单元/服务/网关测试（不启动浏览器，CI 也运行此命令）：
+单元/服务/网关与 Worker 就绪测试（CI 运行此命令；本地 fake ST 就绪回归使用本机 Chrome，不连接真实 SillyTavern）：
 
 ```bash
 npm test --prefix runner
 ```
+
+命令运行 17 项：服务/网关/journal 15 项，以及 `st-worker-readiness.test.mjs` 2 项（等待 `#loader` 移除后再返回；输入被一次性清空时在 Send 前重试并复核）。真实 ST 1.19.0 集成三轮 2 项通过见 [S1 记录](../docs/performance/S1-v2.0.md)。
 
 真实 SillyTavern 隔离集成（Windows/Linux 主机，需要本机 Chrome 与 ST 源码 checkout；默认跳过）：
 
@@ -76,7 +78,7 @@ STGO_BROWSER_CHANNEL=chrome \
 node --test test/real-st.integration.test.mjs
 ```
 
-集成夹具会复制临时 ST 配置与数据目录、在随机端口启动隔离 ST 与本地合成 OpenAI 兼容 mock，创建合成角色/问候聊天，通过 ST 原生 UI 执行三次发送（验证顺序、持久化、重放与冲突），并验证不存在的目标写成 `blocked` 而不会调用模型。测试结束会清理临时目录和进程。它不连接任何生产账号或个人聊天。
+集成夹具会复制临时 ST 配置与数据目录、在随机端口启动隔离 ST 与本地合成 OpenAI 兼容 mock，创建合成角色/问候聊天，通过 ST 原生 UI 执行三次发送（验证顺序、持久化、重放与冲突），并验证不存在的目标写成 `blocked` 而不会调用模型。测试结束会清理临时目录和进程。它不连接任何生产账号或个人聊天。v1.121 修复了真实 ST 初始化期间过早填输入导致的偶发 `blocked: st_input_failed`，旧失败证据与三轮复验见 S1 记录。
 
 ## 已知边界与后续
 

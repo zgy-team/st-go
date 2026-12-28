@@ -73,13 +73,20 @@ export class SillyTavernWorker {
         await page.waitForFunction(
           () => {
             const context = window.SillyTavern?.getContext?.();
+            const loader = document.querySelector('#loader');
+            const loaderReady =
+              !loader ||
+              loader.hidden ||
+              getComputedStyle(loader).display === 'none' ||
+              getComputedStyle(loader).visibility === 'hidden';
             return (
               Boolean(context) &&
               Array.isArray(context.characters) &&
               context.characters.length > 0 &&
               typeof context.mainApi === 'string' &&
               context.mainApi.length > 0 &&
-              Boolean(document.querySelector('#send_textarea'))
+              Boolean(document.querySelector('#send_textarea')) &&
+              loaderReady
             );
           },
           null,
@@ -279,6 +286,22 @@ export class SillyTavernWorker {
     return index;
   }
 
+  async _fillComposer(text) {
+    const input = this.page.locator('#send_textarea');
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        await input.fill(text);
+        await sleep(50);
+        if ((await input.inputValue()) === text) return;
+      } catch {
+        // Filling the composer has no chat side effect. A bounded retry lets a
+        // late ST initialization overwrite settle; Send is never clicked here.
+      }
+      await sleep(50);
+    }
+    throw new WorkerBlockedError('st_input_failed');
+  }
+
   async execute(job) {
     if (
       !job ||
@@ -311,14 +334,7 @@ export class SillyTavernWorker {
 
     // Fill is still read-only with respect to the chat. Re-check the target
     // immediately before the one side-effecting action.
-    try {
-      await this.page.locator('#send_textarea').fill(text);
-      if ((await this.page.locator('#send_textarea').inputValue()) !== text) {
-        throw new Error('input mismatch');
-      }
-    } catch {
-      throw new WorkerBlockedError('st_input_failed');
-    }
+    await this._fillComposer(text);
     const beforeClick = await this._inspect();
     if (beforeClick.generating) throw new WorkerBlockedError('st_busy');
     if (!beforeClick.sendVisible) {
@@ -326,6 +342,11 @@ export class SillyTavernWorker {
     }
     if (beforeClick.chatId !== chat || beforeClick.index !== index) {
       throw new WorkerBlockedError('st_target_changed');
+    }
+    if (
+      (await this.page.locator('#send_textarea').inputValue()) !== text
+    ) {
+      throw new WorkerBlockedError('st_input_failed');
     }
 
     // From here on the outcome is unknown on any failure. Never retry a send

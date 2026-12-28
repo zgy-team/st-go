@@ -1,0 +1,6 @@
+Add-Content: T:\Github\SillyTavern\APP\st-go\.tmp_v1125_validate.ps1:10
+Line |
+  10 |      Add-Content -Path $log -Value "===== $name`n$out" -Encoding utf8
+     |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Could not find a part of the path
+'T:\Github\SillyTavern\APP\st-go\packages\st_protocol\docs\performance\raw\v1125-validation-post-a7732a7-2026-12-29.txt'.

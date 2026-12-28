@@ -48,8 +48,7 @@ typedef _TileSignature = ({
   bool highlight,
   TextStyle textStyle,
   double paragraphSpacing,
-  String imagePaths,
-  int imageSlotCount,
+  String imageSlots,
   ChatImageCache? imageCache,
   bool Function()? imageCanSave,
   Listenable? imageInvalidation,
@@ -611,8 +610,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     required DisplayResult result,
     required int shown,
     required int count,
-    required List<String> imagePaths,
-    required int imageSlotCount,
+    required List<String?> imageSlots,
     required ChatImageCache? imageCache,
     required bool Function()? imageCanSave,
     required Listenable? imageInvalidation,
@@ -632,8 +630,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       highlight: _focusIndex == i,
       textStyle: textStyle,
       paragraphSpacing: paragraphSpacing,
-      imagePaths: imagePaths.join('\u0000'),
-      imageSlotCount: imageSlotCount,
+      imageSlots: imageSlots.map((p) => p ?? '\u0001').join('\u0000'),
       imageCache: imageCache,
       imageCanSave: imageCanSave,
       imageInvalidation: imageInvalidation,
@@ -651,8 +648,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       swipeIndex: multiple ? shown : -1,
       swipeCount: count,
       onShiftSwipe: (d) => _shiftSwipeView(_messageAt(i) ?? m, d),
-      imagePaths: imagePaths,
-      imageSlotCount: imageSlotCount,
+      imageSlots: imageSlots,
       imageCache: imageCache,
       imageCanSave: imageCanSave,
       imageInvalidation: imageInvalidation,
@@ -3307,21 +3303,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                             result,
                                           );
                                         }
-                                        final imagePaths = result.missingBody
-                                            ? const <String>[]
-                                            : chatImagePaths(
+                                        final imageSlots = result.missingBody
+                                            ? const <String?>[]
+                                            : chatImageSlots(
                                                 m,
                                                 swipeId: shown,
-                                                messageText: swipeText(
-                                                  m,
-                                                  shown,
-                                                ),
-                                              );
-                                        final imageSlotCount =
-                                            result.missingBody
-                                            ? 0
-                                            : chatImageSlotCount(
-                                                m,
                                                 messageText: swipeText(
                                                   m,
                                                   shown,
@@ -3333,8 +3319,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                           result: result,
                                           shown: shown,
                                           count: count,
-                                          imagePaths: imagePaths,
-                                          imageSlotCount: imageSlotCount,
+                                          imageSlots: imageSlots,
                                           imageCache: imageCache,
                                           imageCanSave: imageCanSave,
                                           imageInvalidation: _imageInvalidation,
@@ -3486,8 +3471,7 @@ class _MessageTile extends StatefulWidget {
     required this.onShiftSwipe,
     required this.textStyle,
     required this.paragraphSpacing,
-    required this.imagePaths,
-    required this.imageSlotCount,
+    required this.imageSlots,
     required this.imageCache,
     this.imageCanSave,
     this.imageInvalidation,
@@ -3506,8 +3490,7 @@ class _MessageTile extends StatefulWidget {
   final ValueChanged<int> onShiftSwipe;
   final TextStyle textStyle;
   final double paragraphSpacing;
-  final List<String> imagePaths;
-  final int imageSlotCount;
+  final List<String?> imageSlots;
   final ChatImageCache? imageCache;
   final bool Function()? imageCanSave;
   final Listenable? imageInvalidation;
@@ -3520,12 +3503,64 @@ class _MessageTile extends StatefulWidget {
 class _MessageTileState extends State<_MessageTile> {
   static const int _foldThreshold = 12000;
   static const int _foldPreviewLength = 200;
+  static const String _slotMarker = '<div data-bbi-slot=""></div>';
   bool _expanded = false;
 
   @override
   void didUpdateWidget(covariant _MessageTile oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.result.text != widget.result.text) _expanded = false;
+  }
+
+  String _bindSlotMarkers(String text, DisplayRenderMode mode) {
+    var slot = 0;
+    return text.replaceAllMapped(_slotMarker, (_) {
+      final index = slot++;
+      return mode == DisplayRenderMode.html
+          ? '<div data-bbi-slot="$index"></div>'
+          : '<bbislot data-slot="$index"></bbislot>';
+    });
+  }
+
+  Widget _imageSlot(BuildContext context, int slot, {bool append = false}) {
+    final slots = widget.imageSlots;
+    if (slot < 0 || slot >= slots.length) return const SizedBox.shrink();
+    final path = slots[slot];
+    if (path != null) {
+      return Padding(
+        padding: EdgeInsets.only(top: append ? 8 : 0),
+        child: ChatImageTile(
+          key: ValueKey('chat-image-tile-${widget.message.index}-$slot-$path'),
+          cache: widget.imageCache,
+          path: path,
+          debugId: '${widget.message.index}-$slot-$path',
+          canSave: widget.imageCanSave,
+          invalidation: widget.imageInvalidation,
+        ),
+      );
+    }
+    // 多个缺失槽只显示一条提示，并放在第一个缺失槽的位置。
+    if (slot != slots.indexWhere((p) => p == null)) {
+      return const SizedBox.shrink();
+    }
+    return _pendingSlot(context, append: append);
+  }
+
+  Widget _pendingSlot(BuildContext context, {bool append = false}) {
+    final slots = widget.imageSlots;
+    final theme = Theme.of(context);
+    final pending = slots.where((p) => p == null).length;
+    final hasReady = slots.any((p) => p != null);
+    return Padding(
+      padding: EdgeInsets.only(top: append ? 6 : 0),
+      child: Text(
+        hasReady ? '还有 $pending 张配图尚未就绪，稍后会自动更新' : '配图尚未就绪，稍后会自动更新',
+        key: ValueKey('chat-image-pending-${widget.message.index}'),
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
   }
 
   Widget _buildBody(BuildContext context) {
@@ -3540,81 +3575,88 @@ class _MessageTileState extends State<_MessageTile> {
         ),
       );
     }
-    final full = result.text.replaceAll('<div data-bbi-slot=""></div>', '');
-    final hasText = full.trim().isNotEmpty;
+    final stripped = result.text.replaceAll(_slotMarker, '');
+    final hasText = stripped.trim().isNotEmpty;
     final foldable =
         result.mode == DisplayRenderMode.markdown &&
-        full.length > _foldThreshold;
-    // 折叠预览按用户可见的字素簇截取，不能从代理对或 ZWJ 表情序列中间切开。
-    final text = foldable && !_expanded
-        ? '${full.characters.take(_foldPreviewLength)}…'
-        : full;
-    final children = <Widget>[];
-    if (hasText) {
-      final rendered = result.mode == DisplayRenderMode.html
-          ? HtmlWidget(
-              text,
-              buildAsync: false,
-              textStyle: widget.textStyle,
-              onTapUrl: (_) async => false,
-            )
-          : SafeMarkdown(
-              text,
+        stripped.length > _foldThreshold;
+    final slots = widget.imageSlots;
+    if (foldable && !_expanded) {
+      // 折叠预览按用户可见的字素簇截取，不能从代理对或 ZWJ 表情序列中间切开。
+      final preview = '${stripped.characters.take(_foldPreviewLength)}…';
+      final children = <Widget>[
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SafeMarkdown(
+              preview,
               style: widget.textStyle,
               paragraphSpacing: widget.paragraphSpacing,
-            );
-      children.add(
-        foldable
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  rendered,
-                  TextButton(
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    child: Text(_expanded ? '收起' : '展开全文'),
-                  ),
-                ],
-              )
-            : rendered,
-      );
-    }
-    final images = widget.imagePaths;
-    for (var i = 0; i < images.length; i++) {
-      final path = images[i];
-      children.add(
-        Padding(
-          padding: EdgeInsets.only(top: children.isEmpty ? 0 : 8),
-          child: ChatImageTile(
-            key: ValueKey('chat-image-tile-${widget.message.index}-$i-$path'),
-            cache: widget.imageCache,
-            path: path,
-            debugId: '${widget.message.index}-$i-$path',
-            canSave: widget.imageCanSave,
-            invalidation: widget.imageInvalidation,
-          ),
-        ),
-      );
-    }
-    final pending = widget.imageSlotCount - images.length;
-    if (pending > 0) {
-      children.add(
-        Padding(
-          padding: EdgeInsets.only(top: children.isEmpty ? 0 : 6),
-          child: Text(
-            images.isEmpty ? '配图尚未就绪，稍后会自动更新' : '还有 $pending 张配图尚未就绪，稍后会自动更新',
-            key: ValueKey('chat-image-pending-${widget.message.index}'),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
             ),
-          ),
+            TextButton(
+              onPressed: () => setState(() => _expanded = true),
+              child: const Text('展开全文'),
+            ),
+          ],
         ),
+        for (var i = 0; i < slots.length; i++)
+          if (slots[i] != null) _imageSlot(context, i, append: true),
+        if (slots.any((p) => p == null)) _pendingSlot(context, append: true),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
       );
     }
-    if (children.isEmpty) return const SizedBox.shrink();
-    if (children.length == 1) return children.single;
+    if (!hasText && slots.isEmpty) return const SizedBox.shrink();
+    final bound = _bindSlotMarkers(result.text, result.mode);
+    final Widget rendered;
+    if (result.mode == DisplayRenderMode.html) {
+      rendered = HtmlWidget(
+        bound,
+        // HtmlWidget 只在 HTML 文本变化时重建 DOM；槽位内容从等待态变为
+        // 迟到图（或换路径）时文本本身不变，必须用槽位签名触发重建，
+        // 否则自定义 builder 仍保留旧的 pending 子树。
+        key: slots.isEmpty
+            ? null
+            : ValueKey(
+                'chat-image-slots-html-${widget.message.index}-'
+                '${slots.map((p) => p ?? '').join('|')}',
+              ),
+        buildAsync: false,
+        textStyle: widget.textStyle,
+        customWidgetBuilder: slots.isEmpty
+            ? null
+            : (element) {
+                if (element.localName != 'div') return null;
+                final raw = element.attributes['data-bbi-slot'];
+                if (raw == null) return null;
+                final slot = int.tryParse(raw);
+                if (slot == null) return null;
+                return _imageSlot(context, slot);
+              },
+        onTapUrl: (_) async => false,
+      );
+    } else {
+      rendered = SafeMarkdown(
+        bound,
+        style: widget.textStyle,
+        paragraphSpacing: widget.paragraphSpacing,
+        bbiSlotBuilder: slots.isEmpty
+            ? null
+            : (context, slot) => _imageSlot(context, slot),
+      );
+    }
+    if (!foldable) return rendered;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
+      children: [
+        rendered,
+        TextButton(
+          onPressed: () => setState(() => _expanded = false),
+          child: const Text('收起'),
+        ),
+      ],
     );
   }
 

@@ -287,4 +287,115 @@ void main() {
     );
     expect(chatImagePaths(message, swipeId: 1), isEmpty);
   });
+
+  test('chatImageSlots 按 slotSeq 返回固定长度槽位，缺失和越界项不挤压后续图片', () {
+    const second = '<bbi_image>dog</bbi_image>';
+    final message = _msg(
+      '前文$tag中间$second后文',
+      extra: _bucket([
+        {
+          'status': 'ready',
+          'prompt': second,
+          'path': '/user/images/dog-old.png',
+          'createdAt': 1,
+          'slotSeq': '1',
+        },
+        {
+          'status': 'failed',
+          'prompt': tag,
+          'path': '/user/images/failed.png',
+          'slotSeq': 0,
+        },
+        {
+          'status': 'ready',
+          'prompt': second,
+          'path': '/user/images/dog-new.png',
+          'createdAt': 5,
+          'slotSeq': 1,
+        },
+        {
+          'status': 'ready',
+          'prompt': tag,
+          'path': '/user/images/out-of-range.png',
+          'slotSeq': 9,
+        },
+        {
+          'status': 'ready',
+          'prompt': tag,
+          'path': '/user/images/negative.png',
+          'slotSeq': -1,
+        },
+      ]),
+    );
+    expect(chatImageSlots(message), [null, '/user/images/dog-new.png']);
+    expect(chatImageSlotCount(message), 2);
+    // 旧列表只表现有调用提供兼容；槽位排序/去重由 chatImageSlots 负责。
+    expect(chatImagePaths(message), contains('/user/images/dog-new.png'));
+  });
+
+  test('chatImageSlots 无完整 BBI 块返回空列表，全部未就绪保留占位', () {
+    expect(chatImageSlots(_msg('没有配图')), isEmpty);
+    final pending = _msg(
+      tag,
+      extra: _bucket([
+        {'status': 'pending', 'prompt': tag, 'slotSeq': 0},
+      ]),
+    );
+    expect(chatImageSlots(pending), [null]);
+  });
+
+  test('chatImageSlots 对显式正文与 swipe 区分，不借用另一版本图片', () {
+    const alt = '<bbi_image>alt</bbi_image>';
+    final message = _msg(
+      tag,
+      extra: {
+        'bbiImage': {
+          '0': {
+            's': [
+              {'status': 'ready', 'prompt': tag, 'path': '/user/images/v0.png'},
+            ],
+          },
+          '1': {
+            's': [
+              {
+                'status': 'ready',
+                'prompt': alt,
+                'path': '/user/images/v1.png',
+                'slotSeq': 0,
+              },
+            ],
+          },
+        },
+      },
+    );
+    expect(chatImageSlots(message, swipeId: 1, messageText: alt), [
+      '/user/images/v1.png',
+    ]);
+    expect(chatImageSlots(message, swipeId: 0, messageText: alt), [null]);
+  });
+
+  test('chatImageSlots 相同 prompt 重复出现仍占两个槽位', () {
+    final message = _msg(
+      '$tag\n\n$tag',
+      extra: _bucket([
+        {
+          'status': 'ready',
+          'prompt': tag,
+          'path': '/user/images/one.png',
+          'slotSeq': 0,
+        },
+        {
+          'status': 'ready',
+          'prompt': tag,
+          'path': '/user/images/two.png',
+          'slotSeq': 1,
+        },
+      ]),
+    );
+    expect(chatImageSlotCount(message), 2);
+    expect(chatImageSlots(message), [
+      '/user/images/one.png',
+      '/user/images/two.png',
+    ]);
+  });
 }

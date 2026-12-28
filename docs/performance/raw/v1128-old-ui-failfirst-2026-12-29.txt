@@ -1,0 +1,34 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: a value less than <98.0>
+  Actual: <172.0>
+   Which: is not a value less than <98.0>
+首槽图片应在 MIDDLE_TEXT 之前
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:1668:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 1668
+The test description was:
+  Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示

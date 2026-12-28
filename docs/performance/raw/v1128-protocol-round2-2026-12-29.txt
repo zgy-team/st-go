@@ -1,0 +1,13 @@
+00:00 +0: loading test/chat_images_test.dart
+00:00 +0: 对齐插件金样：同源、当前 swipe、当前 prompt、ready、合法扩展名
+00:00 +1: 无前导斜杠的 user/ 路径接受并规范化，非 ready/非字符串忽略
+00:00 +2: Issue #8：代码围栏/行内代码/注释/转义示例不计为真实配图槽位
+00:00 +3: tag 大小写/属性按完整原文匹配，多标签按 slotSeq 最新 createdAt 去重
+00:00 +4: 拒绝跨源、穿越、编码绕过、查询串、反斜杠与控制字符
+00:00 +5: 坏路径被忽略且不占据 slotSeq，避免顶掉合法图
+00:00 +6: 只读查看其他 swipe 时按显式正文与对应桶取图
+00:00 +7: chatImageSlots 按 slotSeq 返回固定长度槽位，缺失和越界项不挤压后续图片
+00:00 +8: chatImageSlots 无完整 BBI 块返回空列表，全部未就绪保留占位
+00:00 +9: chatImageSlots 对显式正文与 swipe 区分，不借用另一版本图片
+00:00 +10: chatImageSlots 相同 prompt 重复出现仍占两个槽位
+00:00 +11: All tests passed!

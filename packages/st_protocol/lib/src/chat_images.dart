@@ -84,27 +84,22 @@ String? normalizeChatImagePath(String? path) {
 int chatImageSlotCount(ChatMessage message, {String? messageText}) =>
     bbiImageBlocks(messageText ?? message.mes).length;
 
-/// 当前 swipe 应显示的配图路径（顺序与插件 `imagePaths` 一致）。
-///
-/// [swipeId] / [messageText] 缺省取消息当前 swipe；只读查看其他 swipe 时必须
-/// 同时传入该 swipe 的正文与该 swipe 下标对应的 `extra.bbiImage` 桶。
-List<String> chatImagePaths(
-  ChatMessage message, {
-  int? swipeId,
-  String? messageText,
-}) {
+({int slotCount, Set<String> tags, Map<Object, _FoundImage> found})
+_collectImages(ChatMessage message, {int? swipeId, String? messageText}) {
   final text = messageText ?? message.mes;
   final shownSwipe = swipeId ?? message.swipeId;
-  final tags = bbiImageBlocks(text).toSet();
-  if (tags.isEmpty) return const [];
+  final blocks = bbiImageBlocks(text);
+  final tags = blocks.toSet();
+  final slotCount = blocks.length;
+  final found = <Object, _FoundImage>{};
+  if (slotCount == 0) return (slotCount: 0, tags: tags, found: found);
   final extra = message.raw['extra'];
-  if (extra is! Map) return const [];
+  if (extra is! Map) return (slotCount: slotCount, tags: tags, found: found);
   final bbi = extra['bbiImage'];
-  if (bbi is! Map) return const [];
+  if (bbi is! Map) return (slotCount: slotCount, tags: tags, found: found);
   final bucket = bbi['$shownSwipe'];
-  if (bucket is! Map) return const [];
+  if (bucket is! Map) return (slotCount: slotCount, tags: tags, found: found);
 
-  final found = <Object, ({String path, num time})>{};
   for (final entries in bucket.values) {
     if (entries is! List) continue;
     for (final raw in entries) {
@@ -126,7 +121,59 @@ List<String> chatImagePaths(
       }
     }
   }
-  return [for (final item in found.values) item.path];
+  return (slotCount: slotCount, tags: tags, found: found);
+}
+
+/// 当前 swipe 应显示的配图路径（顺序与插件 `imagePaths` 一致）。
+///
+/// [swipeId] / [messageText] 缺省取消息当前 swipe；只读查看其他 swipe 时必须
+/// 同时传入该 swipe 的正文与该 swipe 下标对应的 `extra.bbiImage` 桶。
+List<String> chatImagePaths(
+  ChatMessage message, {
+  int? swipeId,
+  String? messageText,
+}) {
+  final collected = _collectImages(
+    message,
+    swipeId: swipeId,
+    messageText: messageText,
+  );
+  return [for (final item in collected.found.values) item.path];
+}
+
+/// 当前 swipe 每个 BBI 槽位的就绪图片路径；缺失/未就绪/失败为 null。
+///
+/// 列表下标即 `slotSeq`，长度等于正文中完整 BBI 块数量。渲染端按槽位把
+/// 已就绪图片放回原段落，并只在真实缺失槽位显示等待提示，不能再把全部
+/// 图片堆到楼尾。
+List<String?> chatImageSlots(
+  ChatMessage message, {
+  int? swipeId,
+  String? messageText,
+}) {
+  final collected = _collectImages(
+    message,
+    swipeId: swipeId,
+    messageText: messageText,
+  );
+  if (collected.slotCount == 0) return const [];
+  final slots = List<String?>.filled(collected.slotCount, null);
+  for (final entry in collected.found.entries) {
+    final rawKey = entry.key;
+    final int? seq;
+    if (rawKey is int) {
+      seq = rawKey;
+    } else if (rawKey is num && rawKey == rawKey.roundToDouble()) {
+      seq = rawKey.toInt();
+    } else if (rawKey is String) {
+      seq = int.tryParse(rawKey.trim());
+    } else {
+      seq = null;
+    }
+    if (seq == null || seq < 0 || seq >= collected.slotCount) continue;
+    slots[seq] = entry.value.path;
+  }
+  return slots;
 }
 
 num? _number(Object? v) {
@@ -134,3 +181,5 @@ num? _number(Object? v) {
   if (v is String) return num.tryParse(v);
   return null;
 }
+
+typedef _FoundImage = ({String path, num time});

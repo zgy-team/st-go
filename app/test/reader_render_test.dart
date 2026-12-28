@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/device_profile.dart';
@@ -13,6 +15,7 @@ import 'package:st_go/core/safe_markdown.dart';
 import 'package:st_go/core/session_store.dart';
 import 'package:st_go/core/sync_coordinator.dart';
 import 'package:st_go/features/reader/reader_page.dart';
+import 'package:st_go/features/reader/chat_image.dart';
 import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
 
@@ -123,6 +126,7 @@ Future<Widget> _scope({
   required AppDb db,
   required SyncCoordinator coordinator,
   ReaderCacheBudget? budget,
+  ChatImageCache? imageCache,
   Key? key,
   String avatar = 'alice.png',
   String baseUrl = 'https://st.test',
@@ -135,6 +139,8 @@ Future<Widget> _scope({
       repositoryProvider.overrideWithValue(repo),
       syncCoordinatorProvider.overrideWithValue(coordinator),
       if (budget != null) readerCacheBudgetProvider.overrideWithValue(budget),
+      if (imageCache != null)
+        chatImageCacheProvider.overrideWithValue(imageCache),
       initialSessionProvider.overrideWithValue(
         StoredSession(
           baseUrl: baseUrl,
@@ -1562,6 +1568,224 @@ void main() {
       expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
     } finally {
       coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示', (tester) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>BEFORE_TEXT\n\n'
+        '<bbi_image>FIRST_PROMPT</bbi_image>\n\n'
+        'MIDDLE_TEXT\n\n'
+        '<bbi_image>SECOND_PROMPT</bbi_image>\n\n'
+        'AFTER_TEXT</content>';
+    final base = _msg(0, false, rawBody);
+    final message = ChatMessage(
+      index: base.index,
+      name: base.name,
+      isUser: base.isUser,
+      sendDate: base.sendDate,
+      mes: base.mes,
+      swipeId: base.swipeId,
+      swipes: base.swipes,
+      raw: {
+        ...base.raw,
+        'extra': {
+          'bbiImage': {
+            '0': {
+              'first': [
+                {
+                  'status': 'ready',
+                  'prompt': '<bbi_image>FIRST_PROMPT</bbi_image>',
+                  'path': '/user/images/first.png',
+                  'slotSeq': 0,
+                  'createdAt': 1,
+                },
+              ],
+            },
+          },
+        },
+      },
+    );
+    final tempDir = Directory.systemTemp.createTempSync('stgo-bbi-slots-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [message];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final imageCache = ChatImageCache(
+      fetch: (path) async => base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3G7wAAAABJRU5ErkJggg==',
+      ),
+    );
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    double topOf(String text) {
+      final finder = find.textContaining(text, findRichText: true);
+      expect(finder, findsOneWidget, reason: '找不到正文段落 $text');
+      return tester.getTopLeft(finder).dy;
+    }
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+          imageCache: imageCache,
+        ),
+      );
+      final tileKey = const ValueKey(
+        'chat-image-tile-0-0-/user/images/first.png',
+      );
+      await _pumpUntil(
+        tester,
+        () => find.byKey(tileKey).evaluate().isNotEmpty,
+        reason: '第一槽配图完成渲染',
+      );
+
+      expect(
+        find.textContaining('FIRST_PROMPT', findRichText: true),
+        findsNothing,
+        reason: '配图提示词不得泄漏为正文',
+      );
+      expect(
+        find.textContaining('SECOND_PROMPT', findRichText: true),
+        findsNothing,
+        reason: '缺失图片的提示词也不得泄漏',
+      );
+      final before = topOf('BEFORE_TEXT');
+      final image = tester.getTopLeft(find.byKey(tileKey)).dy;
+      final middle = topOf('MIDDLE_TEXT');
+      final pending = tester
+          .getTopLeft(find.byKey(const ValueKey('chat-image-pending-0')))
+          .dy;
+      final after = topOf('AFTER_TEXT');
+      expect(image, greaterThan(before), reason: '首槽图片应在 BEFORE_TEXT 之后');
+      expect(image, lessThan(middle), reason: '首槽图片应在 MIDDLE_TEXT 之前');
+      expect(pending, greaterThan(middle), reason: '第二槽等待提示应在 MIDDLE_TEXT 之后');
+      expect(pending, lessThan(after), reason: '第二槽等待提示应在 AFTER_TEXT 之前');
+      expect(find.text('还有 1 张配图尚未就绪，稍后会自动更新'), findsOneWidget);
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      imageCache.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Issue #9 R2：HTML 模式 BBI 槽位也按原段落位置渲染', (tester) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content><div>HTML_BEFORE</div>'
+        '<bbi_image>HTML_FIRST</bbi_image>'
+        '<div>HTML_AFTER</div></content>';
+    final base = _msg(0, false, rawBody);
+    final message = ChatMessage(
+      index: base.index,
+      name: base.name,
+      isUser: base.isUser,
+      sendDate: base.sendDate,
+      mes: base.mes,
+      swipeId: base.swipeId,
+      swipes: base.swipes,
+      raw: {
+        ...base.raw,
+        'extra': {
+          'bbiImage': {
+            '0': {
+              'first': [
+                {
+                  'status': 'ready',
+                  'prompt': '<bbi_image>HTML_FIRST</bbi_image>',
+                  'path': '/user/images/html-first.png',
+                  'slotSeq': 0,
+                  'createdAt': 1,
+                },
+              ],
+            },
+          },
+        },
+      },
+    );
+    final tempDir = Directory.systemTemp.createTempSync('stgo-bbi-html-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [message];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final imageCache = ChatImageCache(
+      fetch: (path) async => base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3G7wAAAABJRU5ErkJggg==',
+      ),
+    );
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+          imageCache: imageCache,
+        ),
+      );
+      final tileKey = const ValueKey(
+        'chat-image-tile-0-0-/user/images/html-first.png',
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            find.byType(HtmlWidget).evaluate().isNotEmpty &&
+            find.byKey(tileKey).evaluate().isNotEmpty,
+        reason: 'HTML 模式和槽位配图完成渲染',
+      );
+      expect(find.byType(HtmlWidget), findsOneWidget);
+      final before = tester
+          .getTopLeft(find.textContaining('HTML_BEFORE', findRichText: true))
+          .dy;
+      final image = tester.getTopLeft(find.byKey(tileKey)).dy;
+      final after = tester
+          .getTopLeft(find.textContaining('HTML_AFTER', findRichText: true))
+          .dy;
+      expect(image, greaterThan(before));
+      expect(image, lessThan(after));
+      expect(
+        find.textContaining('HTML_FIRST', findRichText: true),
+        findsNothing,
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      imageCache.dispose();
       await db.close();
       tempDir.deleteSync(recursive: true);
     }

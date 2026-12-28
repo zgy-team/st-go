@@ -24,6 +24,7 @@ class SafeMarkdown extends StatelessWidget {
     this.style,
     this.sanitizeInput = false,
     this.paragraphSpacing,
+    this.bbiSlotBuilder,
   });
 
   final String data;
@@ -33,18 +34,32 @@ class SafeMarkdown extends StatelessWidget {
   /// 相邻段落之间的额外空白（逻辑像素）；为空时按正文字号取 1em。
   final double? paragraphSpacing;
 
+  /// 将阅读管线投影出的 BBI 槽位按原段落顺序渲染为受控图片。
+  final Widget Function(BuildContext context, int slot)? bbiSlotBuilder;
+
   @override
   Widget build(BuildContext context) {
     final source = sanitizeInput ? sanitizeHtml(data) : data;
     final fontSize = style?.fontSize ?? 14;
     final blockSpacing = paragraphSpacing ?? fontSize;
+    final slotBuilder = bbiSlotBuilder;
+    final htmlTags = slotBuilder == null
+        ? _safeHtmlTags
+        : <String, HtmlTag?>{
+            ..._safeHtmlTags,
+            'bbislot': HtmlTag.block((context, element) {
+              final slot = int.tryParse(element['data-slot'] ?? '');
+              if (slot == null) return const SizedBox.shrink();
+              return slotBuilder(context, slot);
+            }),
+          };
     return GptMarkdown(
       formatProseParagraphs(source),
       style: style,
       styleSheet: GptMarkdownStyleSheet(blockSpacing: blockSpacing),
       imageBuilder: (context, imageUrl, width, height) =>
           const _BlockedMarkdownImage(),
-      htmlTags: _safeHtmlTags,
+      htmlTags: htmlTags,
     );
   }
 }

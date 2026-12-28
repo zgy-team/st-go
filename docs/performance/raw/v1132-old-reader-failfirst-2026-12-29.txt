@@ -1,0 +1,38 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not contains 'WIDGET_HIDE_CONTENT_VISIBILITY'
+  Actual: '**CSS 隐藏容器**\n'
+            '\n'
+            '<div><p>WIDGET_HIDE_CONTENT_VISIBILITY</p></div>\n'
+            '\n'
+            '<span>WIDGET_VISIBLE_INLINE</span>\n'
+            '\n'
+            '<p>WIDGET_CV_VISIBLE</p>'
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:1828:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 1828
+The test description was:
+  Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏

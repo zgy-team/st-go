@@ -1,0 +1,11 @@
+Headless Chrome 159.0.8154.113 innerText/textContent probe for CSS content-visibility:hidden
+input observations:
+span (default inline): innerText "SPAN", width 41.95 -> visible
+span display:inline-block: innerText "", width 0 -> hidden
+span display:block: innerText "", width 1264 -> hidden
+div display:inline: innerText "DI", width 16.89 -> visible
+div display:flex: innerText "", width 1264 -> hidden
+p: innerText "" -> hidden
+td: innerText "" -> hidden
+details open: innerText "" -> hidden
+content-visibility:auto: visible

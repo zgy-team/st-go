@@ -269,5 +269,38 @@ void main() {
       expect(unclosed, 'BEFORE');
       expect(unclosed, isNot(contains('VISIBLE_AFTER')));
     });
+
+    test('content-visibility hidden 只隐藏可建立布局包含的容器', () {
+      final html = sanitizeHtml(
+        'A<div style="content-visibility:hidden">HIDE_BLOCK'
+        '<p>HIDE_NESTED</p></div>B'
+        '<p style="content-visibility : HIDDEN !important">HIDE_IMPORTANT</p>'
+        'C<span>VISIBLE_INLINE_SPAN</span>'
+        '<div style="display:inline;content-visibility:hidden">'
+        'VISIBLE_INLINE_DIV</div>'
+        '<span style="display:inline-block;content-visibility:hidden">'
+        'HIDE_INLINE_BLOCK</span>'
+        '<div style="display:contents;content-visibility:hidden">'
+        'VISIBLE_CONTENTS</div>'
+        '<span style="content-visibility:auto">VISIBLE_AUTO</span>'
+        '<div style="content-visibility:hidden;'
+        'content-visibility:visible !important">VISIBLE_IMPORTANT</div>'
+        '<div style="content-visibility:hidden !important;'
+        'content-visibility:visible">HIDE_IMPORTANT_WINS</div>D',
+      );
+      expect(html, contains('A'));
+      expect(html, contains('B'));
+      expect(html, contains('C'));
+      expect(html, contains('VISIBLE_INLINE_SPAN'));
+      expect(html, contains('VISIBLE_INLINE_DIV'));
+      expect(html, contains('VISIBLE_CONTENTS'));
+      expect(html, contains('VISIBLE_AUTO'));
+      expect(html, contains('VISIBLE_IMPORTANT'));
+      expect(html, contains('D'));
+      expect(html, isNot(contains('HIDE_BLOCK')));
+      expect(html, isNot(contains('HIDE_NESTED')));
+      expect(html, isNot(contains('HIDE_IMPORTANT')));
+      expect(html, isNot(contains('HIDE_INLINE_BLOCK')));
+    });
   });
 }

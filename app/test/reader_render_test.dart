@@ -1773,6 +1773,79 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS 隐藏容器**\n\n'
+        '<div style="content-visibility:hidden">'
+        '<p>WIDGET_HIDE_CONTENT_VISIBILITY</p></div>\n\n'
+        '<span style="display:inline;content-visibility:hidden">'
+        'WIDGET_VISIBLE_INLINE</span>\n\n'
+        '<p>WIDGET_CV_VISIBLE</p></content>';
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-content-visibility-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('WIDGET_CV_VISIBLE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'content-visibility 块的可见正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('WIDGET_CV_VISIBLE'));
+      expect(rendered.data, contains('WIDGET_CV_VISIBLE'));
+      expect(rendered.data, contains('WIDGET_VISIBLE_INLINE'));
+      expect(rendered.data, isNot(contains('WIDGET_HIDE_CONTENT_VISIBILITY')));
+      expect(
+        find.textContaining(
+          'WIDGET_HIDE_CONTENT_VISIBILITY',
+          findRichText: true,
+        ),
+        findsNothing,
+        reason: '块级 content-visibility:hidden 正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;

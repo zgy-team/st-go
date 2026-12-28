@@ -41,6 +41,74 @@ const Set<String> _rawTextTags = {
 
 const Set<String> _foreignContentTags = {'svg', 'math'};
 
+// content-visibility:hidden 只对可建立布局包含的元素生效；浏览器对纯 inline
+// 元素会忽略该声明（Chrome 探针见 docs/performance/raw/v1131-browser-hidden-probe）。
+const Set<String> _contentVisibilityBlockTags = {
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'body',
+  'caption',
+  'dd',
+  'details',
+  'dialog',
+  'div',
+  'dl',
+  'dt',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'head',
+  'header',
+  'html',
+  'li',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'summary',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'tr',
+  'ul',
+};
+
+const Set<String> _contentVisibilityLayoutDisplays = {
+  'block',
+  'flow-root',
+  'flex',
+  'grid',
+  'inline-block',
+  'inline-flex',
+  'inline-grid',
+  'inline-table',
+  'list-item',
+  'table',
+  'table-caption',
+  'table-cell',
+  'table-column',
+  'table-column-group',
+  'table-footer-group',
+  'table-header-group',
+  'table-row',
+  'table-row-group',
+};
+
 const Set<String> _allowedTags = {
   'p',
   'br',
@@ -275,7 +343,7 @@ String sanitizeHtml(String input) {
     // `<dialog/>正文</dialog>` 后代降级成可见正文。
     final selfClosing =
         _htmlVoidTags.contains(name) && attrsRaw.trimRight().endsWith('/');
-    final hidden = _hidesContent(attrsRaw);
+    final hidden = _hidesContent(name, attrsRaw);
 
     if (hidden && !_voidTags.contains(name)) {
       if (!selfClosing && !_htmlVoidTags.contains(name)) {
@@ -519,25 +587,27 @@ bool _isTagNameCodeUnit(int c) =>
     c == 58 ||
     c == 95;
 
-bool _hidesContent(String attrsRaw) {
+bool _hidesContent(String tag, String attrsRaw) {
   if (attrsRaw.isEmpty) return false;
   for (final m in _attrPattern.allMatches(attrsRaw)) {
     final key = m.group(1)!.toLowerCase();
     if (key == 'hidden') return true;
     if (key != 'style') continue;
     final value = m.group(2) ?? m.group(3) ?? m.group(4);
-    if (value != null && _styleHidesContent(value)) return true;
+    if (value != null && _styleHidesContent(value, tag)) return true;
   }
   return false;
 }
 
 /// 只识别可直接判断的隐藏声明；样式表中的复杂 class/继承规则保持可见。
-bool _styleHidesContent(String style) {
+bool _styleHidesContent(String style, String tag) {
   final cleaned = style.replaceAll(_cssCommentPattern, '').toLowerCase();
   String? display;
   var displayImportant = false;
   String? visibility;
   var visibilityImportant = false;
+  String? contentVisibility;
+  var contentVisibilityImportant = false;
   for (final part in cleaned.split(';')) {
     final colon = part.indexOf(':');
     if (colon < 0) continue;
@@ -556,11 +626,22 @@ bool _styleHidesContent(String style) {
       if (visibilityImportant && !important) continue;
       visibility = value;
       visibilityImportant = important;
+    } else if (property == 'content-visibility') {
+      if (contentVisibilityImportant && !important) continue;
+      contentVisibility = value;
+      contentVisibilityImportant = important;
     }
   }
-  return display == 'none' ||
-      visibility == 'hidden' ||
-      visibility == 'collapse';
+  if (display == 'none' || visibility == 'hidden' || visibility == 'collapse') {
+    return true;
+  }
+  if (contentVisibility != 'hidden') return false;
+  // 显式 display 决定是否可应用布局包含；纯 inline/contents 上浏览器忽略
+  // content-visibility，保持与浏览器一致的可见性。
+  if (display != null) {
+    return _contentVisibilityLayoutDisplays.contains(display);
+  }
+  return _contentVisibilityBlockTags.contains(tag);
 }
 
 String _sanitizeAttrs(String tag, String raw) {

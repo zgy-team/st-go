@@ -1,0 +1,121 @@
+
+=== round 1
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +1: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +2: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +3: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +4: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +5: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +6: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +7: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +8: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +9: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +21: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +22: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +23: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +24: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +25: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 示例和真实标签混合时只输出真实正文
+00:00 +26: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 示例和真实标签混合时只输出真实正文
+00:00 +27: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +28: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +29: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +30: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +31: test/reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 默认缺失提示保持兼容，自定义标签提示不回显原正文或默认标签
+00:00 +32: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +33: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +34: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +35: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +36: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +37: All tests passed!
+=== round 2
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +1: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +2: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +3: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +4: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +5: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +6: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +7: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +8: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +9: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +21: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +22: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +23: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +24: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:00 +25: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +26: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +27: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +28: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +29: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 raw style 内的伪闭合标签不提前结束正文，且 style 仍按既有契约过滤
+00:00 +30: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +31: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +32: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +33: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +34: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +35: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +36: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +37: All tests passed!
+=== round 3
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +1: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +2: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +3: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +4: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +5: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +6: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +7: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +8: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +9: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +21: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +22: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +23: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +24: test/fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +25: test/reader_tags_regression_test.dart: Issue #1 正文标签投影回归 转义标签与隐藏思考内的伪正文都不显示
+00:00 +26: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +27: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +28: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +29: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +30: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +31: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +32: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +33: test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +34: test/reader_tags_regression_test.dart: 围栏闭合行结束符与 st-remote 0.1.23 参考一致 孤立 CR、LS、PS 可结束闭合围栏，围栏后的真实正文不被吞
+00:00 +35: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +36: test/fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +37: All tests passed!

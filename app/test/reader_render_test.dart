@@ -1703,6 +1703,76 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：浏览器隐藏容器不在阅读器泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**遗留隐藏容器**\n\n'
+        '<noembed>WIDGET_HIDE_NOEMBED</noembed>\n\n'
+        '<noframes>WIDGET_HIDE_NOFRAMES</noframes>\n\n'
+        '<datalist><option>WIDGET_HIDE_DATALIST</option></datalist>\n\n'
+        '<progress value="1">WIDGET_HIDE_PROGRESS</progress>\n\n'
+        '<meter value="1">WIDGET_HIDE_METER</meter>\n\n'
+        '<fencedframe>WIDGET_HIDE_FENCEDFRAME</fencedframe>\n\n'
+        '<ruby>漢<rp>(</rp><rt>kan</rt></ruby>\n\n'
+        '<p>WIDGET_LEGACY_VISIBLE</p></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-noembed-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('WIDGET_LEGACY_VISIBLE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '遗留隐藏容器块的可见正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('WIDGET_LEGACY_VISIBLE'));
+      expect(rendered.data, contains('WIDGET_LEGACY_VISIBLE'));
+      expect(rendered.data, isNot(contains('WIDGET_HIDE_')));
+      expect(rendered.data, contains('漢kan'));
+      expect(rendered.data, isNot(contains('(')));
+      expect(
+        find.textContaining('WIDGET_HIDE_', findRichText: true),
+        findsNothing,
+        reason: '浏览器隐藏的原始文本与 fallback 容器正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;

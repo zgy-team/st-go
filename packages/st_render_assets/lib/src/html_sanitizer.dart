@@ -91,6 +91,8 @@ const Set<String> _removeWithContent = {
   'object',
   'embed',
   'noscript',
+  'noembed',
+  'noframes',
   'template',
   'svg',
   'math',
@@ -109,6 +111,14 @@ const Set<String> _removeWithContent = {
   'frameset',
   'frame',
   'xmp',
+  // 浏览器默认不展示这些元素的正文：datalist 仅作数据候选，
+  // progress/meter 用原生控件替代 fallback，fencedframe 是隔离文档，
+  // rp 是旧浏览器不支持 ruby 时才显示的括号回退文本。
+  'datalist',
+  'progress',
+  'meter',
+  'fencedframe',
+  'rp',
 };
 
 const Set<String> _allowedAttrs = {

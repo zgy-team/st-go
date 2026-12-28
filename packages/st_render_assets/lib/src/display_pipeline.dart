@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.14.0';
+const String rendererVersion = 'm1.15.0';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 

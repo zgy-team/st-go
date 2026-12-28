@@ -216,5 +216,58 @@ void main() {
       expect(closedAfterNested, 'AB<p>VISIBLE</p>');
       expect(closedAfterNested, isNot(contains('HIDE_')));
     });
+
+    test('浏览器不显示的 noembed/noframes 原始文本容器不泄漏正文', () {
+      final closed = sanitizeHtml(
+        'A<noembed>HIDE_NOEMBED<b>RAW_TEXT</b></noembed>'
+        'B<noFrames class="legacy">HIDE_NOFRAMES</noframes>C',
+      );
+      expect(closed, 'ABC');
+      expect(closed, isNot(contains('HIDE_')));
+      expect(closed, isNot(contains('RAW_TEXT')));
+    });
+
+    test('自闭合或未闭合的 noembed/noframes 仍按原始文本容器隐藏', () {
+      final selfClosing = sanitizeHtml(
+        'A<noembed/>HIDE_NOEMBED</noembed>'
+        'B<noframes/>HIDE_NOFRAMES</noframes>C',
+      );
+      expect(selfClosing, 'ABC');
+      expect(selfClosing, isNot(contains('HIDE_')));
+
+      final unclosed = sanitizeHtml(
+        'A<noembed>HIDE_UNCLOSED<div>VISIBLE_AFTER</div>',
+      );
+      expect(unclosed, 'A');
+      expect(unclosed, isNot(contains('VISIBLE_AFTER')));
+    });
+
+    test('浏览器不显示的 fallback 与数据列表容器不泄漏正文', () {
+      final html = sanitizeHtml(
+        'A<datalist><option>HIDE_DATALIST</option></datalist>B'
+        '<progress value="1">HIDE_PROGRESS</progress>C'
+        '<meter value="1">HIDE_METER</meter>D'
+        '<fencedframe>HIDE_FENCEDFRAME</fencedframe>E'
+        '<ruby>漢<rp>(</rp><rt>kan</rt></ruby>F',
+      );
+      expect(html, contains('A'));
+      expect(html, contains('B'));
+      expect(html, contains('C'));
+      expect(html, contains('D'));
+      expect(html, contains('E'));
+      expect(html, contains('漢kan'));
+      expect(html, contains('F'));
+      expect(html, isNot(contains('HIDE_')));
+      expect(html, isNot(contains('(')));
+      expect(html, isNot(contains(')')));
+    });
+
+    test('未闭合的 datalist/progress fallback 容器隐藏到结尾', () {
+      final unclosed = sanitizeHtml(
+        'BEFORE<datalist><option>HIDE_DATALIST<div>VISIBLE_AFTER</div>',
+      );
+      expect(unclosed, 'BEFORE');
+      expect(unclosed, isNot(contains('VISIBLE_AFTER')));
+    });
   });
 }

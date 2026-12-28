@@ -25,6 +25,22 @@ const Set<String> _htmlVoidTags = {
   'wbr',
 };
 
+// HTML 解析器把这些元素的内容当作原文/RCDATA，内部的同名开始标签只是文本，
+// 第一个匹配的结束标签即可关闭整个元素。
+const Set<String> _rawTextTags = {
+  'script',
+  'style',
+  'xmp',
+  'iframe',
+  'noembed',
+  'noframes',
+  'noscript',
+  'textarea',
+  'title',
+};
+
+const Set<String> _foreignContentTags = {'svg', 'math'};
+
 const Set<String> _allowedTags = {
   'p',
   'br',
@@ -244,7 +260,11 @@ String sanitizeHtml(String input) {
     }
     name = open.group(1)!.toLowerCase();
     final attrsRaw = open.group(2) ?? '';
-    final selfClosing = attrsRaw.trimRight().endsWith('/');
+    // HTML5 忽略非 void/外来元素上的自闭合斜杠；不能据此把
+    // `<div hidden/>正文</div>`、`<script/>正文</script>` 或未展开的
+    // `<dialog/>正文</dialog>` 后代降级成可见正文。
+    final selfClosing =
+        _htmlVoidTags.contains(name) && attrsRaw.trimRight().endsWith('/');
     final hidden = _hidesContent(attrsRaw);
 
     if (hidden && !_voidTags.contains(name)) {
@@ -322,6 +342,9 @@ int _findTagEnd(String input, int start) {
   String name,
 ) {
   final lowerName = name.toLowerCase();
+  if (_rawTextTags.contains(lowerName)) {
+    return _rawTextBounds(input, from, lowerName);
+  }
   var depth = 1;
   var i = from;
   final n = input.length;
@@ -365,16 +388,57 @@ int _findTagEnd(String input, int start) {
       j++;
     }
     final tag = input.substring(start, j).toLowerCase();
+    if (!closing && _rawTextTags.contains(tag)) {
+      // 隐藏容器里的原始文本子元素会吞掉内部的同名/外层闭合标签文本，
+      // 不能让其中的字面 `</div>` 提前结束外层隐藏。
+      i = _rawTextBounds(input, gt + 1, tag).end;
+      continue;
+    }
     if (tag == lowerName) {
       if (closing) {
         depth--;
         if (depth <= 0) return (closeStart: lt, end: gt + 1);
-      } else if (!input.substring(lt, gt + 1).trimRight().endsWith('/>') &&
-          !_htmlVoidTags.contains(tag)) {
+      } else if (!_htmlVoidTags.contains(tag) &&
+          !(_foreignContentTags.contains(tag) &&
+              input.substring(lt, gt + 1).trimRight().endsWith('/>'))) {
         depth++;
       }
     }
     i = gt + 1;
+  }
+  return (closeStart: -1, end: n);
+}
+
+({int closeStart, int end}) _rawTextBounds(
+  String input,
+  int from,
+  String lowerName,
+) {
+  var i = from;
+  final n = input.length;
+  while (i < n) {
+    final lt = input.indexOf('<', i);
+    if (lt < 0 || lt + 2 >= n) {
+      return (closeStart: -1, end: n);
+    }
+    i = lt + 1;
+    if (input.codeUnitAt(i) != 47) continue;
+    i++;
+    while (i < n && _isTagWhitespace(input.codeUnitAt(i))) {
+      i++;
+    }
+    final start = i;
+    while (i < n && _isTagNameCodeUnit(input.codeUnitAt(i))) {
+      i++;
+    }
+    if (input.substring(start, i).toLowerCase() != lowerName) continue;
+    if (i < n) {
+      final next = input.codeUnitAt(i);
+      if (next != 62 && next != 47 && !_isTagWhitespace(next)) continue;
+    }
+    final gt = _findTagEnd(input, lt);
+    if (gt < 0) return (closeStart: -1, end: n);
+    return (closeStart: lt, end: gt + 1);
   }
   return (closeStart: -1, end: n);
 }

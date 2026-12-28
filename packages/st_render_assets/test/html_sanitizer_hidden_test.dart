@@ -143,10 +143,63 @@ void main() {
         '<dialog data-open="yes"><p>HIDE_DATA_OPEN</p></dialog>'
         '<dialog open hidden><p>HIDE_HIDDEN</p></dialog>'
         '<dialog open style="display:none"><p>HIDE_STYLE</p></dialog>'
-        '<dialog/>TAIL',
+        '<dialog open/>OPEN_SELF_CLOSING</dialog>',
       );
-      expect(open, '<p>OPEN_DIALOG</p>TAIL');
+      expect(open, '<p>OPEN_DIALOG</p>OPEN_SELF_CLOSING');
       expect(open, isNot(contains('HIDE_')));
+    });
+
+    test('非 void 的自闭合隐藏/危险容器按 HTML 开始标签隐藏后代', () {
+      final html = sanitizeHtml(
+        'A<div hidden/>HIDE_DIV</div>'
+        'B<span style="visibility:hidden"/>HIDE_SPAN</span>'
+        'C<dialog/>HIDE_DIALOG</dialog>'
+        'D<details/>HIDE_DETAILS</details>'
+        'E<script/>HIDE_SCRIPT</script>'
+        'F<style/>HIDE_STYLE</style>'
+        'G<iframe/>HIDE_IFRAME</iframe>'
+        'H<template/>HIDE_TEMPLATE</template>I',
+      );
+      expect(html, 'ABCDEFGHI');
+      expect(html, isNot(contains('HIDE_')));
+    });
+
+    test('隐藏容器内同名的 HTML 自闭合写法不提前结束外层隐藏', () {
+      final html = sanitizeHtml(
+        'A<div hidden><div/>HIDE_DIV_INNER</div>STILL_HIDDEN</div>'
+        'B<dialog><dialog/>HIDE_DIALOG_INNER</dialog>'
+        'STILL_DIALOG_HIDDEN</dialog>C',
+      );
+      expect(html, 'ABC');
+      expect(html, isNot(contains('HIDE_')));
+      expect(html, isNot(contains('STILL_')));
+    });
+
+    test('隐藏容器内的原始文本结束标记不会提前结束外层隐藏', () {
+      final html = sanitizeHtml(
+        'A<div hidden><script>"</div><b>HIDE_SCRIPT_TEXT</b>"</script>'
+        '<span>HIDE_DIV_AFTER</span></div>B',
+      );
+      expect(html, 'AB');
+      expect(html, isNot(contains('HIDE_')));
+    });
+
+    test('带 open 的非 void 自闭合容器仍保留可见正文', () {
+      final html = sanitizeHtml(
+        '<details open/>OPEN_DETAILS</details>'
+        '<dialog open/>OPEN_DIALOG</dialog>',
+      );
+      expect(html, '<details open>OPEN_DETAILS</details>OPEN_DIALOG');
+    });
+
+    test('原始文本容器与外来内容的嵌套边界不吞掉后续可见正文', () {
+      final html = sanitizeHtml(
+        'A<script><script/>HIDE_SCRIPT</script>B'
+        '<style><style/>HIDE_STYLE</style>C'
+        '<svg><svg/></svg>D',
+      );
+      expect(html, 'ABCD');
+      expect(html, isNot(contains('HIDE_')));
     });
 
     test('未闭合或嵌套同名的未展开 dialog 不泄漏后续正文', () {

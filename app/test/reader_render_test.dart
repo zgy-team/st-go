@@ -1639,6 +1639,70 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：非 void 自闭合隐藏容器不在阅读器泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**自闭合隐藏**\n\n'
+        '<div hidden/>WIDGET_HIDE_DIV</div>\n\n'
+        '<dialog/>WIDGET_HIDE_DIALOG</dialog>\n\n'
+        '<details/>WIDGET_HIDE_DETAILS</details>\n\n'
+        '<p>WIDGET_SELFCLOSING_VISIBLE</p></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-selfclosing-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('WIDGET_SELFCLOSING_VISIBLE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '可见正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('WIDGET_SELFCLOSING_VISIBLE'));
+      expect(rendered.data, contains('WIDGET_SELFCLOSING_VISIBLE'));
+      expect(rendered.data, isNot(contains('WIDGET_HIDE_')));
+      expect(
+        find.textContaining('WIDGET_HIDE_', findRichText: true),
+        findsNothing,
+        reason: '自闭合非 void 隐藏容器不得把后代正文降级为可见',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;

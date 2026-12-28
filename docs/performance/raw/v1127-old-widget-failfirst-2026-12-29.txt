@@ -1,0 +1,36 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：未展开 details 的正文不在阅读器显示
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not contains 'DETAILS_HIDDEN_BODY'
+  Actual: '**阅读详情**\n'
+            '\n'
+            '<details><summary>DETAILS_SUMMARY</summary><p>DETAILS_HIDDEN_BODY</p></details><details
+open><summary>OPEN_SUMMARY</summary><p>OPEN_DETAILS_BODY</p></details>'
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:1553:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 1553
+The test description was:
+  Issue #9 R3：未展开 details 的正文不在阅读器显示
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: Issue #9 R3：未展开 details 的正文不在阅读器显示 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：未展开 details 的正文不在阅读器显示
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R3：未展开 details 的正文不在阅读器显示
+

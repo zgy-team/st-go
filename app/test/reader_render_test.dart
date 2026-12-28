@@ -1498,4 +1498,72 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：未展开 details 的正文不在阅读器显示', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**阅读详情**\n\n'
+        '<details><summary>DETAILS_SUMMARY</summary>'
+        '<p>DETAILS_HIDDEN_BODY</p></details>'
+        '<details open><summary>OPEN_SUMMARY</summary>'
+        '<p>OPEN_DETAILS_BODY</p></details></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-details-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => tester
+            .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+            .any((w) => w.data.contains('DETAILS_SUMMARY')),
+        reason: 'details 内容完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('DETAILS_SUMMARY'));
+      expect(rendered.data, contains('DETAILS_SUMMARY'));
+      expect(rendered.data, contains('OPEN_SUMMARY'));
+      expect(rendered.data, contains('OPEN_DETAILS_BODY'));
+      expect(rendered.data, isNot(contains('DETAILS_HIDDEN_BODY')));
+      expect(
+        find.textContaining('DETAILS_HIDDEN_BODY', findRichText: true),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('OPEN_DETAILS_BODY', findRichText: true),
+        findsOneWidget,
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

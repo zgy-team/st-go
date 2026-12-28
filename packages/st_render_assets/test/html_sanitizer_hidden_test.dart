@@ -88,5 +88,45 @@ void main() {
       expect(html, isNot(contains('HIDE_')));
       expect(html, contains('VISIBLE_WINS'));
     });
+
+    test('未展开的 details 只保留首个 summary，隐藏其余正文', () {
+      final html = sanitizeHtml(
+        'BEFORE<details class="card"><summary>SUMMARY_TEXT</summary>'
+        '<p>HIDE_DETAILS_BODY</p><details><summary>HIDE_NESTED</summary>'
+        '<span>HIDE_NESTED_BODY</span></details></details>AFTER',
+      );
+      expect(html, contains('BEFORE'));
+      expect(html, contains('SUMMARY_TEXT'));
+      expect(html, contains('AFTER'));
+      expect(html, isNot(contains('HIDE_')));
+      expect(html, isNot(contains('open')));
+    });
+
+    test('展开的 details 保留 open 与正文；缺失 summary 的未展开详情隐藏正文', () {
+      final open = sanitizeHtml(
+        '<details open="false"><summary>OPEN_SUMMARY</summary>'
+        '<p>OPEN_BODY</p></details>',
+      );
+      expect(open, contains('<details open>'));
+      expect(open, contains('OPEN_SUMMARY'));
+      expect(open, contains('OPEN_BODY'));
+
+      final noSummary = sanitizeHtml(
+        '<details><p>HIDE_NO_SUMMARY</p></details><p>VISIBLE</p>',
+      );
+      expect(noSummary, contains('VISIBLE'));
+      expect(noSummary, isNot(contains('HIDE_NO_SUMMARY')));
+    });
+
+    test('未闭合的未展开 details 隐藏到结尾，不泄漏后续内容', () {
+      final html = sanitizeHtml(
+        'BEFORE<details><summary>ONLY_SUMMARY</summary>'
+        '<p>HIDE_UNCLOSED_BODY</p>TAIL_HIDDEN',
+      );
+      expect(html, contains('BEFORE'));
+      expect(html, contains('ONLY_SUMMARY'));
+      expect(html, isNot(contains('HIDE_UNCLOSED_BODY')));
+      expect(html, isNot(contains('TAIL_HIDDEN')));
+    });
   });
 }

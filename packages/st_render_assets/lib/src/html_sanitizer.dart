@@ -261,6 +261,22 @@ String sanitizeHtml(String input) {
     if (!_allowedTags.contains(name)) {
       continue;
     }
+    if (name == 'details' && !selfClosing && !_hasOpenAttribute(attrsRaw)) {
+      // Flutter 的静态 HTML 渲染器不会折叠 details；未展开时仅保留首个
+      // summary，隐藏其余正文，避免把折叠区里的元信息直接展示出来。
+      final bounds = _elementBounds(input, i, 'details');
+      final bodyEnd = bounds.closeStart >= 0 ? bounds.closeStart : n;
+      final summary = _leadingSummary(input, i, bodyEnd);
+      if (summary.found) {
+        out.write(
+          '<details${_sanitizeAttrs('details', attrsRaw)}>'
+          '<summary${_sanitizeAttrs('summary', summary.attrsRaw)}>'
+          '${sanitizeHtml(summary.inner)}</summary></details>',
+        );
+      }
+      i = bounds.end;
+      continue;
+    }
     if (_voidTags.contains(name)) {
       if (!hidden) out.write('<$name>');
       continue;
@@ -295,34 +311,38 @@ int _findTagEnd(String input, int start) {
   return -1;
 }
 
-int _skipElement(String input, int from, String name) {
+({int closeStart, int end}) _elementBounds(
+  String input,
+  int from,
+  String name,
+) {
   final lowerName = name.toLowerCase();
   var depth = 1;
   var i = from;
   final n = input.length;
   while (i < n) {
     final lt = input.indexOf('<', i);
-    if (lt < 0) return n;
+    if (lt < 0) return (closeStart: -1, end: n);
     if (input.startsWith('<!--', lt)) {
       final end = input.indexOf('-->', lt + 4);
-      if (end < 0) return n;
+      if (end < 0) return (closeStart: -1, end: n);
       i = end + 3;
       continue;
     }
     if (input.startsWith('<![CDATA[', lt)) {
       final end = input.indexOf(']]>', lt + 9);
-      if (end < 0) return n;
+      if (end < 0) return (closeStart: -1, end: n);
       i = end + 3;
       continue;
     }
-    if (lt + 1 >= n) return n;
+    if (lt + 1 >= n) return (closeStart: -1, end: n);
     final next = input.codeUnitAt(lt + 1);
     if (next != 47 && next != 33 && next != 63 && !_isTagNameCodeUnit(next)) {
       i = lt + 1;
       continue;
     }
     final gt = _findTagEnd(input, lt);
-    if (gt < 0) return n;
+    if (gt < 0) return (closeStart: -1, end: n);
     var j = lt + 1;
     var closing = false;
     if (input.codeUnitAt(j) == 47) {
@@ -343,7 +363,7 @@ int _skipElement(String input, int from, String name) {
     if (tag == lowerName) {
       if (closing) {
         depth--;
-        if (depth <= 0) return gt + 1;
+        if (depth <= 0) return (closeStart: lt, end: gt + 1);
       } else if (!input.substring(lt, gt + 1).trimRight().endsWith('/>') &&
           !_htmlVoidTags.contains(tag)) {
         depth++;
@@ -351,7 +371,63 @@ int _skipElement(String input, int from, String name) {
     }
     i = gt + 1;
   }
-  return n;
+  return (closeStart: -1, end: n);
+}
+
+int _skipElement(String input, int from, String name) =>
+    _elementBounds(input, from, name).end;
+
+bool _hasOpenAttribute(String attrsRaw) {
+  for (final m in _attrPattern.allMatches(attrsRaw)) {
+    if (m.group(1)!.toLowerCase() == 'open') return true;
+  }
+  return false;
+}
+
+({bool found, String attrsRaw, String inner}) _leadingSummary(
+  String input,
+  int start,
+  int end,
+) {
+  var pos = start;
+  while (pos < end) {
+    final lt = input.indexOf('<', pos);
+    if (lt < 0 || lt >= end) break;
+    if (input.startsWith('<!--', lt)) {
+      final close = input.indexOf('-->', lt + 4);
+      if (close < 0 || close + 3 > end) break;
+      pos = close + 3;
+      continue;
+    }
+    if (input.startsWith('<!', lt) || input.startsWith('<?', lt)) {
+      final gt = _findTagEnd(input, lt);
+      if (gt < 0 || gt >= end) break;
+      pos = gt + 1;
+      continue;
+    }
+    final gt = _findTagEnd(input, lt);
+    if (gt < 0 || gt >= end) break;
+    final raw = input.substring(lt, gt + 1);
+    if (raw.startsWith('</')) break;
+    final open = _openTagPattern.firstMatch(raw);
+    if (open == null) break;
+    final name = open.group(1)!.toLowerCase();
+    if (name != 'summary') break;
+    final attrsRaw = open.group(2) ?? '';
+    if (attrsRaw.trimRight().endsWith('/') || _htmlVoidTags.contains(name)) {
+      return (found: true, attrsRaw: attrsRaw, inner: '');
+    }
+    final bounds = _elementBounds(input, gt + 1, 'summary');
+    final innerEnd = bounds.closeStart < 0 || bounds.closeStart > end
+        ? end
+        : bounds.closeStart;
+    return (
+      found: true,
+      attrsRaw: attrsRaw,
+      inner: input.substring(gt + 1, innerEnd),
+    );
+  }
+  return (found: false, attrsRaw: '', inner: '');
 }
 
 bool _isTagWhitespace(int c) => c == 32 || c == 9 || c == 10 || c == 13;

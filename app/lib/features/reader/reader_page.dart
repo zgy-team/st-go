@@ -1584,6 +1584,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         if (!online) _loadingFresh = false;
       });
     });
+    // 电脑页或通知入口可能已在同一协调器中登记了待定任务；进入该聊天的
+    // 阅读器必须从协调器恢复占用状态，否则会用空 _pending 放行重复发送。
+    final existingPending = next.pendingFor(_target);
+    if (existingPending != null &&
+        existingPending.state != PendingRequestState.acknowledged) {
+      _pending = existingPending;
+      _sendStatus = describePendingRequest(existingPending);
+    }
     scheduleMicrotask(_loadDraft);
     final repo = ref.read(repositoryProvider);
     _renderRepo = repo;

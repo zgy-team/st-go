@@ -1,0 +1,47 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_pending_bind_test.dart
+00:00 +0 -1: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_test.dart [E]
+  Failed to load "T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_test.dart": Does not exist.
+00:00 +0 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_pending_bind_test.dart: (setUpAll)
+00:00 +0 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_pending_bind_test.dart: 绑定已有待定任务的协调器时，阅读器恢复占用提示并阻止重复发送
+00:01 +1 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_pending_bind_test.dart: (tearDownAll)
+00:02 +1 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: (setUpAll)
+00:02 +1 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:03 +2 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 长按楼层加入本地书签（可选名称）、查看列表并移除；全程零远端写入
+00:04 +3 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +4 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:04 +5 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:05 +6 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器免刷新接收文字、电脑主动更新和迟到图，保留草稿与搜索
+00:05 +7 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+00:05 +8 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 失效书签命中本地缓存时仍回退本账号旧续读位置并保留提示
+00:05 +9 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 电脑追加新楼层时累计提示新内容，不打断阅读，点击后定位最新
+00:05 +10 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:05 +11 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 有效书签优先于旧续读记录，不因加载回退数据而错跳旧位置
+00:05 +12 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器离线时手动刷新清除加载条、恢复刷新按钮且不发起网络 observe
+00:05 +13 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 原楼时间戳不唯一时拒绝加入书签，不猜测引用其他楼层
+00:06 +14 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 快照只改一楼或尾部追加时，未变化楼层复用 Widget 不重建
+00:06 +15 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签页返回后重新读取列表，已删除书签不残留
+00:06 +16 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签页返回后重新读取列表，已删除书签不残留
+00:06 +17 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 跨聊天书签页返回后重新读取列表，已删除书签不残留
+00:06 +18 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: minDepth 1 的显示正则下电脑追加新楼仍按新深度免刷新重渲染
+00:06 +19 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天打开书签恢复书签候选 swipe，不被旧只读候选覆盖
+00:07 +20 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 被另一聊天路由覆盖再返回后自动恢复同步并接收文字与迟到图
+00:07 +21 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:07 +22 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:07 +23 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 同聊天书签滚动定位期间前楼插入到达新快照，仍落到书签原楼并保存目标位置
+00:07 +24 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 草稿读取挂起时清空输入并退出，旧草稿必须删除
+00:07 +25 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 较早发起的书签列表读取迟到返回时，不覆盖较新的列表和楼层菜单
+00:07 +26 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 较早发起的书签列表读取迟到返回时，不覆盖较新的列表和楼层菜单
+00:07 +27 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:08 +28 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 清空已加载草稿后立即切换，旧仓库草稿在切换前删除
+00:08 +29 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时保留输入与草稿，确认接单后才清空且不会重复发送
+00:08 +30 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 无法自动化核对的旧请求继续阻断发送，人工解除后保留新草稿且可正常发送
+00:08 +31 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 入队超时后用户继续修改，确认接单不得清掉新输入与新草稿
+00:08 +32 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 阅读器真实搜索入口的摘要不切断 ZWJ 表情字素簇
+00:08 +33 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索只命中当前显示正文，不暴露思考脚本和缺失楼示例
+00:09 +34 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 搜索命中显示正则新增词，正则更新后失效旧摘要
+00:09 +35 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 真实搜索入口按查询空白匹配显示正文中的连续空白
+00:09 +36 -1: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: (tearDownAll)
+00:09 +36 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_test.dart: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_test.dart

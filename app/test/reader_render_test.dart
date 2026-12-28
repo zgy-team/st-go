@@ -1573,6 +1573,72 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：未展开 dialog 的正文不在阅读器显示', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**对话窗口**\n\n'
+        '<dialog class="modal"><p>DIALOG_HIDDEN_BODY</p></dialog>'
+        '<dialog open="false"><p>DIALOG_OPEN_BODY</p></dialog>'
+        '<dialog><p>DIALOG_NESTED_OUTER</p>'
+        '<dialog open><p>DIALOG_NESTED_INNER</p></dialog></dialog></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-dialog-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('DIALOG_OPEN_BODY', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '展开 dialog 的正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('DIALOG_OPEN_BODY'));
+      expect(rendered.data, contains('DIALOG_OPEN_BODY'));
+      expect(rendered.data, isNot(contains('DIALOG_HIDDEN_BODY')));
+      expect(rendered.data, isNot(contains('DIALOG_NESTED_OUTER')));
+      expect(rendered.data, isNot(contains('DIALOG_NESTED_INNER')));
+      expect(
+        find.textContaining('DIALOG_', findRichText: true),
+        findsOneWidget,
+        reason: '仅展开 dialog 的正文可见，未展开及嵌套内容不能显示',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #9 R2：BBI 槽位按原段落顺序插入图片与等待提示', (tester) async {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;

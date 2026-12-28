@@ -61,10 +61,10 @@ void main() {
       // 请求 key 与渲染 key 随版本金样更新，旧派生缓存键自然失效。
       // v1.96.0：缓存 key 改为长度前缀字段编码，避免分隔符歧义；
       // v1.124.0（Issue #9 R2 混排 Markdown/HTML 与代码字面保护）：
-      // v1.127 未展开 details 隐藏正文语义变化，rendererVersion 升至 m1.12.0，
+      // v1.129 未展开 dialog 隐藏正文语义变化，rendererVersion 升至 m1.13.0，
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), 'b39187423b4e4203');
-      expect(result.cacheKey, '060bbc4c6dfbb6c4');
+      expect(computeRequestKey(request), '3dd3b17f6855ce7a');
+      expect(result.cacheKey, '2b27eb1449d8933b');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

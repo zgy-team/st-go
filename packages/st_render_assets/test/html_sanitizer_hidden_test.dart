@@ -128,5 +128,40 @@ void main() {
       expect(html, isNot(contains('HIDE_UNCLOSED_BODY')));
       expect(html, isNot(contains('TAIL_HIDDEN')));
     });
+
+    test('未展开的 dialog 隐藏嵌套内容，展开态只去标签保留正文', () {
+      final closed = sanitizeHtml(
+        'BEFORE<dialog class="modal"><p>HIDE_DIALOG</p>'
+        '<dialog open="false"><p>HIDE_NESTED_OPEN</p></dialog></dialog>AFTER',
+      );
+      expect(closed, 'BEFOREAFTER');
+      expect(closed, isNot(contains('HIDE_')));
+      expect(closed, isNot(contains('dialog')));
+
+      final open = sanitizeHtml(
+        '<DIALOG open="false"><p>OPEN_DIALOG</p></DIALOG>'
+        '<dialog data-open="yes"><p>HIDE_DATA_OPEN</p></dialog>'
+        '<dialog open hidden><p>HIDE_HIDDEN</p></dialog>'
+        '<dialog open style="display:none"><p>HIDE_STYLE</p></dialog>'
+        '<dialog/>TAIL',
+      );
+      expect(open, '<p>OPEN_DIALOG</p>TAIL');
+      expect(open, isNot(contains('HIDE_')));
+    });
+
+    test('未闭合或嵌套同名的未展开 dialog 不泄漏后续正文', () {
+      final unclosed = sanitizeHtml(
+        'BEFORE<dialog><div>HIDE_UNCLOSED</div><dialog>HIDE_INNER',
+      );
+      expect(unclosed, 'BEFORE');
+      expect(unclosed, isNot(contains('HIDE_')));
+
+      final closedAfterNested = sanitizeHtml(
+        'A<dialog><dialog><span>HIDE_NESTED_BODY</span></dialog>'
+        '<p>HIDE_AFTER_NESTED</p></dialog>B<p>VISIBLE</p>',
+      );
+      expect(closedAfterNested, 'AB<p>VISIBLE</p>');
+      expect(closedAfterNested, isNot(contains('HIDE_')));
+    });
   });
 }

@@ -258,6 +258,11 @@ String sanitizeHtml(String input) {
       i = _skipElement(input, i, name);
       continue;
     }
+    if (name == 'dialog' && !selfClosing && !_hasOpenAttribute(attrsRaw)) {
+      // 浏览器不显示未展开的 dialog；不能把它的后代降级成可见正文。
+      i = _skipElement(input, i, 'dialog');
+      continue;
+    }
     if (!_allowedTags.contains(name)) {
       continue;
     }

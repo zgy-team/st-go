@@ -1362,4 +1362,70 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R2：内联隐藏样式与 hidden 正文不在阅读器显示', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**可见正文**\n\n'
+        '<span style="display:none">HIDE_INLINE_STYLE</span>\n\n'
+        '<div style="visibility: hidden">HIDE_VISIBILITY</div>\n\n'
+        '<div hidden>HIDE_BOOL<span>HIDE_CHILD</span></div>\n\n'
+        '结尾可见</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-hidden-html-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => tester
+            .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+            .any((w) => w.data.contains('可见正文')),
+        reason: '隐藏样式正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('可见正文'));
+      expect(rendered.data, contains('**可见正文**'));
+      expect(rendered.data, contains('结尾可见'));
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(find.textContaining('可见正文', findRichText: true), findsOneWidget);
+      expect(find.textContaining('结尾可见', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: 'display:none / visibility:hidden / hidden 的内容不能显示',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

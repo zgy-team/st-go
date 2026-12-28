@@ -1,0 +1,17 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +1: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +2: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +3: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +4: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +5: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +6: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +6: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:00 +7: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 文档识别/围栏投影与配图提示替换不逐次编译静态正则
+00:00 +8: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +9: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 正文标签投影与 unwrap 热路径不在函数体内构造 RegExp
+00:00 +10: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 危险容器跳过、被动正文剥离与围栏关闭不逐次构造 RegExp
+00:00 +11: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 围栏关闭识别保持 0-3 空格缩进、长度、空白与 CRLF 语义
+00:00 +12: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 被动正文剥离与嵌套危险容器跳过多轮保持一致
+00:00 +13: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (tearDownAll)
+00:00 +13: All tests passed!

@@ -8,6 +8,22 @@ const String omittedDocument = '此楼含交互网页，手机未运行其脚本
 const String blockedDisplayText = '这条消息暂时无法安全显示。';
 
 const Set<String> _voidTags = {'br', 'hr'};
+const Set<String> _htmlVoidTags = {
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+};
 
 const Set<String> _allowedTags = {
   'p',
@@ -127,10 +143,7 @@ final RegExp _plainDocumentPattern = RegExp(
   r'(^|\n)[ \t]*((?:<!doctype\s+html\b[^>]*>\s*)?<html(?:\s|>)[\s\S]*?</html\s*>|<!doctype\s+html\b[^>]*>[\s\S]*?</body\s*>)',
   caseSensitive: false,
 );
-final Map<String, RegExp> _skipElementPatterns = {
-  for (final name in _removeWithContent)
-    name: RegExp('<(/?)$name(?=[\\s/>])[^>]*>', caseSensitive: false),
-};
+final RegExp _cssCommentPattern = RegExp(r'/\*[\s\S]*?\*/');
 final List<RegExp> _passiveBlockPatterns = [
   for (final tag in const [
     'script',
@@ -231,7 +244,14 @@ String sanitizeHtml(String input) {
     name = open.group(1)!.toLowerCase();
     final attrsRaw = open.group(2) ?? '';
     final selfClosing = attrsRaw.trimRight().endsWith('/');
+    final hidden = _hidesContent(attrsRaw);
 
+    if (hidden && !_voidTags.contains(name)) {
+      if (!selfClosing && !_htmlVoidTags.contains(name)) {
+        i = _skipElement(input, i, name);
+      }
+      continue;
+    }
     if (_removeWithContent.contains(name) && !selfClosing) {
       // 跳过整个危险容器（含嵌套同名），直到对应闭合标签或结尾。
       i = _skipElement(input, i, name);
@@ -241,7 +261,7 @@ String sanitizeHtml(String input) {
       continue;
     }
     if (_voidTags.contains(name)) {
-      out.write('<$name>');
+      if (!hidden) out.write('<$name>');
       continue;
     }
 
@@ -275,20 +295,104 @@ int _findTagEnd(String input, int start) {
 }
 
 int _skipElement(String input, int from, String name) {
-  final pattern = _skipElementPatterns[name];
-  if (pattern == null) return input.length;
+  final lowerName = name.toLowerCase();
   var depth = 1;
-  for (final m in pattern.allMatches(input, from)) {
-    final closing = m.group(1) == '/';
-    final selfClosing = !closing && m.group(0)!.trimRight().endsWith('/>');
-    if (closing) {
-      depth--;
-      if (depth <= 0) return m.end;
-    } else if (!selfClosing) {
-      depth++;
+  var i = from;
+  final n = input.length;
+  while (i < n) {
+    final lt = input.indexOf('<', i);
+    if (lt < 0) return n;
+    if (input.startsWith('<!--', lt)) {
+      final end = input.indexOf('-->', lt + 4);
+      if (end < 0) return n;
+      i = end + 3;
+      continue;
+    }
+    if (input.startsWith('<![CDATA[', lt)) {
+      final end = input.indexOf(']]>', lt + 9);
+      if (end < 0) return n;
+      i = end + 3;
+      continue;
+    }
+    if (lt + 1 >= n) return n;
+    final next = input.codeUnitAt(lt + 1);
+    if (next != 47 && next != 33 && next != 63 && !_isTagNameCodeUnit(next)) {
+      i = lt + 1;
+      continue;
+    }
+    final gt = _findTagEnd(input, lt);
+    if (gt < 0) return n;
+    var j = lt + 1;
+    var closing = false;
+    if (input.codeUnitAt(j) == 47) {
+      closing = true;
+      j++;
+    } else if (input.codeUnitAt(j) == 33 || input.codeUnitAt(j) == 63) {
+      i = gt + 1;
+      continue;
+    }
+    while (j < gt && _isTagWhitespace(input.codeUnitAt(j))) {
+      j++;
+    }
+    final start = j;
+    while (j < gt && _isTagNameCodeUnit(input.codeUnitAt(j))) {
+      j++;
+    }
+    final tag = input.substring(start, j).toLowerCase();
+    if (tag == lowerName) {
+      if (closing) {
+        depth--;
+        if (depth <= 0) return gt + 1;
+      } else if (!input.substring(lt, gt + 1).trimRight().endsWith('/>') &&
+          !_htmlVoidTags.contains(tag)) {
+        depth++;
+      }
+    }
+    i = gt + 1;
+  }
+  return n;
+}
+
+bool _isTagWhitespace(int c) => c == 32 || c == 9 || c == 10 || c == 13;
+
+bool _isTagNameCodeUnit(int c) =>
+    (c >= 65 && c <= 90) ||
+    (c >= 97 && c <= 122) ||
+    (c >= 48 && c <= 57) ||
+    c == 45 ||
+    c == 58 ||
+    c == 95;
+
+bool _hidesContent(String attrsRaw) {
+  if (attrsRaw.isEmpty) return false;
+  for (final m in _attrPattern.allMatches(attrsRaw)) {
+    final key = m.group(1)!.toLowerCase();
+    if (key == 'hidden') return true;
+    if (key != 'style') continue;
+    final value = m.group(2) ?? m.group(3) ?? m.group(4);
+    if (value != null && _styleHidesContent(value)) return true;
+  }
+  return false;
+}
+
+/// 只识别可直接判断的隐藏声明；样式表中的复杂 class/继承规则保持可见。
+bool _styleHidesContent(String style) {
+  final cleaned = style.replaceAll(_cssCommentPattern, '').toLowerCase();
+  for (final part in cleaned.split(';')) {
+    final colon = part.indexOf(':');
+    if (colon < 0) continue;
+    final property = part.substring(0, colon).trim();
+    var value = part.substring(colon + 1).trim();
+    if (value.endsWith('!important')) {
+      value = value.substring(0, value.length - '!important'.length).trim();
+    }
+    if (property == 'display' && value == 'none') return true;
+    if (property == 'visibility' &&
+        (value == 'hidden' || value == 'collapse')) {
+      return true;
     }
   }
-  return input.length;
+  return false;
 }
 
 String _sanitizeAttrs(String tag, String raw) {

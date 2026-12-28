@@ -1,0 +1,326 @@
+===== protocol analyze 1
+Analyzing st_protocol...
+No issues found!
+===== protocol tests 1
+00:00 +0: loading test\chat_images_test.dart
+00:00 +0: test\chat_images_test.dart: 瀵归綈鎻掍欢閲戞牱锛氬悓婧愩€佸綋鍓?swipe銆佸綋鍓?prompt銆乺eady銆佸悎娉曟墿灞曞悕
+00:00 +1: test\chat_images_test.dart: 瀵归綈鎻掍欢閲戞牱锛氬悓婧愩€佸綋鍓?swipe銆佸綋鍓?prompt銆乺eady銆佸悎娉曟墿灞曞悕
+00:00 +2: test\goldens_test.dart: contentVersion 閲戞牱涓庢彃浠堕€愪綅涓€鑷?00:00 +3: test\goldens_test.dart: contentVersion 閲戞牱涓庢彃浠堕€愪綅涓€鑷?00:00 +4: test\goldens_test.dart: contentVersion 閲戞牱涓庢彃浠堕€愪綅涓€鑷?00:00 +5: test\goldens_test.dart: contentVersion 閲戞牱涓庢彃浠堕€愪綅涓€鑷?00:00 +6: test\goldens_test.dart: contentVersion 閲戞牱涓庢彃浠堕€愪綅涓€鑷?00:00 +7: test\goldens_test.dart: contentVersion 閲戞牱涓庢彃浠堕€愪綅涓€鑷?00:00 +8: test\goldens_test.dart: contentVersion 閲戞牱涓庢彃浠堕€愪綅涓€鑷?00:00 +9: test\models_test.dart: parseSnapshot 涓庢彃浠跺悓璇箟
+00:00 +10: test\goldens_test.dart: floorRef 閲戞牱
+00:00 +11: test\models_test.dart: parseSnapshot 涓嶅彲鐢ㄨ緭鍏?00:00 +12: test\goldens_test.dart: requestId 鏄?32 浣嶅皬鍐?hex 涓斾笉閲嶅
+00:00 +13: test\goldens_test.dart: requestId 鏄?32 浣嶅皬鍐?hex 涓斾笉閲嶅
+00:00 +14: test\models_test.dart: CharacterCard 瑙ｆ瀽娴?娣变袱绉嶅舰鐘?00:00 +15: test\remote_test.dart: RemoteObserve.fromJson 瑙ｆ瀽鎻掍欢 observe 杩斿洖
+00:00 +16: test\remote_test.dart: RemoteObserve.fromJson 瑙ｆ瀽鎻掍欢 observe 杩斿洖
+00:00 +17: test\remote_test.dart: RemoteObserve.fromJson 缂虹渷鍊间笌绂荤嚎
+00:00 +18: test\remote_test.dart: RemoteJobStates 缁堟€佷笌娲昏穬鍒ゆ柇
+00:00 +19: test\remote_test.dart: RemoteTarget / FloorRef 搴忓垪鍖?00:00 +20: All tests passed!
+===== client analyze 1
+Analyzing st_client...
+No issues found!
+===== client tests 1
+00:00 +0: loading test\chat_image_client_test.dart
+00:00 +0: test\chat_image_client_test.dart: 鍚屾簮 GET 甯︿細璇?cookie 涓庡浘鐗?Accept锛岃繑鍥炰綅鍥惧瓧鑺?00:00 +1: test\chat_image_client_test.dart: 鍚屾簮 GET 甯︿細璇?cookie 涓庡浘鐗?Accept锛岃繑鍥炰綅鍥惧瓧鑺?00:00 +2: test\chat_image_client_test.dart: 鍚屾簮 GET 甯︿細璇?cookie 涓庡浘鐗?Accept锛岃繑鍥炰綅鍥惧瓧鑺?00:00 +3: test\chat_image_client_test.dart: 鍚屾簮 GET 甯︿細璇?cookie 涓庡浘鐗?Accept锛岃繑鍥炰綅鍥惧瓧鑺?00:00 +4: test\chat_image_client_test.dart: 鍚屾簮 GET 甯︿細璇?cookie 涓庡浘鐗?Accept锛岃繑鍥炰綅鍥惧瓧鑺?00:00 +5: test\chat_image_client_test.dart: 鍚屾簮 GET 甯︿細璇?cookie 涓庡浘鐗?Accept锛岃繑鍥炰綅鍥惧瓧鑺?00:00 +6: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +7: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +8: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +9: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +10: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +11: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +12: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +13: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +14: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +15: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +16: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +17: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +18: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +19: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +20: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +21: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +22: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +23: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +24: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +25: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +26: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +27: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +28: test\client_security_test.dart: 3xx 涓嶈嚜鍔ㄨ窡闅忥細璺ㄦ簮閲嶅畾鍚戣鎷︿笅锛岀洰鏍囩珯鏀朵笉鍒?cookie
+00:00 +29: test\chat_image_client_test.dart: 鍙栨秷鍦ㄩ€旀參閫熼厤鍥剧珛鍗充互 CANCELED 缁撴潫锛屼笉钀藉崐寮犲浘
+00:00 +30: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +31: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +32: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +33: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +34: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +35: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +36: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +37: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +38: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:00 +39: test\client_test.dart: 杩炴帴澶辫触 鈫?NO_ROUTE
+00:02 +40: test\client_test.dart: (tearDownAll)
+00:02 +40: All tests passed!
+===== render analyze 1
+Analyzing st_render_assets...
+No issues found!
+===== render tests 1
+00:00 +0: loading test\display_pipeline_placement_test.dart
+00:00 +0: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +1: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +2: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +3: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +4: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +5: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +6: test\display_regex_cache_test.dart: 鏄剧ず姝ｅ垯缂栬瘧缂撳瓨 缂撳瓨鏈夌晫骞舵寜 LRU 娣樻卑锛涢潪娉?pattern 涔熺紦瀛樿烦杩囦笖涓嶇牬鍧忔鏂?00:00 +7: test\display_regex_cache_test.dart: 鏄剧ず姝ｅ垯缂栬瘧缂撳瓨 缂撳瓨鏈夌晫骞舵寜 LRU 娣樻卑锛涢潪娉?pattern 涔熺紦瀛樿烦杩囦笖涓嶇牬鍧忔鏂?00:00 +8: test\display_regex_cache_test.dart: 鏄剧ず姝ｅ垯缂栬瘧缂撳瓨 缂撳瓨鏈夌晫骞舵寜 LRU 娣樻卑锛涢潪娉?pattern 涔熺紦瀛樿烦杩囦笖涓嶇牬鍧忔鏂?00:00 +9: test\display_regex_cache_test.dart: 鏄剧ず姝ｅ垯缂栬瘧缂撳瓨 缂撳瓨鏈夌晫骞舵寜 LRU 娣樻卑锛涢潪娉?pattern 涔熺紦瀛樿烦杩囦笖涓嶇牬鍧忔鏂?00:00 +10: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +11: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +12: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +13: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +14: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +15: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +16: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +17: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +18: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +19: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?鏍囧噯鍚戦噺涓庢棫鏃犵鍙?BigInt 鍙傝€冨疄鐜伴€愪綅涓€鑷?00:00 +20: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?璇锋眰 key 涓庢覆鏌?key 閲戞牱锛坴1.22 璧锋櫘閫氭鍒欏綊涓€鍖?depth锛?00:00 +21: test\html_sanitizer_hidden_test.dart: sanitizeHtml 闅愯棌鍏冪礌淇濈湡 绉婚櫎鍐呰仈 display:none 鍏冪礌鍙婂叾鍚庝唬锛屽彧淇濈暀鍙姝ｆ枃
+00:00 +22: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +23: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +24: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +25: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +26: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +27: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +28: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +29: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +30: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +31: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +32: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +33: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +34: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +35: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +36: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +37: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +38: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +39: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +40: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +41: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +42: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +43: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +44: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +45: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +46: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +47: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +48: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +49: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +50: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +51: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +52: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +53: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +54: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +55: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +56: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +57: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +58: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +59: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +60: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +61: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +62: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +63: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +64: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +65: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +66: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +67: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +68: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +69: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +70: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +71: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +72: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +73: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +74: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +75: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +76: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +77: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +78: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +79: test\fnv64_test.dart: fnv1a64 鍘熺敓 64 浣嶅疄鐜?10k 姝ｆ枃鍝堝笇涓庣紦瀛樺懡涓笉閫€鍖栦负閫愬瓧绗?BigInt
+00:00 +80: test\reader_tags_regression_test.dart: Issue #1 姝ｆ枃鏍囩鎶曞奖鍥炲綊 瀹屾暣鐖舵爣绛鹃亣鏈棴鍚堝瓙鏍囩鏃朵繚鐣欑埗涓庡悗缁厔寮燂紝涓嶅悶姝ｆ枃
+00:00 +81: test\reader_tags_golden_test.dart: 閲戞牱璁板綍鍥哄畾鐨?st-remote 鍙傝€冪増鏈笌鏉ユ簮鏂囦欢
+00:00 +82: test\reader_tags_regression_test.dart: Issue #1 姝ｆ枃鏍囩鎶曞奖鍥炲綊 琛屽唴浠ｇ爜涓庡洿鏍忕ず渚嬩腑鐨勪吉鏍囩涓嶄細鎴愪负姝ｆ枃
+00:00 +83: test\reader_tags_regression_test.dart: Issue #1 姝ｆ枃鏍囩鎶曞奖鍥炲綊 琛屽唴浠ｇ爜涓庡洿鏍忕ず渚嬩腑鐨勪吉鏍囩涓嶄細鎴愪负姝ｆ枃
+00:00 +84: test\reader_tags_golden_test.dart: 姝ｆ枃鏍囩鎶曞奖涓?st-remote 0.1.23 璺ㄨ瑷€閲戞牱涓€鑷?issue_broken_child
+00:00 +85: test\reader_tags_golden_test.dart: 姝ｆ枃鏍囩鎶曞奖涓?st-remote 0.1.23 璺ㄨ瑷€閲戞牱涓€鑷?issue_broken_child
+00:00 +86: test\reader_tags_golden_test.dart: 姝ｆ枃鏍囩鎶曞奖涓?st-remote 0.1.23 璺ㄨ瑷€閲戞牱涓€鑷?issue_broken_child
+00:00 +87: test\reader_tags_golden_test.dart: 姝ｆ枃鏍囩鎶曞奖涓?st-remote 0.1.23 璺ㄨ瑷€閲戞牱涓€鑷?issue_broken_child
+00:00 +88: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +89: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +90: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +91: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +92: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +93: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +94: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +95: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +96: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +97: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +98: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +99: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +100: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +101: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +102: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +103: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +104: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +105: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +106: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +107: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +108: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +109: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +110: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +111: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +112: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +113: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +114: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +115: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +116: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +117: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +118: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +119: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +120: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +121: test\reader_tags_golden_test.dart: 姝ｆ枃鏍囩鎶曞奖涓?st-remote 0.1.23 璺ㄨ瑷€閲戞牱涓€鑷?reference_hr_only
+00:00 +122: test\render_cache_test.dart: RenderCache renderWithKey reuses caller-provided request key without rehashing
+00:00 +123: test\render_cache_test.dart: RenderCache renderWithKey reuses caller-provided request key without rehashing
+00:00 +124: test\render_cache_test.dart: RenderCache renderWithKey reuses caller-provided request key without rehashing
+00:00 +125: test\reader_tags_golden_test.dart: 姝ｆ枃鏍囩鎶曞奖涓?st-remote 0.1.23 璺ㄨ瑷€閲戞牱涓€鑷?reference_malformed_nested_hidden
+00:00 +126: test\render_cache_test.dart: RenderCache evicts least recently used entries above capacity
+00:00 +127: test\render_cache_test.dart: RenderCache evicts least recently used entries above capacity
+00:00 +128: test\render_cache_test.dart: RenderCache evicts least recently used entries above capacity
+00:00 +129: test\reader_tags_golden_test.dart: 姝ｆ枃鏍囩鎶曞奖涓?st-remote 0.1.23 璺ㄨ瑷€閲戞牱涓€鑷?reference_fence_close_u2028_before_text
+00:00 +130: test\render_cache_test.dart: RenderCache input changes produce distinct entries and fresh results
+00:00 +131: test\render_cache_test.dart: RenderCache input changes produce distinct entries and fresh results
+00:00 +132: test\render_cache_test.dart: RenderCache input changes produce distinct entries and fresh results
+00:00 +133: test\render_cache_test.dart: RenderCache input changes produce distinct entries and fresh results
+00:00 +134: test\render_cache_test.dart: RenderCache input changes produce distinct entries and fresh results
+00:00 +135: test\render_cache_test.dart: RenderCache retainOnly drops off-window floors and keeps visible ones
+00:00 +136: test\render_cache_test.dart: RenderCache seed restores persisted results on hit statistics without blocking misses
+00:00 +137: test\render_cache_test.dart: RenderCache seed evicts oldest persisted entries above capacity without touching new ones
+00:00 +138: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 (setUpAll)
+00:00 +139: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 (setUpAll)
+00:00 +140: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 (setUpAll)
+00:00 +140: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 閫愭爣绛炬竻娲椾笌灞炴€у鐞嗗嚱鏁颁綋鍐呬笉鏋勯€?RegExp
+00:00 +141: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 鏂囨。璇嗗埆/鍥存爮鎶曞奖涓庨厤鍥炬彁绀烘浛鎹笉閫愭缂栬瘧闈欐€佹鍒?00:00 +142: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 鏃犲睘鎬ф爣绛惧揩璺緞淇濇寔娓呮礂缁撴灉涓庡叧闂爣绛捐ˉ榻?00:00 +143: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 姝ｆ枃鏍囩鎶曞奖涓?unwrap 鐑矾寰勪笉鍦ㄥ嚱鏁颁綋鍐呮瀯閫?RegExp
+00:00 +144: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 鍗遍櫓瀹瑰櫒璺宠繃銆佽鍔ㄦ鏂囧墺绂讳笌鍥存爮鍏抽棴涓嶉€愭鏋勯€?RegExp
+00:00 +145: test\render_hotpath_hygiene_test.dart: 娓叉煋娓呮礂鐑矾寰勬鍒欓缂栬瘧 鍥存爮鍏抽棴璇嗗埆淇濇寔 0-3 绌烘牸缂╄繘銆侀暱搴︺€佺┖鐧戒笌 CRLF 璇箟
+00:00 +146: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +147: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +148: test\render_test.dart: parseReaderTags rejects empty, dangerous and malformed names
+00:00 +149: test\render_test.dart: projectReaderText projects selected tags and drops thought blocks
+00:00 +150: test\render_test.dart: projectReaderText keeps scaffold only at top level for thought tags
+00:00 +151: test\render_test.dart: projectReaderText returns null when selected body is missing or empty
+00:00 +152: test\render_test.dart: projectReaderText ignores tags inside fenced code, inline code and comments
+00:00 +153: test\render_test.dart: projectReaderText supports nested selected tags and custom tags
+00:00 +154: test\render_test.dart: projectReaderText drops script/style/iframe raw content
+00:00 +155: test\render_test.dart: projectReaderText unwraps tags and separates adjacent selected tags
+00:00 +156: test\render_test.dart: projectReaderText handles unclosed selected tag at end of input
+00:00 +157: test\render_test.dart: projectReaderText unwrap 澶嶇敤鏍囩妯″紡骞惰法 LRU 瀹归噺淇濇寔缁撴灉涓€鑷?00:00 +158: test\render_test.dart: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +159: test\render_test.dart: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +160: test\render_test.dart: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +161: test\render_test.dart: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +162: test\render_test.dart: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +163: test\render_test.dart: DisplayRegexConfig invalid regex is skipped safely
+00:00 +164: test\render_test.dart: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +165: test\render_test.dart: HTML sanitizer removes scripts, event handlers, styles and forms
+00:00 +166: test\render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +167: test\render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:00 +168: test\render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +169: test\render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +170: test\render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +171: test\render_test.dart: renderDisplay user messages are not body-projected
+00:00 +172: test\render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:00 +173: test\render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +174: test\render_test.dart: renderDisplay renders HTML message safely and drops script
+00:00 +175: test\render_test.dart: renderDisplay CRLF 浜や簰鏂囨。鍥存爮缁忕湡瀹炴覆鏌撳叆鍙ｈ闅旂鑰岄潪鎵ц
+00:00 +176: test\render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:00 +177: test\render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +178: test\render_test.dart: renderDisplay computes depths only for non-system messages
+00:00 +179: test\render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +180: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +181: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +182: All tests passed!
+===== app analyze 1
+Analyzing app...                                                
+No issues found! (ran in 2.5s)
+===== app details widget 1
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3锛氬唴鑱旈殣钘忔牱寮忎笌 hidden 姝ｆ枃涓嶅湪闃呰鍣ㄦ樉绀?00:01 +1: Issue #9 R3锛氬唴鑱旀牱寮忕骇鑱旇鐩栦笉浼氳闃呰鍣ㄨ闅愯棌
+00:01 +2: Issue #9 R3锛氭湭灞曞紑 details 鐨勬鏂囦笉鍦ㄩ槄璇诲櫒鏄剧ず
+00:01 +3: (tearDownAll)
+00:01 +3: All tests passed!
+===== app full tests 1
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: (setUpAll)
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: v3 鏃у簱鍗囩骇锛氬揩鐓?寰呭畾/鑽夌/KV 鍧囦笉褰掑睘浠讳綍鐪熷疄璐﹀彿
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 鍚屾湇鍔″櫒 A/B 璐﹀彿锛氳崏绋裤€佸揩鐓с€佽鑹茬紦瀛樹笌寰呭畾璇锋眰浜掍笉涓?00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 鍙戦€佺粨鏋滄湭鐭ヤ繚鐣欏師 ID 骞堕樆濉為噸澶嶅彂閫侊紝瀵硅处缁堟€佸悗閲婃斁
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: observe 鐗堟湰鍙樺寲鎴栨煡鏃犲洖鎵э細鏍囪寰呬汉宸ユ牳瀵癸紝涓嶈嚜鍔ㄩ噸鍙?00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 闈?send 璇锋眰缁?recovery-status 瀵硅处锛屾煡涓嶅埌涓嶅綋鎴愭湭鎵ц
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 骞跺彂杩炵偣鍙彂璧蜂竴娆＄綉缁滆姹傦紝绗簩涓湰鍦版嫆缁?00:00 +7: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 杩熷埌鐨勫揩鐓у搷搴斿彧鍐欏叆鍙戣捣鏃惰处鍙凤紝涓嶈鐩栧彟涓€璐﹀彿缂撳瓨
+00:01 +8: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 杩熷埌鐨勫揩鐓у搷搴斿彧鍐欏叆鍙戣捣鏃惰处鍙凤紝涓嶈鐩栧彟涓€璐﹀彿缂撳瓨
+00:01 +9: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 杩熷埌鐨勫揩鐓у搷搴斿彧鍐欏叆鍙戣捣鏃惰处鍙凤紝涓嶈鐩栧彟涓€璐﹀彿缂撳瓨
+00:01 +10: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: 鏃х増鏈凡鍦?v4 鎵撳紑涓斿彧鍓?draft_v4 鏃讹紝鎵撳紑鑷姩淇骞朵繚鐣欒处鍙锋暟鎹?00:01 +11: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: 闃呰鏍峰紡鎸夋湇鍔″櫒+璐﹀彿鎸佷箙鍖栵紝鍒囨崲璐﹀彿涓嶇户鎵夸笂涓€璐﹀彿
+00:01 +12: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +13: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +14: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +15: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +16: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +17: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +18: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +19: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛?000 妤间粠灏鹃儴鍚戝墠绋冲畾鍒嗛〉锛屼笉閲嶄笉婕?00:01 +20: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5鈫抳6 鍙负鏂拌〃寤虹┖缁撴瀯锛屾棫鏁版嵁鍘熸牱淇濈暀涓斾笉鑷姩褰掑睘闃呰杩涘害
+00:01 +21: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5鈫抳6 鍙负鏂拌〃寤虹┖缁撴瀯锛屾棫鏁版嵁鍘熸牱淇濈暀涓斾笉鑷姩褰掑睘闃呰杩涘害
+00:01 +22: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5鈫抳6 鍙负鏂拌〃寤虹┖缁撴瀯锛屾棫鏁版嵁鍘熸牱淇濈暀涓斾笉鑷姩褰掑睘闃呰杩涘害
+00:01 +23: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5鈫抳6 鍙负鏂拌〃寤虹┖缁撴瀯锛屾棫鏁版嵁鍘熸牱淇濈暀涓斾笉鑷姩褰掑睘闃呰杩涘害
+00:01 +24: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5鈫抳6 鍙负鏂拌〃寤虹┖缁撴瀯锛屾棫鏁版嵁鍘熸牱淇濈暀涓斾笉鑷姩褰掑睘闃呰杩涘害
+00:01 +25: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v5鈫抳6 鍙负鏂拌〃寤虹┖缁撴瀯锛屾棫鏁版嵁鍘熸牱淇濈暀涓斾笉鑷姩褰掑睘闃呰杩涘害
+00:01 +26: T:/Github/SillyTavern/APP/st-go/app/test/account_scope_test.dart: send 绮剧‘鍥炴墽涓庝汉宸ユ牳瀵癸紙Issue #2锛?浜哄伐瑙ｉ櫎鍗犵敤鍚庢斁琛屾柊鍙戦€侊紝鏃ф牳瀵硅繜鍒颁篃涓嶅娲?00:01 +27: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 蹇収绐楀彛锛氬樊閲忔洿鏂颁笌鍒犻櫎鍚庣獥鍙ｅ彧鍙嶆槧鏂板揩鐓э紝鏃х増鏈吋瀹硅鍙?00:01 +28: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6鈫抳5 鍥炴粴鎵撳紑涓嶅垹搴擄細鏃ц〃銆佽崏绋夸笌寰呭畾淇濈暀锛屽啀鍗囩骇鍙鍥炶繘搴?00:01 +29: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6鈫抳5 鍥炴粴鎵撳紑涓嶅垹搴擄細鏃ц〃銆佽崏绋夸笌寰呭畾淇濈暀锛屽啀鍗囩骇鍙鍥炶繘搴?00:01 +30: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6鈫抳5 鍥炴粴鎵撳紑涓嶅垹搴擄細鏃ц〃銆佽崏绋夸笌寰呭畾淇濈暀锛屽啀鍗囩骇鍙鍥炶繘搴?00:01 +31: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6鈫抳5 鍥炴粴鎵撳紑涓嶅垹搴擄細鏃ц〃銆佽崏绋夸笌寰呭畾淇濈暀锛屽啀鍗囩骇鍙鍥炶繘搴?00:01 +32: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6鈫抳5 鍥炴粴鎵撳紑涓嶅垹搴擄細鏃ц〃銆佽崏绋夸笌寰呭畾淇濈暀锛屽啀鍗囩骇鍙鍥炶繘搴?00:01 +33: T:/Github/SillyTavern/APP/st-go/app/test/app_db_migration_test.dart: v6鈫抳5 鍥炴粴鎵撳紑涓嶅垹搴擄細鏃ц〃銆佽崏绋夸笌寰呭畾淇濈暀锛屽啀鍗囩骇鍙鍥炶繘搴?00:02 +34: T:/Github/SillyTavern/APP/st-go/app/test/app_db_window_test.dart: 鎹熷潖鐨勭紦瀛樿淇濈暀鍘熸ゼ灞備綅缃紝鍚庣画妤煎眰涓嶉敊浣嶏紝閲嶆柊鍚屾鍚庤嚜鎰?00:02 +35: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository锛氳法鑱婂ぉ鍒楄〃鎸夎鑹层€佽处鍙峰拰鏈嶅姟鍣ㄩ殧绂伙紱鍚屽悕鍘熸ゼ鏇存柊淇濇寔 id
+00:02 +36: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository锛氳法鑱婂ぉ鍒楄〃鎸夎鑹层€佽处鍙峰拰鏈嶅姟鍣ㄩ殧绂伙紱鍚屽悕鍘熸ゼ鏇存柊淇濇寔 id
+00:02 +37: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: repository锛氳法鑱婂ぉ鍒楄〃鎸夎鑹层€佽处鍙峰拰鏈嶅姟鍣ㄩ殧绂伙紱鍚屽悕鍘熸ゼ鏇存柊淇濇寔 id
+00:02 +38: T:/Github/SillyTavern/APP/st-go/app/test/bookmarks_test.dart: (tearDownAll)
+00:02 +38: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 鎸夊瓧鑺備笂闄愭窐姹版渶涔呮湭浣跨敤鏉＄洰锛屽懡涓細鍒锋柊 LRU
+00:02 +39: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 鎸夋潯鐩笂闄愭窐姹版渶涔呮湭浣跨敤鏉＄洰
+00:02 +40: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 鍗曞紶瓒呴檺鍥剧墖涓嶇紦瀛橈紝涔熶笉鎸ゆ帀宸叉湁缂撳瓨
+00:02 +41: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 鍚岃矾寰勫苟鍙戝姞杞藉悎骞朵负涓€娆′笅杞?00:02 +42: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 璺宠繃鏃х紦瀛樹笌鏃у湪閫旇姹傦紝杩熷埌鏃х粨鏋滀笉鍐欏叆缂撳瓨
+00:02 +43: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 绔嬪嵆鍙栨秷鏃ц姹傦紝鍘熻皟鐢ㄦ柟澶嶇敤鏇夸唬璇锋眰缁撴灉
+00:02 +44: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 鍚庢浛浠ｈ姹傚け璐ユ椂鏃ц皟鐢ㄦ柟鏀跺埌鍚屼竴閿欒涓斾笉鍐欑紦瀛?00:02 +45: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 杩炵画 refresh 鏃舵棫璋冪敤鏂硅窡闅忔渶鏂拌姹?00:02 +46: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 鍚庣灞忓彇娑堟浛浠ｈ姹傦紝鎵€鏈夋棫璋冪敤鏂硅繑鍥?null 涓斾笉鍐欑紦瀛?00:02 +47: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 宸茬紦瀛樻潯鐩笉浼氶噸澶嶈璐︽垨鎸ゆ帀浠嶅湪棰勭畻鍐呯殑鍏跺畠鍥剧墖
+00:02 +48: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 缁撴灉瓒呴檺鏃朵笉娈嬬暀琚浛鎹㈡棫鏉＄洰鐨勫瓧鑺?00:02 +49: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache refresh 缁撴灉涓虹┖鎴栧け璐ユ椂閲婃斁鏃ф潯鐩笌瀛楄妭
+00:02 +50: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 404/绌虹粨鏋滀笉缂撳瓨锛屼笅娆′粛浼氬皾璇曪紙绛夊緟杩熷埌鍥撅級
+00:02 +51: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 鍔犺浇澶辫触浼氭竻鐞嗗湪閫旇姹傦紝鍙噸鏂板姞杞芥垚鍔?00:02 +52: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 娓呯┖鍐呭瓨骞舵嫆缁濊繜鍒板啓鍏ヤ笌鍚庣画鍔犺浇
+00:02 +53: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache clear 璁╂棫鍦ㄩ€旂粨鏋滃け鏁堬紝浣嗙紦瀛樺疄渚嬪彲缁х画浣跨敤
+00:02 +54: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache 鍙寮曠敤褰掗浂鎵嶅彇娑堝湪閫旇姹傦紝閲嶆柊杩涘叆鍙鍖轰細閲嶆柊涓嬭浇
+00:02 +55: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: ChatImageCache dispose 鍙栨秷鎵€鏈夊湪閫斿彲鍙栨秷璇锋眰骞舵嫆缁濊繜鍒扮紦瀛?00:02 +56: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 鏂囦欢鍚嶅彇鍙楅檺璺緞鍩哄悕骞舵浛鎹㈣法骞冲彴闈炴硶瀛楃
+00:02 +57: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 saveChatImageBytes 鍐欏叆搴旂敤鏂囨。鐩綍涓嬬殑 chat_images
+00:02 +58: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 鍚屽悕涓嶅悓閰嶅浘淇濆瓨鍒颁笉鍚屾枃浠讹紝涓嶈鐩栧凡淇濆瓨鍥剧墖
+00:02 +59: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 鍚屼竴閰嶅浘閲嶅淇濆瓨澶嶇敤宸叉湁鏂囦欢锛屼笉閲嶅钀界洏
+00:02 +60: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 瑕嗙洊鍚屽悕鍥剧墖閫斾腑浼氳瘽澶辨晥锛屽彇娑堜繚瀛樹笖淇濈暀鍘熷浘鐗?00:02 +61: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 閰嶅浘鏀瑰悕钀界洏鍚庝細璇濇墠澶辨晥锛屾挙閿€鏂版枃浠朵笖涓嶆彁绀烘垚鍔?00:02 +62: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 骞跺彂淇濆瓨鍚屽悕涓嶅悓閰嶅浘鍚勮嚜缂栧彿钀界洏锛屼笉浜掔浉瑕嗙洊
+00:02 +63: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_cache_test.dart: 閰嶅浘鏂囦欢鍚嶄笌钀界洏 澶嶇敤宸叉湁鐩稿悓閰嶅浘杩斿洖鍓嶅鏍镐細璇濓紝澶辨晥鏃跺彇娑堜繚瀛?00:02 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: (setUpAll)
+00:02 +64: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +65: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +66: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +67: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +68: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +69: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +70: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +71: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +72: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +73: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +74: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +75: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +76: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +77: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +78: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +79: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +80: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃跺垏鎹㈣处鍙凤紝鏃ц处鍙锋煡鐪嬪櫒鑷姩鍏抽棴涓斾笉寰椾繚瀛橀厤鍥?00:04 +81: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鍏ㄥ睆鏌ョ湅閰嶅浘鏃舵敞閿€锛屾棫璐﹀彿閰嶅浘鏌ョ湅鍣ㄥ叧闂笖涓嶅緱钀界洏
+00:05 +82: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +83: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +84: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +85: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +86: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +87: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +88: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +89: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +90: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +91: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:05 +92: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:06 +93: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鏈嬀閫夌‘璁ゆ椂 澶嶅埗/鍒嗕韩/瀵煎嚭 閮借绂佺敤锛屽嬀閫夊悗鍒嗕韩鍥炶皟鎷垮埌鏂囦欢
+00:06 +94: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +95: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +96: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +97: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +98: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +99: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +100: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +101: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +102: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +103: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +104: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +105: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +106: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +107: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +108: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +109: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +110: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:07 +111: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:08 +112: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃跺垏鎹㈣处鍙凤紝鑷姩鍏抽棴涓旀棫璐﹀彿姝ｆ枃涓嶅緱杩涘叆鍓创鏉?00:08 +113: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鎱㈠瓨鍌ㄧ洰褰曠瓑寰呰秴杩囧浐瀹氳疆璇㈢獥鍙ｆ椂浠嶇瓑寰呬繚瀛樻垚鍔?00:08 +114: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鎱㈠瓨鍌ㄧ洰褰曠瓑寰呰秴杩囧浐瀹氳疆璇㈢獥鍙ｆ椂浠嶇瓑寰呬繚瀛樻垚鍔?00:08 +115: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鎱㈠瓨鍌ㄧ洰褰曠瓑寰呰秴杩囧浐瀹氳疆璇㈢獥鍙ｆ椂浠嶇瓑寰呬繚瀛樻垚鍔?00:08 +116: T:/Github/SillyTavern/APP/st-go/app/test/chat_image_viewer_session_test.dart: 鎱㈠瓨鍌ㄧ洰褰曠瓑寰呰秴杩囧浐瀹氳疆璇㈢獥鍙ｆ椂浠嶇瓑寰呬繚瀛樻垚鍔?00:08 +117: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃舵敞閿€锛岃嚜鍔ㄥ叧闂笖鏃ц处鍙疯亰澶╀笉寰楀啓鍏ュ鍑烘枃浠?00:08 +118: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃舵敞閿€锛岃嚜鍔ㄥ叧闂笖鏃ц处鍙疯亰澶╀笉寰楀啓鍏ュ鍑烘枃浠?00:09 +119: T:/Github/SillyTavern/APP/st-go/app/test/export_session_test.dart: 瀵煎嚭寮圭獥鍋滅暀鏃舵敞閿€锛岃嚜鍔ㄥ叧闂笖鏃ц处鍙疯亰澶╀笉寰楀啓鍏ュ鍑烘枃浠?00:09 +120: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 澶嶅埗鍦ㄩ€旀椂绂佺敤閲嶅鎻愪氦骞堕樆姝㈠叧闂紝瀹屾垚鍚庢彁绀?00:09 +121: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍鎴愬姛鍚?ST 瀵嗙爜閿欒锛屼慨姝ｉ噸璇曚笉閲嶅鎻愪氦绔欑偣璁よ瘉
+00:10 +122: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍鎴愬姛鍚?ST 瀵嗙爜閿欒锛屼慨姝ｉ噸璇曚笉閲嶅鎻愪氦绔欑偣璁よ瘉
+00:10 +123: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍鎴愬姛鍚?ST 瀵嗙爜閿欒锛屼慨姝ｉ噸璇曚笉閲嶅鎻愪氦绔欑偣璁よ瘉
+00:10 +124: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍鎴愬姛鍚?ST 瀵嗙爜閿欒锛屼慨姝ｉ噸璇曚笉閲嶅鎻愪氦绔欑偣璁よ瘉
+00:10 +125: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍鎴愬姛鍚?ST 瀵嗙爜閿欒锛屼慨姝ｉ噸璇曚笉閲嶅鎻愪氦绔欑偣璁よ瘉
+00:11 +126: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍鎴愬姛鍚?ST 瀵嗙爜閿欒锛屼慨姝ｉ噸璇曚笉閲嶅鎻愪氦绔欑偣璁よ瘉
+00:11 +127: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 鐧诲綍椤靛睍绀烘渶杩戞湇鍔″櫒骞堕濉渶杩戜竴鏉★紝鐐瑰嚮鏃ф潯鐩洖濉湴鍧€
+00:11 +128: T:/Github/SillyTavern/APP/st-go/app/test/login_recent_servers_test.dart: 鐧诲綍椤靛睍绀烘渶杩戞湇鍔″櫒骞堕濉渶杩戜竴鏉★紝鐐瑰嚮鏃ф潯鐩洖濉湴鍧€
+00:11 +129: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗鍒嗕韩 JSON 涓嶅惈鏃堕棿瀛楁涓旀枃浠跺悕鏃犳椂闂?00:11 +130: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗鍒嗕韩 JSON 涓嶅惈鏃堕棿瀛楁涓旀枃浠跺悕鏃犳椂闂?00:11 +131: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗鍒嗕韩 JSON 涓嶅惈鏃堕棿瀛楁涓旀枃浠跺悕鏃犳椂闂?00:11 +132: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗鍒嗕韩 JSON 涓嶅惈鏃堕棿瀛楁涓旀枃浠跺悕鏃犳椂闂?00:11 +133: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 涓ゆ楠岃瘉閫氳繃鍚?ST 鐧诲綍澶辫触锛岄噸璇曠洿鎺ヨ蛋 ST 鐧诲綍骞朵繚鐣欑珯鐐硅处鍙?00:11 +134: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗瀵煎嚭鍒版枃浠剁殑 JSON 鏃犳椂闂村瓧娈典笖鏂囦欢鍚嶆棤鏃堕棿
+00:12 +135: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗瀵煎嚭鍒版枃浠剁殑 JSON 鏃犳椂闂村瓧娈典笖鏂囦欢鍚嶆棤鏃堕棿
+00:12 +136: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗瀵煎嚭鍒版枃浠剁殑 JSON 鏃犳椂闂村瓧娈典笖鏂囦欢鍚嶆棤鏃堕棿
+00:12 +137: T:/Github/SillyTavern/APP/st-go/app/test/export_dialog_test.dart: 鍏抽棴鏃堕棿鎴冲悗瀵煎嚭鍒版枃浠剁殑 JSON 鏃犳椂闂村瓧娈典笖鏂囦欢鍚嶆棤鏃堕棿
+00:12 +138: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 瑙掕壊璇︽儏寮€鍦虹櫧涓嶅姞杞藉閾?HTML/SVG 鍥剧墖骞朵繚鐣欏畨鍏ㄦ牸寮?00:12 +139: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 瑙掕壊璇︽儏寮€鍦虹櫧涓嶅姞杞藉閾?HTML/SVG 鍥剧墖骞朵繚鐣欏畨鍏ㄦ牸寮?00:12 +140: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 瑙掕壊璇︽儏寮€鍦虹櫧涓嶅姞杞藉閾?HTML/SVG 鍥剧墖骞朵繚鐣欏畨鍏ㄦ牸寮?00:12 +141: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 瑙掕壊璇︽儏寮€鍦虹櫧涓嶅姞杞藉閾?HTML/SVG 鍥剧墖骞朵繚鐣欏畨鍏ㄦ牸寮?00:12 +142: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 瑙掕壊璇︽儏寮€鍦虹櫧涓嶅姞杞藉閾?HTML/SVG 鍥剧墖骞朵繚鐣欏畨鍏ㄦ牸寮?00:12 +143: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 瑙掕壊璇︽儏寮€鍦虹櫧涓嶅姞杞藉閾?HTML/SVG 鍥剧墖骞朵繚鐣欏畨鍏ㄦ牸寮?00:12 +144: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: 瑙掕壊璇︽儏寮€鍦虹櫧涓嶅姞杞藉閾?HTML/SVG 鍥剧墖骞朵繚鐣欏畨鍏ㄦ牸寮?00:12 +145: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 绯荤粺鍐呭瓨鍘嬪姏鍥炶皟缁?StGoApp 娓呯┖閰嶅浘缂撳瓨骞堕€氱煡闃呰鍣?00:13 +146: T:/Github/SillyTavern/APP/st-go/app/test/memory_pressure_test.dart: 绯荤粺鍐呭瓨鍘嬪姏鍥炶皟缁?StGoApp 娓呯┖閰嶅浘缂撳瓨骞堕€氱煡闃呰鍣?00:13 +147: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 鐪熷疄姝ｆ枃涓嶅姞杞?Markdown 澶栭摼鎴?data 鍥剧墖锛屽悓姝ヤ笉鍙楀奖鍝?00:13 +148: T:/Github/SillyTavern/APP/st-go/app/test/markdown_image_block_test.dart: ReaderPage 鐪熷疄姝ｆ枃涓嶅姞杞?Markdown 澶栭摼鎴?data 鍥剧墖锛屽悓姝ヤ笉鍙楀奖鍝?00:13 +149: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +150: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +151: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +152: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +153: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +154: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +155: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +156: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +157: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +158: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +159: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +160: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +161: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +162: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:13 +163: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:14 +164: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:14 +165: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:14 +166: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:14 +167: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:14 +168: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:14 +169: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曞喎鍚姩閫氱煡鍦ㄧ櫥褰曞悗鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:14 +170: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍灏氭湭鎻愪氦鏃堕€夋嫨鏈€杩戞湇鍔″櫒锛屾棫绔欑偣瀵嗙爜涓嶅緱甯﹀叆鏂版湇鍔″櫒
+00:14 +171: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍灏氭湭鎻愪氦鏃堕€夋嫨鏈€杩戞湇鍔″櫒锛屾棫绔欑偣瀵嗙爜涓嶅緱甯﹀叆鏂版湇鍔″櫒
+00:14 +172: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍灏氭湭鎻愪氦鏃堕€夋嫨鏈€杩戞湇鍔″櫒锛屾棫绔欑偣瀵嗙爜涓嶅緱甯﹀叆鏂版湇鍔″櫒
+00:14 +173: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍灏氭湭鎻愪氦鏃堕€夋嫨鏈€杩戞湇鍔″櫒锛屾棫绔欑偣瀵嗙爜涓嶅緱甯﹀叆鏂版湇鍔″櫒
+00:14 +174: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍灏氭湭鎻愪氦鏃堕€夋嫨鏈€杩戞湇鍔″櫒锛屾棫绔欑偣瀵嗙爜涓嶅緱甯﹀叆鏂版湇鍔″櫒
+00:14 +175: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍灏氭湭鎻愪氦鏃堕€夋嫨鏈€杩戞湇鍔″櫒锛屾棫绔欑偣瀵嗙爜涓嶅緱甯﹀叆鏂版湇鍔″櫒
+00:14 +176: T:/Github/SillyTavern/APP/st-go/app/test/login_gateway_retry_test.dart: 绔欑偣鐧诲綍灏氭湭鎻愪氦鏃堕€夋嫨鏈€杩戞湇鍔″櫒锛屾棫绔欑偣瀵嗙爜涓嶅緱甯﹀叆鏂版湇鍔″櫒
+00:14 +177: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曟殩閫氱煡淇濈暀鍒扮櫥褰曟垚鍔燂紝涓斾笉浼氬湪鍐嶆鐧诲綍鏃堕噸鏀?00:15 +178: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 鏈櫥褰曟湡闂磋繛缁敹鍒伴€氱煡鏃跺彧鎵撳紑鏈€鏂扮洰鏍?00:15 +179: T:/Github/SillyTavern/APP/st-go/app/test/notification_routing_test.dart: 宸茬櫥褰曟椂閫氱煡绔嬪嵆鎵撳紑鍘熺洰鏍囪亰澶╂ゼ灞?00:16 +180: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: (setUpAll)
+00:16 +180: T:/Github/SillyTavern/APP/st-go/app/test/reader_accessibility_test.dart: 320dp 澶у瓧浣擄細闃呰鍣ㄦ鏂囥€佹搷浣滈潰鏉垮潎涓嶆孩鍑?00:18 +181: T:/Github/SillyTavern/APP/st-go/app/test/reader_bookmarks_test.dart: 闀挎寜妤煎眰鍔犲叆鏈湴涔︾锛堝彲閫夊悕绉帮級銆佹煡鐪嬪垪琛ㄥ苟绉婚櫎锛涘叏绋嬮浂杩滅鍐欏叆
+00:19 +182: T:/Github/SillyTavern/APP/st-go/app/test/reader_copy_floor_test.dart: 闀挎寜妤煎眰澶嶅埗姝ｆ枃锛氬鍒跺綋鍓?swipe 鍘熷姝ｆ枃锛屽叧闂脊灞備笖涓嶅彂杩滅璇锋眰
+00:19 +183: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:20 +184: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:20 +185: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:20 +186: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:21 +187: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:21 +188: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:21 +189: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:21 +190: T:/Github/SillyTavern/APP/st-go/app/test/reader_display_text_test.dart: 褰撳墠 swipe 鐨?display_text 鑷姩灞曠ず骞跺彲鏇存柊锛屽師鏂囦繚鐣欑粰缂栬緫涓庡彧璇诲€欓€?00:21 +191: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 妤煎眰鎿嶄綔鑿滃崟鎵撳紑鏈熼棿鍒囨崲璐﹀彿锛屼笉寰楁妸鏃ц处鍙锋鏂囧鍒跺埌鍓创鏉?00:22 +192: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 妤煎眰鎿嶄綔鑿滃崟鎵撳紑鏈熼棿鍒囨崲璐﹀彿锛屼笉寰楁妸鏃ц处鍙锋鏂囧鍒跺埌鍓创鏉?00:22 +193: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 妤煎眰鎿嶄綔鑿滃崟鎵撳紑鏈熼棿鍒囨崲璐﹀彿锛屼笉寰楁妸鏃ц处鍙锋鏂囧鍒跺埌鍓创鏉?00:22 +194: T:/Github/SillyTavern/APP/st-go/app/test/reader_floor_session_test.dart: 妤煎眰鎿嶄綔鑿滃崟鎵撳紑鏈熼棿鍒囨崲璐﹀彿锛屼笉寰楁妸鏃ц处鍙锋鏂囧鍒跺埌鍓创鏉?00:22 +195: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:23 +196: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:23 +197: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:23 +198: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:23 +199: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:23 +200: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:24 +201: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:24 +202: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:24 +203: T:/Github/SillyTavern/APP/st-go/app/test/reader_immersive_mode_test.dart: 320dp/2鍊嶅瓧鍙锋矇娴搁槄璇伙細闅愯棌澶撮儴涓庡父椹昏緭鍏ユ爮銆佸崟鎵嬪叆鍙ｅ彲杈俱€佸浘鐗?鏍囩/妤煎眰涓嶄涪
+00:25 +204: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:25 +205: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:25 +206: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:25 +207: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:26 +208: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:26 +209: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:26 +210: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:26 +211: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:26 +212: T:/Github/SillyTavern/APP/st-go/app/test/reader_live_update_test.dart: 闃呰鍣ㄥ厤鍒锋柊鎺ユ敹鏂囧瓧銆佺數鑴戜富鍔ㄦ洿鏂板拰杩熷埌鍥撅紝淇濈暀鑽夌涓庢悳绱?00:26 +213: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 鐪熷疄闃呰鍣細棣栨鎵撳紑钀界洏銆佸仠椤胯嚜鍔ㄤ繚瀛樸€佺椤甸噸寤鸿嚜鍔ㄦ仮澶嶅師妤?00:27 +214: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 鐪熷疄闃呰鍣細棣栨鎵撳紑钀界洏銆佸仠椤胯嚜鍔ㄤ繚瀛樸€佺椤甸噸寤鸿嚜鍔ㄦ仮澶嶅師妤?00:27 +215: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 鐪熷疄闃呰鍣細棣栨鎵撳紑钀界洏銆佸仠椤胯嚜鍔ㄤ繚瀛樸€佺椤甸噸寤鸿嚜鍔ㄦ仮澶嶅師妤?00:27 +216: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 鐪熷疄闃呰鍣細棣栨鎵撳紑钀界洏銆佸仠椤胯嚜鍔ㄤ繚瀛樸€佺椤甸噸寤鸿嚜鍔ㄦ仮澶嶅師妤?00:27 +217: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 鐪熷疄闃呰鍣細棣栨鎵撳紑钀界洏銆佸仠椤胯嚜鍔ㄤ繚瀛樸€佺椤甸噸寤鸿嚜鍔ㄦ仮澶嶅師妤?00:27 +218: T:/Github/SillyTavern/APP/st-go/app/test/reader_reading_progress_test.dart: 鐪熷疄闃呰鍣細棣栨鎵撳紑钀界洏銆佸仠椤胯嚜鍔ㄤ繚瀛樸€佺椤甸噸寤鸿嚜鍔ㄦ仮澶嶅師妤?00:27 +219: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 鍒囧埌鏂拌处鍙峰悗鏄剧ず姝ｅ垯鍔犺浇涓笉寰楁部鐢ㄤ笂涓€璐﹀彿鐨勮鍒?00:27 +220: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 鍒囧埌鏂拌处鍙峰悗鏄剧ず姝ｅ垯鍔犺浇涓笉寰楁部鐢ㄤ笂涓€璐﹀彿鐨勮鍒?00:28 +221: T:/Github/SillyTavern/APP/st-go/app/test/reader_regex_account_test.dart: 鍒囧埌鏂拌处鍙峰悗鏄剧ず姝ｅ垯鍔犺浇涓笉寰楁部鐢ㄤ笂涓€璐﹀彿鐨勮鍒?00:28 +222: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 鍐峰惎鍔ㄤ粠鎸佷箙娓叉煋缂撳瓨鎭㈠锛氭柊浼氳瘽棣栧睆姝ｆ枃闆舵覆鏌撴湭鍛戒腑涓斾笉绛夊緟缃戠粶
+00:28 +223: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 鍐峰惎鍔ㄤ粠鎸佷箙娓叉煋缂撳瓨鎭㈠锛氭柊浼氳瘽棣栧睆姝ｆ枃闆舵覆鏌撴湭鍛戒腑涓斾笉绛夊緟缃戠粶
+00:29 +224: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 鍐峰惎鍔ㄤ粠鎸佷箙娓叉煋缂撳瓨鎭㈠锛氭柊浼氳瘽棣栧睆姝ｆ枃闆舵覆鏌撴湭鍛戒腑涓斾笉绛夊緟缃戠粶
+00:29 +225: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 鍐峰惎鍔ㄤ粠鎸佷箙娓叉煋缂撳瓨鎭㈠锛氭柊浼氳瘽棣栧睆姝ｆ枃闆舵覆鏌撴湭鍛戒腑涓斾笉绛夊緟缃戠粶
+00:29 +226: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 鍐峰惎鍔ㄤ粠鎸佷箙娓叉煋缂撳瓨鎭㈠锛氭柊浼氳瘽棣栧睆姝ｆ枃闆舵覆鏌撴湭鍛戒腑涓斾笉绛夊緟缃戠粶
+00:29 +227: T:/Github/SillyTavern/APP/st-go/app/test/reader_render_cache_persist_test.dart: 鍐峰惎鍔ㄤ粠鎸佷箙娓叉煋缂撳瓨鎭㈠锛氭柊浼氳瘽棣栧睆姝ｆ枃闆舵覆鏌撴湭鍛戒腑涓斾笉绛夊緟缃戠粶

@@ -1,0 +1,39 @@
+npm warn Unknown user config "disturl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "nodejs_org_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "electron_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "electron_builder_binaries_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "puppeteer_download_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "chromedriver_cdnurl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "operadriver_cdnurl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sass_binary_site". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sharp_binary_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sharp_libvips_binary_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "canvas_binary_host_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "python_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> st-go-cloud-runner@0.1.0 test
+> node --test test/config.test.mjs test/gateway.test.mjs test/journal.test.mjs test/service.test.mjs
+
+✔ loadConfig applies loopback S1 defaults (0.9678ms)
+✔ loadConfig rejects missing secrets, remote hosts and unsafe URLs without echoing values (0.7861ms)
+✔ health is public and every v1 route requires the bearer token (59.9374ms)
+✔ POST creates, deduplicates and rejects conflicts without duplicate wakeups (43.7465ms)
+✔ GET returns jobs, validates ids and limits, and methods are bounded (61.0966ms)
+✔ body parsing errors are explicit and never echo the request or token (13.6276ms)
+✔ enqueue is idempotent by requestId and rejects payload conflicts (13.7967ms)
+✔ request validation rejects unsafe identifiers, targets and payloads (3.2853ms)
+✔ claim, complete and reload are durable and ordered by creation time (42.964ms)
+✔ restart turns an interrupted claim into unknown and never retries it (57.812ms)
+✔ corrupt journal files fail startup instead of being silently reassigned (3.0794ms)
+✔ blocked and unknown transitions are terminal and retain safe reasons (26.0767ms)
+✔ service executes claimed jobs serially and preserves order (94.3533ms)
+✔ blocked, unknown and internal failures are terminal with safe reasons (121.473ms)
+✔ gateway wakeup runs a queued job and polling exposes its terminal result (453.9255ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 855.0824

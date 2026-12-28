@@ -43,12 +43,12 @@ flowchart TD
 | 阶段 | 必须完成 | 验收证据/门禁 | 当前状态 |
 |---|---|---|---|
 | S0 定位与文档 | [ADR-0001](adr/0001-cloud-first-v2.md)、README/AGENTS/设计/本路线一致；保留旧 PC 能力与阅读优先；区分现有/规划/PoC/未测 | 文档审阅 + 无应用版本/DTO/schema/依赖改动；不发布功能 | 2026-12-28 文档对齐完成（报告见末尾 S0 记录） |
-| S1 独立聊天最小闭环 | 隔离真实 ST + Cloud Runner 自动启动/单目标原生生成；无部署权限单同源 ST WebView 前台 PoC；登录、角色/世界书/预设、流式/停止/重生成/切换/免刷新 | 关闭电脑/电脑接单后通过真实原生生成链；Android 真机 G-A 3/3（文本完整、停止/重生成、切换目标、免刷新/无重复楼、配置兼容）；真实部署/设备缺失即记未跑，不拿主机/模型代替 | 未开始/未实现 |
+| S1 独立聊天最小闭环 | 隔离真实 ST + Cloud Runner 自动启动/单目标原生生成；无部署权限单同源 ST WebView 前台 PoC；登录、角色/世界书/预设、流式/停止/重生成/切换/免刷新 | 关闭电脑/电脑接单后通过真实原生生成链；Android 真机 G-A 3/3（文本完整、停止/重生成、切换目标、免刷新/无重复楼、配置兼容）；真实部署/设备缺失即记未跑，不拿主机/模型代替 | 部分通过（仅主机 PoC，阶段未通过）：v1.120.0+125 `runner/` 15 项单测 + 2 项隔离真实 ST 1.19.0 原生发送集成×3 通过（自动原生发送/ST 自身保存、幂等/冲突、重启 claimed→unknown 不重发）；Flutter 独立聊天入口、登录/账号隔离、单同源 WebView 兼容、云部署、流式/停止/重生成/切聊天/免刷新及 Android 真机 G-A 3/3 未实现/未跑；详见 [S1 记录](performance/S1-v2.0.md) |
 | S2 持久协调 | durable journal、runner identity/capabilities、固定 route、租约/fencing、精确恢复、cancel、有限队列、Cloud Runner 不需手动接单 | 真实双 Runner + 真实 SQLite/WAL 进程死亡、延迟/重复/错配回执、旧 ID/重启/环境迁移不重复执行；旧未终态/结果未知继续 exact reconcile；E4 Python 模型升级为产品回归 | 未开始/未实现 |
 | S3 双端与权威写保护 | 用户可选 PC 文本/手动柏宝绘图；MVP 托管写者串行；专业强制写入闸门覆盖真实 ST save/编辑/删除/swipe/迟到图片；迁移旧版 | E3 旧快照覆盖 fail-first 后真实路径 3/3 不丢新楼；PC 离线/断网/回执丢失/进程退出/切执行端/两设备并发不重复不覆盖；未覆盖外部写者明确限制与 UI 告知，不宣称全局强一致 | 未开始/未实现 |
 | S4 正式发布 | 独立聊天/双端端到端 #4/#5/#6/#9、云部署/账号/生图、性能/省电/安全/许可证/签名/升级兼容 | 所有硬门和真机/真实部署证据通过、发布检查、回滚/迁移；不把 PoC/未测当正式系统 | 未开始 |
 
-> S1–S3 产品代码尚未开始；Issue #10 的 E1/E2/E3/E5 是隔离浏览器实验、E4 是独立 Python 模型证据，不能写成已发布功能或替代 Android/真实酒馆验收。阅读保真 #9、后台渲染 worker #5、有界长聊天 #6、续读/书签 #7、缺陷修复可并行，不绕开各自门禁。
+> S1 仅已落码主机侧 Cloud Runner PoC（v1.120.0+125，`runner/`，L1 + 隔离真实 ST L3 三轮通过，非 S1 阶段通过）；Flutter 独立聊天/WebView 兼容/Android 真机 G-A 3/3 与 S2/S3 产品代码尚未实现。Issue #10 的 E1/E2/E3/E5 是隔离浏览器实验、E4 是独立 Python 模型证据，不能写成已发布功能或替代 Android/真实酒馆验收。阅读保真 #9、后台渲染 worker #5、有界长聊天 #6、续读/书签 #7、缺陷修复可并行，不绕开各自门禁。
 
 ## 3. 执行顺序（v1.x 历史顺序，保留追溯）
 
@@ -166,7 +166,7 @@ flowchart TD
 | 阶段 | 状态（2026-12-28） | 证据 |
 |---|---|---|
 | S0 | 定位与架构文档对齐完成；纯文档，不升应用版本、不发布功能 | [ADR-0001](adr/0001-cloud-first-v2.md)、README/AGENTS/app-design/本路线；S0 记录见本文末尾 |
-| S1 | 未开始/未实现；需 Cloud Runner 与单同源 WebView 兼容真实入口、Android 真机 | 仅 PoC 报告（Issue #10 E1/E5），不是产品代码；G-A 3/3 未跑 |
+| S1 | 部分通过（仅主机 PoC，阶段未通过）：v1.120.0+125 `runner/` 15 项单测 + 2 项隔离真实 ST 1.19.0 原生发送集成×3 通过；Flutter 独立聊天、WebView 兼容、云部署与 Android 真机 G-A 3/3 未实现/未跑 | [S1 主机 PoC 验收记录](performance/S1-v2.0.md)、`docs/performance/raw/v1120-*`、`runner/README.md` |
 | S2 | 未开始/未实现 | 仅独立 Python journal 模型 E4（63/63）；无产品持久协调器/真实故障注入 |
 | S3 | 未开始/未实现 | E2/E3 PoC 说明路由/写入风险；无权威写入闸门或真实路径 3/3 |
 | S4 | 未开始；不得发布 | 真实部署/真机/性能/安全/签名门禁未过 |
@@ -369,3 +369,5 @@ M2.1/M2.2/M3 编辑楼层弹窗与会话失效隔离（2026-12-26，v1.58.0+63�
 > M1.5 配图提示词结构投影与槽位计数对齐（2026-12-28，v1.119.0+124，主机 L1/L2；真机与真实酒馆 L3 未验收）：`display_pipeline.dart` 先由 `inspectReaderText` 按原始正文识别边界，再以 `projectBbiImagePrompts`/`hideImageTagPrompt` 在词法 token 层投影完整配图块为槽位、把未闭合块隐藏到文本末尾；代码围栏/行内代码/HTML 注释/转义/raw-text 中的示例不再误报槽位或泄漏提示词，`chat_images.dart` 复用 `bbi_image_scan.dart` 的同一规则计数，`rendererVersion` 升 `m1.7.0` 使旧缓存失效。旧码 fail-first render `+33 -7`、protocol `+6 -1`；新码目标 protocol 7、render 129、真实 ReaderPage Widget 各 3 轮，全量 pre 与提交 `c99fd563e972dea6625fbfe4770288f9149558e6` 的 post 均 protocol 20×3、client 40×3、render 129×3、app 423×3、四包 analyze 0、format 161 files 0 changed、tooling/版本/CI 契约通过、lock 无 diff；CI `52280742673` Windows/Ubuntu success。修复后首次全量 render `+128 -1` 为版本变化导致 FNV 金样预期更新，已更新并三轮通过；首次预验 format 失败日志被同路径复跑覆盖，如实记录，修正格式后完整重跑通过。仅主机 L1/L2，未重装真机/模拟器或跑真实酒馆 L3、真机性能/省电；不改 DTO/外部协议、schema v7、依赖，无需升级电脑插件，回滚 `git revert c99fd56`，详见 [M3 第 80 节](performance/M3.md) 与 `docs/performance/raw/v1119-*`。
 
 > S0 产品定位与云优先架构对齐（2026-12-28，纯文档，不提高应用版本）：按 [Issue #10](https://github.com/zgy-team/st-go/issues/10) 决策新增 [ADR-0001](adr/0001-cloud-first-v2.md)，并同步 README、AGENTS.md、app-design（v2.2）与本路线：默认直连云酒馆独立聊天；专业部署 Cloud Runner + 持久任务协调器自动运行真实 ST 原生生成；无部署服务权限保留单个同源 ST WebView 前台兼容；电脑仅用户显式选择时作为可选增强，不默认抢占、不创建副本聊天；请求固定执行端、沿用精确回执/unknown 保护；MVP 托管写者串行并显式限制外部写者，专业发布须权威写入闸门，不宣称 exactly-once/全局强一致。保留既有 M0–M3/电脑 st-remote 实现与历史记录，阅读 #9/#8/#5/#6/#7 继续独立优先。S1–S4 未开始/未实现，Issue #10 的 E1–E5 仅隔离浏览器/Python PoC，不能替代产品真机/真实部署验收；本轮不改应用版本、DTO、schema、依赖锁或发布物。证据与未验收项见 [S0 验收记录](performance/S0-v2.0.md)。文档提交 ddf5b9a786393ac557bb328d447f1266f69b4a14 已推送 origin/main，CI run 52287207369 Ubuntu/Windows success（见 docs/performance/raw/s0-ci-2026-12-28.json）。
+
+> S1 Cloud Runner 主机 PoC（2026-12-28，v1.120.0+125，主机 L1 + 隔离真实 ST L3；**不是 S1 阶段通过**）：新增 `runner/` Node.js PoC，在隔离真实 SillyTavern 1.19.0 上由受控 Chrome 驱动原版角色/聊天选择、输入栏与 Send，等待原版 Generate 完成并由 ST 自身持久化；请求严格校验、内容指纹幂等/冲突、JSON 原子落盘、重启后 claimed→unknown 不自动重发。`npm test --prefix runner` 15 项通过；真实 ST 集成 2 项×3 轮通过（`docs/performance/raw/v1120-s1-real-st-round{1,2,3}.txt`）；入口冒烟通过（`docs/performance/raw/v1120-s1-main-smoke.txt`）。实现范围仅本机回环 HTTP、单预置账号、单浏览器单页串行、仅 `send`；**没有** Flutter/Android 界面、登录/账号隔离、同源 WebView 前台兼容、云部署/公网 TLS、流式/停止/重生成/切聊天/免刷新；文件 journal 不是 S2 持久协调器（无多 runner/fencing/SQLite 崩溃矩阵/取消），也没有 S3 权威写入闸门，不宣称全局强一致或 exactly-once。CI 接入 Node22 + runner 单测；应用版本 `1.120.0+125`（`app/pubspec.yaml`、`app/lib/core/config.dart`），无 Flutter 业务/DTO/schema/依赖锁变化。提交/CI 与完整 pre-post 详见 [S1 记录](performance/S1-v2.0.md)。

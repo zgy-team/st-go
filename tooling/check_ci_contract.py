@@ -26,6 +26,7 @@ REQUIRED = {
     "CI contract check": "python tooling/check_ci_contract.py",
     "tooling tests": "python -m unittest discover -s tooling -p 'test_*.py'",
     "lockfile check": "git diff --exit-code -- '*.lock'",
+    "runner tests": "npm test --prefix runner",
 }
 
 

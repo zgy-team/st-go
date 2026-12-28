@@ -131,7 +131,7 @@ Android 包测试：`cd app && flutter build apk --debug`；发行包体积使�
 
 ## 9. 当前阶段与下一轮
 
-- 产品定位已按 [Issue #10](https://github.com/zgy-team/st-go/issues/10) 与 [架构 v2.0 ADR](docs/adr/0001-cloud-first-v2.md) 在 S0 对齐：云酒馆独立聊天默认、PC 可选增强、普通云 ST 的单同源 WebView 前台兼容；现有代码的生成路径仍是既有 PC 遥控，Cloud Runner、持久 Coordinator、兼容 WebView 适配器尚未发布。
+- 产品定位已按 [Issue #10](https://github.com/zgy-team/st-go/issues/10) 与 [架构 v2.0 ADR](docs/adr/0001-cloud-first-v2.md) 在 S0 对齐：云酒馆独立聊天默认、PC 可选增强、普通云 ST 的单同源 WebView 前台兼容。v1.120.0+125 新增 `runner/` Cloud Runner S1 **主机 PoC**：受控浏览器驱动隔离真实 ST 1.19.0 原生发送与 ST 自身保存，主机 L1 + 隔离真实 ST L3 已通过；但 Flutter 独立聊天入口、登录/账号隔离、单同源 WebView 兼容、云部署、流式/停止/重生成/切聊天/免刷新和 Android 真机 G-A 3/3 尚未实现/未验收，S1 阶段未通过，S2/S3 未开始；现有 App 生成路径仍是既有 PC 遥控，持久 Coordinator/权威写入闸门未发布。
 - 阅读优先：#8 的 BBI 残缺标签主机修复已落码（v1.119.0+124，缺真机/真实酒馆 L3），#9 显示保真、#5 后台渲染 worker、#6 有界长聊天、#7 续读/书签仍按自身验收门推进，不等待云架构。
 - 验收以最新实测为准：M0.5 真机性能/省电、M2 真实后台与端到端、M1.5 复杂卡片/真机渲染、S1 独立聊天实机 G-A、S2 持久协调、S3 权威写入闸门与 S4 正式发布均未完成；历史主机通过不等于阶段通过。
 - 每轮提交前核对当前 head、最新 Issue 和实际实现，更新 [迭代开发路线](docs/ITERATION-ROADMAP.md)、README/设计和验收记录；纯文档决策不升应用版本。普通迭代自主推进，不逐步等待用户确认；需要权限、云部署或真实设备的步骤被阻塞时继续完成独立工作并如实记录，不把 PoC 或未测声明写成已实现。

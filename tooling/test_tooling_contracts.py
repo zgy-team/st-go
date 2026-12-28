@@ -84,6 +84,12 @@ class CiContractTests(unittest.TestCase):
         errors = check_ci_contract.check_text(broken)
         self.assertTrue(any("lockfile check" in error for error in errors), errors)
 
+    def test_missing_runner_tests_is_detected(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        broken = text.replace("npm test --prefix runner", "")
+        errors = check_ci_contract.check_text(broken)
+        self.assertTrue(any("runner tests" in error for error in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

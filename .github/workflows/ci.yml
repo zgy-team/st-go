@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -42,6 +45,10 @@ jobs:
           python tooling/check_version_consistency.py
           python tooling/check_ci_contract.py
           python -m unittest discover -s tooling -p 'test_*.py'
+      - name: test runner unit
+        run: |
+          npm ci --prefix runner --ignore-scripts --registry=https://registry.npmjs.org
+          npm test --prefix runner
       - name: analyze packages
         run: |
           (cd packages/st_protocol && dart analyze)

@@ -1,0 +1,19 @@
+{
+  "name": "st-go-cloud-runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ST-Go Cloud Runner PoC: serialized native SillyTavern generation jobs for the ST-Go generation adapter",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test test/config.test.mjs test/gateway.test.mjs test/journal.test.mjs test/service.test.mjs",
+    "test:real-st": "node --test test/real-st.integration.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}

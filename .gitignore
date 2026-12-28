@@ -27,3 +27,7 @@ Thumbs.db
 
 # 基准数据（由 tooling/bench/gen-fixture.mjs 按 seed 生成）
 tooling/bench/fixtures/
+
+# Cloud Runner local installs and runtime journals
+runner/node_modules/
+runner/.runtime/

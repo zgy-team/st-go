@@ -302,5 +302,22 @@ void main() {
       expect(html, isNot(contains('HIDE_IMPORTANT')));
       expect(html, isNot(contains('HIDE_INLINE_BLOCK')));
     });
+
+    test('content-visibility hidden 覆盖标准块级标签 menu/dir/center 等', () {
+      const tags = ['menu', 'dir', 'center', 'hgroup', 'legend', 'search'];
+      final input = StringBuffer('BEFORE');
+      for (final tag in tags) {
+        input.write(
+          '<$tag style="content-visibility:hidden">HIDE_$tag</$tag>',
+        );
+      }
+      input.write('AFTER');
+      final html = sanitizeHtml(input.toString());
+      expect(html, contains('BEFORE'));
+      expect(html, contains('AFTER'));
+      for (final tag in tags) {
+        expect(html, isNot(contains('HIDE_$tag')), reason: tag);
+      }
+    });
   });
 }

@@ -1,0 +1,17 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: sanitizeHtml 隐藏元素保真 content-visibility hidden 覆盖标准块级标签 menu/dir/center 等
+00:00 +0 -1: sanitizeHtml 隐藏元素保真 content-visibility hidden 覆盖标准块级标签 menu/dir/center 等 [E]
+  Expected: not contains 'HIDE_menu'
+    Actual: 'BEFOREHIDE_menuHIDE_dirHIDE_centerHIDE_hgroupHIDE_legendHIDE_searchAFTER'
+  menu
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 319:9  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 content-visibility hidden 覆盖标准块级标签 menu/dir/center 等
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

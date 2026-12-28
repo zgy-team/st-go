@@ -1,0 +1,19 @@
+FAIL r0_indented_code_then_real_body Expected values to be strictly equal:
+FAIL r0_quote_tilde_fence_then_real_body Expected values to be strictly equal:
+FAIL r0_crlf_indented_code Expected values to be strictly equal:
+FAIL r0_tab_indented_code Expected values to be strictly equal:
+FAIL r0_nested_quote_fence Expected values to be strictly equal:
+FAIL r0_list_fence Expected values to be strictly equal:
+FAIL r0_nested_list_fence Expected values to be strictly equal:
+FAIL r0_unclosed_quote_fence_ends_with_container Expected values to be strictly equal:
+PASS r0_unclosed_top_fence_hides_to_eof
+FAIL r0_indented_code_then_adjacent_real_tags Expected values to be strictly equal:
+PASS r0_indented_example_inside_real_body
+FAIL r0_only_indented_example_is_missing Expected values to be strictly equal:
+PASS r0_paragraph_continuation_is_not_code
+PASS r0_list_relative_indent_is_body
+FAIL r0_list_relative_six_indent_is_code Expected values to be strictly equal:
+FAIL r0_quote_indented_code Expected values to be strictly equal:
+PASS r0_quote_paragraph_continuation_is_not_code
+PASS r0_raw_script_wins_over_indented_code
+R0 semantic failures on old lexer: 12/18

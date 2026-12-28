@@ -280,6 +280,589 @@ int? _findFenceCloseEnd(String source, int from, int marker, int minCount) {
   return null;
 }
 
+/// Markdown 代码字面类型（Issue #9 R0）。
+enum ReaderCodeKind { fenced, indented }
+
+/// 原始消息中的 Markdown 块级代码字面范围 `[start, end)`。
+///
+/// 只描述词法边界，不包含 raw 内容；诊断、Dart/JS 金样和测试共用。
+class ReaderCodeRange {
+  const ReaderCodeRange({
+    required this.start,
+    required this.end,
+    required this.kind,
+  });
+
+  final int start;
+  final int end;
+  final ReaderCodeKind kind;
+}
+
+enum _ReaderContainerKind { quote, list }
+
+class _ReaderContainerSegment {
+  const _ReaderContainerSegment.quote()
+    : kind = _ReaderContainerKind.quote,
+      contentIndent = 0;
+
+  const _ReaderContainerSegment.list(this.contentIndent)
+    : kind = _ReaderContainerKind.list;
+
+  final _ReaderContainerKind kind;
+  final int contentIndent;
+}
+
+class _ReaderListMarker {
+  const _ReaderListMarker({required this.markerCol, required this.contentCol});
+
+  final int markerCol;
+  final int contentCol;
+}
+
+class _ReaderContainerPrefix {
+  const _ReaderContainerPrefix({
+    required this.segments,
+    required this.contentStart,
+    required this.listMarkers,
+  });
+
+  final List<_ReaderContainerSegment> segments;
+  final int contentStart;
+  final List<_ReaderListMarker> listMarkers;
+}
+
+class _ReaderOpenFence {
+  const _ReaderOpenFence({
+    required this.marker,
+    required this.minCount,
+    required this.segments,
+    required this.markerStart,
+    required this.lastContentEnd,
+  });
+
+  final int marker;
+  final int minCount;
+  final List<_ReaderContainerSegment> segments;
+  final int markerStart;
+  final int lastContentEnd;
+}
+
+int _lineContentEnd(String source, int lineStart) {
+  final n = source.length;
+  var i = lineStart;
+  while (i < n) {
+    final c = source.codeUnitAt(i);
+    if (c == 10 || c == 13) break;
+    i++;
+  }
+  return i;
+}
+
+int _nextLineStart(String source, int contentEnd) {
+  final n = source.length;
+  if (contentEnd >= n) return n;
+  final c = source.codeUnitAt(contentEnd);
+  if (c == 13 &&
+      contentEnd + 1 < n &&
+      source.codeUnitAt(contentEnd + 1) == 10) {
+    return contentEnd + 2;
+  }
+  return contentEnd + 1;
+}
+
+int _columnAt(String source, int lineStart, int index) {
+  var col = 0;
+  for (var i = lineStart; i < index; i++) {
+    final c = source.codeUnitAt(i);
+    if (c == 9) {
+      col += 4 - (col % 4);
+    } else {
+      col++;
+    }
+  }
+  return col;
+}
+
+int _leadingIndentColumns(String source, int start, int end) {
+  var col = 0;
+  var i = start;
+  while (i < end) {
+    final c = source.codeUnitAt(i);
+    if (c == 32) {
+      col++;
+      i++;
+    } else if (c == 9) {
+      col += 4 - (col % 4);
+      i++;
+    } else {
+      break;
+    }
+  }
+  return col;
+}
+
+bool _isWhitespaceRange(String source, int start, int end) {
+  for (var i = start; i < end; i++) {
+    final c = source.codeUnitAt(i);
+    if (c != 32 && c != 9) return false;
+  }
+  return true;
+}
+
+int _advanceColumns(
+  String source,
+  int start,
+  int end,
+  int columns, {
+  int lineStart = -1,
+}) {
+  final base = lineStart < 0 ? start : lineStart;
+  final startCol = base == start ? 0 : _columnAt(source, base, start);
+  final target = startCol + columns;
+  var col = startCol;
+  var p = start;
+  while (p < end && col < target) {
+    final c = source.codeUnitAt(p);
+    if (c == 32) {
+      col++;
+      p++;
+    } else if (c == 9) {
+      final next = col + 4 - (col % 4);
+      if (next > target) return p;
+      col = next;
+      p++;
+    } else {
+      return p;
+    }
+  }
+  return p;
+}
+
+int _listMarkerEnd(String source, int p, int lineEnd) {
+  if (p >= lineEnd) return -1;
+  final c = source.codeUnitAt(p);
+  if (c == 45 || c == 43 || c == 42) {
+    if (p + 1 < lineEnd) {
+      final after = source.codeUnitAt(p + 1);
+      if (after == 32 || after == 9) return p + 1;
+    }
+    return -1;
+  }
+  if (_isAsciiDigit(c)) {
+    var q = p;
+    while (q < lineEnd && q - p < 9 && _isAsciiDigit(source.codeUnitAt(q))) {
+      q++;
+    }
+    if (q > p && q < lineEnd) {
+      final delim = source.codeUnitAt(q);
+      if (delim == 46 || delim == 41) {
+        if (q + 1 < lineEnd) {
+          final after = source.codeUnitAt(q + 1);
+          if (after == 32 || after == 9) return q + 1;
+        }
+      }
+    }
+  }
+  return -1;
+}
+
+_ReaderContainerPrefix _parseContainerPrefix(
+  String source,
+  int lineStart,
+  int lineEnd,
+) {
+  final segments = <_ReaderContainerSegment>[];
+  final markers = <_ReaderListMarker>[];
+  var pos = lineStart;
+  while (pos < lineEnd) {
+    var p = pos;
+    var spaces = 0;
+    while (p < lineEnd && spaces < 4) {
+      final c = source.codeUnitAt(p);
+      if (c == 32) {
+        p++;
+        spaces++;
+      } else if (c == 9) {
+        final col = _columnAt(source, lineStart, p);
+        final adv = 4 - (col % 4);
+        p++;
+        spaces += adv;
+      } else {
+        break;
+      }
+    }
+    if (spaces > 3 || p >= lineEnd) break;
+    final c = source.codeUnitAt(p);
+    if (c == 62) {
+      segments.add(const _ReaderContainerSegment.quote());
+      p++;
+      if (p < lineEnd) {
+        final next = source.codeUnitAt(p);
+        if (next == 32 || next == 9) p++;
+      }
+      pos = p;
+      continue;
+    }
+    final markerEnd = _listMarkerEnd(source, p, lineEnd);
+    if (markerEnd < 0) break;
+    var q = markerEnd;
+    var wsCols = 0;
+    while (q < lineEnd) {
+      final w = source.codeUnitAt(q);
+      if (w == 32) {
+        wsCols++;
+        q++;
+      } else if (w == 9) {
+        wsCols += 4 - (wsCols % 4);
+        q++;
+      } else {
+        break;
+      }
+    }
+    if (wsCols < 1) break;
+    final consume = wsCols <= 4 ? wsCols : 1;
+    var contentStart = markerEnd;
+    var got = 0;
+    while (contentStart < lineEnd && got < consume) {
+      final w = source.codeUnitAt(contentStart);
+      if (w == 32) {
+        got++;
+        contentStart++;
+      } else if (w == 9) {
+        final adv = 4 - (got % 4);
+        if (got + adv > consume) break;
+        got += adv;
+        contentStart++;
+      } else {
+        break;
+      }
+    }
+    final markerCol = _columnAt(source, lineStart, p);
+    final markerWidth = _columnAt(source, lineStart, markerEnd) - markerCol;
+    final indent = markerWidth + consume;
+    markers.add(
+      _ReaderListMarker(markerCol: markerCol, contentCol: markerCol + indent),
+    );
+    segments.add(_ReaderContainerSegment.list(indent));
+    pos = contentStart;
+  }
+  return _ReaderContainerPrefix(
+    segments: segments,
+    contentStart: pos,
+    listMarkers: markers,
+  );
+}
+
+int? _matchContainerSegments(
+  String source,
+  int lineStart,
+  int lineEnd,
+  List<_ReaderContainerSegment> segments,
+) {
+  var pos = lineStart;
+  for (final segment in segments) {
+    if (segment.kind == _ReaderContainerKind.quote) {
+      var p = pos;
+      var spaces = 0;
+      while (p < lineEnd && source.codeUnitAt(p) == 32 && spaces < 4) {
+        p++;
+        spaces++;
+      }
+      if (spaces > 3 || p >= lineEnd || source.codeUnitAt(p) != 62) {
+        return null;
+      }
+      p++;
+      if (p < lineEnd) {
+        final next = source.codeUnitAt(p);
+        if (next == 32 || next == 9) p++;
+      }
+      pos = p;
+    } else {
+      final next = _advanceColumns(
+        source,
+        pos,
+        lineEnd,
+        segment.contentIndent,
+        lineStart: lineStart,
+      );
+      if (_columnAt(source, lineStart, next) -
+              _columnAt(source, lineStart, pos) <
+          segment.contentIndent) {
+        return null;
+      }
+      pos = next;
+    }
+  }
+  return pos;
+}
+
+int? _closingFenceMarkerEnd(
+  String source,
+  int from,
+  int lineEnd,
+  int marker,
+  int minCount,
+) {
+  var p = from;
+  var spaces = 0;
+  while (p < lineEnd && source.codeUnitAt(p) == 32 && spaces < 4) {
+    p++;
+    spaces++;
+  }
+  if (spaces > 3 || p >= lineEnd || source.codeUnitAt(p) != marker) {
+    return null;
+  }
+  final runStart = p;
+  while (p < lineEnd && source.codeUnitAt(p) == marker) {
+    p++;
+  }
+  if (p - runStart < minCount) return null;
+  final markerEnd = p;
+  while (p < lineEnd) {
+    final c = source.codeUnitAt(p);
+    if (c != 32 && c != 9) return null;
+    p++;
+  }
+  return markerEnd;
+}
+
+List<_ReaderContainerSegment> _listStackSegments(
+  List<_ReaderListMarker> lists,
+) {
+  final segments = <_ReaderContainerSegment>[];
+  var prev = 0;
+  for (final list in lists) {
+    segments.add(_ReaderContainerSegment.list(list.contentCol - prev));
+    prev = list.contentCol;
+  }
+  return segments;
+}
+
+/// 先扫描 Markdown 块级代码字面（围栏可在引用/列表中，含缩进代码），
+/// 再交给正文标签词法器；真正正文内的代码示例范围不会被当作业务标签。
+List<ReaderCodeRange> readerCodeRanges(String source) {
+  final n = source.length;
+  final ranges = <ReaderCodeRange>[];
+  final activeLists = <_ReaderListMarker>[];
+  _ReaderOpenFence? openFence;
+  var paragraphOpen = false;
+  var pos = 0;
+  while (pos < n) {
+    final lineEnd = _lineContentEnd(source, pos);
+    final nextStart = _nextLineStart(source, lineEnd);
+    final fence = openFence;
+    if (fence != null) {
+      final after = _matchContainerSegments(
+        source,
+        pos,
+        lineEnd,
+        fence.segments,
+      );
+      if (after == null) {
+        ranges.add(
+          ReaderCodeRange(
+            start: fence.markerStart,
+            end: fence.lastContentEnd,
+            kind: ReaderCodeKind.fenced,
+          ),
+        );
+        openFence = null;
+        paragraphOpen = false;
+        continue;
+      }
+      final closeEnd = _closingFenceMarkerEnd(
+        source,
+        after,
+        lineEnd,
+        fence.marker,
+        fence.minCount,
+      );
+      if (closeEnd != null) {
+        ranges.add(
+          ReaderCodeRange(
+            start: fence.markerStart,
+            end: closeEnd,
+            kind: ReaderCodeKind.fenced,
+          ),
+        );
+        openFence = null;
+        paragraphOpen = false;
+        pos = nextStart;
+        continue;
+      }
+      openFence = _ReaderOpenFence(
+        marker: fence.marker,
+        minCount: fence.minCount,
+        segments: fence.segments,
+        markerStart: fence.markerStart,
+        lastContentEnd: lineEnd,
+      );
+      pos = nextStart;
+      continue;
+    }
+
+    if (_isWhitespaceRange(source, pos, lineEnd)) {
+      paragraphOpen = false;
+      pos = nextStart;
+      continue;
+    }
+
+    final leading = _leadingIndentColumns(source, pos, lineEnd);
+    final info = _parseContainerPrefix(source, pos, lineEnd);
+    final hasQuote = info.segments.any(
+      (segment) => segment.kind == _ReaderContainerKind.quote,
+    );
+    if (hasQuote) activeLists.clear();
+    if (info.listMarkers.isNotEmpty) {
+      for (final marker in info.listMarkers) {
+        while (activeLists.isNotEmpty &&
+            activeLists.last.markerCol >= marker.markerCol) {
+          activeLists.removeLast();
+        }
+        activeLists.add(marker);
+      }
+    }
+
+    var segments = info.segments;
+    var contentStart = info.contentStart;
+    var residualIndent = _leadingIndentColumns(source, contentStart, lineEnd);
+    var baseCols = 0;
+    if (segments.isEmpty && activeLists.isNotEmpty) {
+      while (activeLists.isNotEmpty && leading < activeLists.last.contentCol) {
+        activeLists.removeLast();
+      }
+      if (activeLists.isNotEmpty) {
+        baseCols = activeLists.last.contentCol;
+        segments = _listStackSegments(activeLists);
+        contentStart = _advanceColumns(
+          source,
+          pos,
+          lineEnd,
+          baseCols,
+          lineStart: pos,
+        );
+        residualIndent = leading - baseCols;
+      }
+    }
+
+    if (_isWhitespaceRange(source, contentStart, lineEnd)) {
+      paragraphOpen = false;
+      pos = nextStart;
+      continue;
+    }
+
+    var markerProbe = contentStart;
+    var fenceIndent = 0;
+    while (markerProbe < lineEnd &&
+        source.codeUnitAt(markerProbe) == 32 &&
+        fenceIndent < 4) {
+      markerProbe++;
+      fenceIndent++;
+    }
+    if (fenceIndent <= 3 &&
+        markerProbe < lineEnd &&
+        (source.codeUnitAt(markerProbe) == 96 ||
+            source.codeUnitAt(markerProbe) == 126)) {
+      final marker = source.codeUnitAt(markerProbe);
+      var runEnd = markerProbe + 1;
+      while (runEnd < lineEnd && source.codeUnitAt(runEnd) == marker) {
+        runEnd++;
+      }
+      final runLength = runEnd - markerProbe;
+      final infoText = source.substring(runEnd, lineEnd);
+      if (runLength >= 3 && (marker != 96 || !infoText.contains('`'))) {
+        if (segments.isEmpty && baseCols == 0) {
+          final token = _expandFenceOrInline(
+            source,
+            markerProbe,
+            runEnd,
+            marker,
+          );
+          if (token != null) {
+            ranges.add(
+              ReaderCodeRange(
+                start: token.start,
+                end: token.end,
+                kind: ReaderCodeKind.fenced,
+              ),
+            );
+            pos = token.end;
+            paragraphOpen = false;
+            continue;
+          }
+        } else {
+          openFence = _ReaderOpenFence(
+            marker: marker,
+            minCount: runLength,
+            segments: segments,
+            markerStart: markerProbe,
+            lastContentEnd: lineEnd,
+          );
+          paragraphOpen = false;
+          pos = nextStart;
+          continue;
+        }
+      }
+    }
+
+    if (!paragraphOpen && residualIndent >= 4) {
+      final codeStart = pos;
+      var lastEnd = lineEnd;
+      var cursor = nextStart;
+      while (cursor < n) {
+        final candidateEnd = _lineContentEnd(source, cursor);
+        final candidateNext = _nextLineStart(source, candidateEnd);
+        if (_isWhitespaceRange(source, cursor, candidateEnd)) {
+          cursor = candidateNext;
+          continue;
+        }
+        var candidateContent = cursor;
+        if (segments.isNotEmpty) {
+          final matched = _matchContainerSegments(
+            source,
+            cursor,
+            candidateEnd,
+            segments,
+          );
+          if (matched == null) break;
+          candidateContent = matched;
+        }
+        final candidateIndent = _leadingIndentColumns(
+          source,
+          candidateContent,
+          candidateEnd,
+        );
+        if (candidateIndent < 4) break;
+        lastEnd = candidateEnd;
+        cursor = candidateNext;
+      }
+      ranges.add(
+        ReaderCodeRange(
+          start: codeStart,
+          end: lastEnd,
+          kind: ReaderCodeKind.indented,
+        ),
+      );
+      pos = cursor;
+      paragraphOpen = false;
+      continue;
+    }
+
+    paragraphOpen = true;
+    pos = nextStart;
+  }
+  if (openFence != null) {
+    ranges.add(
+      ReaderCodeRange(
+        start: openFence.markerStart,
+        end: n,
+        kind: ReaderCodeKind.fenced,
+      ),
+    );
+  }
+  return ranges;
+}
+
 /// 尝试在 [start] 处匹配注释或 HTML 标签（与参考 tokenPattern 的标签分支一致）。
 _ReaderToken? _matchTagToken(String source, int start) {
   final n = source.length;
@@ -386,8 +969,23 @@ _ReaderToken? _expandFenceOrInline(
 /// 顺序扫描与参考 JS `tokens(source)` 同语义的 token 流。
 Iterable<_ReaderToken> _readerTokens(String source) sync* {
   final n = source.length;
+  final codeRanges = readerCodeRanges(source);
+  var codeIndex = 0;
   var i = 0;
   while (i < n) {
+    while (codeIndex < codeRanges.length && codeRanges[codeIndex].start < i) {
+      codeIndex++;
+    }
+    if (codeIndex < codeRanges.length && codeRanges[codeIndex].start == i) {
+      final code = codeRanges[codeIndex++];
+      yield _ReaderToken(
+        kind: _ReaderTokenKind.literal,
+        start: code.start,
+        end: code.end,
+      );
+      i = code.end;
+      continue;
+    }
     final c = source.codeUnitAt(i);
     if (c == 60) {
       if (source.startsWith('<!--', i)) {

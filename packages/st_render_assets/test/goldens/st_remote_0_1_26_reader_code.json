@@ -1,0 +1,383 @@
+{
+  "source": {
+    "repo": "https://github.com/zgy-team/st-remote",
+    "version": "st-remote-poc 0.1.26",
+    "commit": "284da1f7e2ca669b19bd20a6ca29d3cd20aa26b9",
+    "file": "st-remote-poc/extension/reader-tags.js"
+  },
+  "description": "Issue #9 R0 Markdown 代码字面边界跨语言金样；由 JS 实现生成，Dart/JS 测试共同读取，不得手改期望。",
+  "cases": [
+    {
+      "name": "r0_indented_code_then_real_body",
+      "raw": "    <content>FAKE_INDENT</content>\n\n<content>REAL_BODY</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_BODY</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_BODY",
+        "codeRanges": [
+          {
+            "start": 0,
+            "end": 34,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_quote_tilde_fence_then_real_body",
+      "raw": "> ~~~xml\n> <content>FAKE_QUOTE</content>\n> ~~~\n\n<content>REAL_BODY</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_BODY</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_BODY",
+        "codeRanges": [
+          {
+            "start": 2,
+            "end": 46,
+            "kind": "fenced"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_crlf_indented_code",
+      "raw": "    <content>FAKE_CRLF</content>\r\n\r\n<content>REAL_CRLF</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\r\n\r\n<content>REAL_CRLF</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\r\n\r\nREAL_CRLF",
+        "codeRanges": [
+          {
+            "start": 0,
+            "end": 32,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_tab_indented_code",
+      "raw": "\t<content>FAKE_TAB</content>\n\n<content>REAL_TAB</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_TAB</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_TAB",
+        "codeRanges": [
+          {
+            "start": 0,
+            "end": 28,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_nested_quote_fence",
+      "raw": "> > ~~~xml\n> > <content>FAKE_NESTED_QUOTE</content>\n> > ~~~\n\n<content>REAL_NESTED</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_NESTED</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_NESTED",
+        "codeRanges": [
+          {
+            "start": 4,
+            "end": 59,
+            "kind": "fenced"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_list_fence",
+      "raw": "- ~~~md\n  <content>FAKE_LIST</content>\n  ~~~\n\n<content>REAL_LIST</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_LIST</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_LIST",
+        "codeRanges": [
+          {
+            "start": 2,
+            "end": 44,
+            "kind": "fenced"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_nested_list_fence",
+      "raw": "- - ~~~\n    <content>FAKE_NESTED_LIST</content>\n    ~~~\n\n<content>REAL_NESTED_LIST</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_NESTED_LIST</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_NESTED_LIST",
+        "codeRanges": [
+          {
+            "start": 4,
+            "end": 55,
+            "kind": "fenced"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_unclosed_quote_fence_ends_with_container",
+      "raw": "> ~~~\n> <content>FAKE_UNCLOSED</content>\n<content>REAL_AFTER_QUOTE</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n<content>REAL_AFTER_QUOTE</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\nREAL_AFTER_QUOTE",
+        "codeRanges": [
+          {
+            "start": 2,
+            "end": 40,
+            "kind": "fenced"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_unclosed_top_fence_hides_to_eof",
+      "raw": "```\n<content>FAKE_OPEN_FENCE</content>\n<content>SHOULD_STAY_HIDDEN</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null,
+        "codeRanges": [
+          {
+            "start": 0,
+            "end": 76,
+            "kind": "fenced"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_indented_code_then_adjacent_real_tags",
+      "raw": "    <content>FAKE_A</content><content>FAKE_B</content>\n<content>REAL_A</content><content>REAL_B</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n<content>REAL_A</content><content>REAL_B</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 2,
+        "closings": 2,
+        "unwrapped": "\nREAL_A\n\nREAL_B",
+        "codeRanges": [
+          {
+            "start": 0,
+            "end": 54,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_indented_example_inside_real_body",
+      "raw": "<content>真实前文\n\n    <content>代码示例</content>\n</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>真实前文\n\n    <content>代码示例</content>\n</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "真实前文\n\n    <content>代码示例</content>\n",
+        "codeRanges": [
+          {
+            "start": 15,
+            "end": 42,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_only_indented_example_is_missing",
+      "raw": "    <content>FAKE_ONLY</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": null,
+        "state": "missing",
+        "reason": "hidden",
+        "openings": 0,
+        "closings": 0,
+        "unwrapped": null,
+        "codeRanges": [
+          {
+            "start": 0,
+            "end": 32,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_paragraph_continuation_is_not_code",
+      "raw": "段落文字\n    <content>仍是正文</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>仍是正文</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "仍是正文",
+        "codeRanges": []
+      }
+    },
+    {
+      "name": "r0_list_relative_indent_is_body",
+      "raw": "- item\n\n    <content>LIST_REAL</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>LIST_REAL</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "LIST_REAL",
+        "codeRanges": []
+      }
+    },
+    {
+      "name": "r0_list_relative_six_indent_is_code",
+      "raw": "- item\n\n      <content>FAKE_LIST_INDENT</content>\n\n<content>REAL_AFTER_LIST</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_AFTER_LIST</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_AFTER_LIST",
+        "codeRanges": [
+          {
+            "start": 8,
+            "end": 49,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_quote_indented_code",
+      "raw": "> 段落\n>\n>     <content>FAKE_QUOTE_INDENT</content>\n\n<content>REAL_AFTER_QUOTE_CODE</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n\n<content>REAL_AFTER_QUOTE_CODE</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\n\nREAL_AFTER_QUOTE_CODE",
+        "codeRanges": [
+          {
+            "start": 7,
+            "end": 49,
+            "kind": "indented"
+          }
+        ]
+      }
+    },
+    {
+      "name": "r0_quote_paragraph_continuation_is_not_code",
+      "raw": "> 段落\n>     <content>QUOTE_CONTINUATION</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "<content>QUOTE_CONTINUATION</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "QUOTE_CONTINUATION",
+        "codeRanges": []
+      }
+    },
+    {
+      "name": "r0_raw_script_wins_over_indented_code",
+      "raw": "<script>\n    <content>FAKE_SCRIPT</content>\n</script>\n<content>REAL_SCRIPT</content>",
+      "tags": [
+        "content"
+      ],
+      "expected": {
+        "text": "\n<content>REAL_SCRIPT</content>",
+        "state": "ready",
+        "reason": null,
+        "openings": 1,
+        "closings": 1,
+        "unwrapped": "\nREAL_SCRIPT",
+        "codeRanges": []
+      }
+    }
+  ]
+}

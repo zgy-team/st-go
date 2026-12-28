@@ -1,0 +1,23 @@
+00:00 +0: loading test/fnv64_test.dart
+00:00 +0: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +1: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+00:00 +1 -1: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth） [E]
+  Expected: '647e0b4cab545fae'
+    Actual: '3614b97c5c3f4bf5'
+     Which: is different.
+            Expected: 647e0b4cab ...
+              Actual: 3614b97c5c ...
+                      ^
+             Differ at offset 0
+  
+  package:matcher            expect
+  test\fnv64_test.dart 64:7  main.<fn>.<fn>
+  
+00:00 +1 -1: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +2 -1: Some tests failed.
+
+Failing tests:
+  test/fnv64_test.dart: fnv1a64 原生 64 位实现 请求 key 与渲染 key 金样（v1.22 起普通正则归一化 depth）
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

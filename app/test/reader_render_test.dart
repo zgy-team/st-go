@@ -1002,6 +1002,18 @@ void main() {
           '<think>隐藏思考</think><content>正常正文<game>有效子段</game></content>'
           '<maintext>正常下一段</maintext>',
         ),
+        _msg(
+          4,
+          false,
+          '    <content>R0代码示例假正文</content>\n\n<content>R0缩进后真实正文</content>',
+        ),
+        _msg(5, false, '- 项\n\n    <maintext>R0列表相对缩进真实正文</maintext>'),
+        _msg(
+          6,
+          false,
+          '> 引言\n> ~~~\n> <game>R0引用围栏假正文</game>\n> ~~~\n\n'
+          '<content>R0引用后真实正文</content>',
+        ),
       ];
     final repo = StRepository(client: client, db: db, account: 'alice');
     final coordinator = SyncCoordinator(
@@ -1056,6 +1068,20 @@ void main() {
       expect(find.textContaining('伪正文'), findsNothing);
       expect(find.textContaining('未闭合正文'), findsNothing);
       expect(find.textContaining('隐藏思考'), findsNothing);
+      expect(
+        find.textContaining('R0缩进后真实正文', findRichText: true),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('R0列表相对缩进真实正文', findRichText: true),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('R0引用后真实正文', findRichText: true),
+        findsWidgets,
+      );
+      expect(find.textContaining('R0代码示例假正文'), findsNothing);
+      expect(find.textContaining('R0引用围栏假正文'), findsNothing);
       expect(find.textContaining('尚未完整闭合', findRichText: true), findsOneWidget);
       expect(
         find.textContaining('隐藏块、代码示例或转义文本内', findRichText: true),
@@ -1066,7 +1092,7 @@ void main() {
       client.messages = [
         ...client.messages,
         _msg(
-          4,
+          7,
           false,
           '<content>迟到正文<game>迟到未闭合</content><maintext>迟到尾段</maintext>',
         ),

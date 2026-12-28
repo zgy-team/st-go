@@ -1,0 +1,3 @@
+{"round":1,"selected":["content","game","maintext"],"completeRecovered":true,"hiddenSafe":true,"lateClosureWithoutRefresh":true,"diagnostics":true,"r0ExamplesHidden":true,"r0RealBodiesVisible":true}
+{"round":2,"selected":["content","game","maintext"],"completeRecovered":true,"hiddenSafe":true,"lateClosureWithoutRefresh":true,"diagnostics":true,"r0ExamplesHidden":true,"r0RealBodiesVisible":true}
+{"round":3,"selected":["content","game","maintext"],"completeRecovered":true,"hiddenSafe":true,"lateClosureWithoutRefresh":true,"diagnostics":true,"r0ExamplesHidden":true,"r0RealBodiesVisible":true}

@@ -1,0 +1,17 @@
+✔ Issue #9 R0 shared golden matches the st-remote lexer and manifest (3.912ms)
+✔ project only complete whitelisted blocks before regex, with empty thought scaffolding (1.9842ms)
+✔ custom tags work; absent, incomplete, or examples do not leak (1.4081ms)
+✔ adjacent configured body tags stay separate after regex, not during matching (0.2244ms)
+✔ four-character fences, nested thought, and escaped examples cannot expose fake story tags (0.5135ms)
+✔ unmatched Markdown inside raw HTML does not swallow the actual following body (0.4022ms)
+✔ a complete outer body and later sibling survive an incomplete nested selected child (0.277ms)
+✔ diagnostics distinguish absent, incomplete, hidden and empty without any source text (0.5419ms)
+✔ an unmatched inline delimiter in an earlier paragraph cannot hide a complete body (0.1996ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 121.0398

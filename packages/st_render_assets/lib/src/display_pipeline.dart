@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.8.0';
+const String rendererVersion = 'm1.9.0';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 
@@ -85,6 +85,38 @@ final RegExp _htmlBlockPattern = RegExp(
   r'<(?:div|p|table|ul|ol|blockquote|details|section|article|main|h[1-6])\b',
   caseSensitive: false,
 );
+final RegExp _htmlTagForModePattern = RegExp(r'<[^>]*>');
+final RegExp _markdownHeadingForModePattern = RegExp(
+  r'^[ \t]{0,3}#{1,6}[ \t]',
+  multiLine: true,
+);
+final RegExp _markdownQuoteForModePattern = RegExp(
+  r'^[ \t]{0,3}>[ \t]?',
+  multiLine: true,
+);
+final RegExp _markdownListForModePattern = RegExp(
+  r'^[ \t]{0,3}(?:[-+*]|\d+[.)])[ \t]+',
+  multiLine: true,
+);
+final RegExp _markdownEmphasisForModePattern = RegExp(
+  r'\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|(?:^|[\s(])\*[^*\n]+\*(?=$|[\s).,;:!?])',
+  multiLine: true,
+);
+final RegExp _markdownLinkForModePattern = RegExp(r'\[[^\]\n]+\]\([^)\n]+\)');
+final RegExp _markdownRuleForModePattern = RegExp(
+  r'^[ \t]{0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})\r?$',
+  multiLine: true,
+);
+final RegExp _markdownTableForModePattern = RegExp(
+  r'[^\n]*\|[^\n]*\n[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*\r?$',
+  multiLine: true,
+);
+const String _literalMarkerStart = '\uE000STGO_LITERAL_';
+const String _literalMarkerEnd = '\uE001';
+final RegExp _markdownBlockquotePrefixPattern = RegExp(
+  r'^([ \t]*)((?:&gt;[ \t]?)+)',
+  multiLine: true,
+);
 
 String hideImageTagPrompt(String text) {
   // 标签正则忽略大小写；快速路径也必须识别大小写变体，否则用户/系统楼
@@ -95,12 +127,28 @@ String hideImageTagPrompt(String text) {
   return projectBbiImagePrompts(text);
 }
 
+bool _hasMarkdownForMode(String text) {
+  final withoutTags = text.replaceAll(_htmlTagForModePattern, ' ');
+  return _markdownHeadingForModePattern.hasMatch(withoutTags) ||
+      _markdownQuoteForModePattern.hasMatch(withoutTags) ||
+      _markdownListForModePattern.hasMatch(withoutTags) ||
+      _markdownEmphasisForModePattern.hasMatch(withoutTags) ||
+      _markdownLinkForModePattern.hasMatch(withoutTags) ||
+      _markdownRuleForModePattern.hasMatch(withoutTags) ||
+      _markdownTableForModePattern.hasMatch(withoutTags);
+}
+
 bool _looksLikeHtml(String text) {
+  if (text.isEmpty || !text.contains('<')) return false;
+  // 代码字面（围栏或行内代码）本身就是 Markdown 结构；即便示例里出现
+  // <div> 等标签，也不能据此把整楼交给 HTML 模式。
+  if (readerLiteralRanges(text).isNotEmpty) return false;
   final trimmed = text.trimLeft();
-  if (_htmlDocumentStartPattern.hasMatch(trimmed)) {
-    return true;
-  }
-  return _htmlBlockPattern.hasMatch(text);
+  final hasHtml =
+      _htmlDocumentStartPattern.hasMatch(trimmed) ||
+      _htmlBlockPattern.hasMatch(text);
+  if (!hasHtml) return false;
+  return !_hasMarkdownForMode(text);
 }
 
 /// 核心纯函数：把一层消息渲染为安全的显示文档。
@@ -213,8 +261,71 @@ String missingBodyHintFor(List<String> tags, {ReaderTextReason? reason}) {
 /// Markdown 模式仍可能夹带原始 HTML：清洗危险标签/属性，再交给 GptMarkdown。
 String _sanitizeMarkdownSources(String text) {
   if (!text.contains('<')) return text;
-  // 安全展示已清洗的 HTML 标签，同时保留 Markdown 语法。
-  return sanitizeHtml(text);
+  // 代码字面先用占位符保护，避免围栏/行内示例里的 HTML 被当真实标签清洗。
+  final literals = readerLiteralRanges(text);
+  if (literals.isEmpty) {
+    return _restoreMarkdownBlockquotes(sanitizeHtml(text));
+  }
+  // 选择源正文中不存在的标记，避免正文自带的同形字符被误还原成代码样本。
+  var marker = _literalMarkerStart;
+  while (text.contains(marker)) {
+    marker += 'X';
+  }
+  final protected = <String>[];
+  final buffer = StringBuffer();
+  var pos = 0;
+  for (final range in literals) {
+    buffer.write(text.substring(pos, range.start));
+    buffer.write('$marker${protected.length}$_literalMarkerEnd');
+    protected.add(text.substring(range.start, range.end));
+    pos = range.end;
+  }
+  buffer.write(text.substring(pos));
+  final sanitized = _restoreMarkdownBlockquotes(
+    sanitizeHtml(buffer.toString()),
+  );
+  final out = StringBuffer();
+  pos = 0;
+  while (true) {
+    final start = sanitized.indexOf(marker, pos);
+    if (start < 0) {
+      out.write(sanitized.substring(pos));
+      break;
+    }
+    final digitsStart = start + marker.length;
+    var end = digitsStart;
+    while (end < sanitized.length) {
+      final code = sanitized.codeUnitAt(end);
+      if (code < 48 || code > 57) break;
+      end++;
+    }
+    if (end == digitsStart ||
+        end >= sanitized.length ||
+        sanitized.codeUnitAt(end) != 0xE001) {
+      out.write(sanitized.substring(pos, digitsStart));
+      pos = digitsStart;
+      continue;
+    }
+    final index = int.tryParse(sanitized.substring(digitsStart, end));
+    if (index == null || index < 0 || index >= protected.length) {
+      out.write(sanitized.substring(pos, end + 1));
+      pos = end + 1;
+      continue;
+    }
+    out.write(sanitized.substring(pos, start));
+    out.write(protected[index]);
+    pos = end + 1;
+  }
+  return out.toString();
+}
+
+String _restoreMarkdownBlockquotes(String text) {
+  // sanitizeHtml 为防止 HTML 注入会把文本里的 > 转成 &gt;；Markdown 块引用
+  // 需要行首 > 才能被 GptMarkdown 识别，仅恢复行首连续的引用前缀。
+  return text.replaceAllMapped(
+    _markdownBlockquotePrefixPattern,
+    (match) => '${match.group(1)}${match.group(2)!.replaceAll('&gt;', '>')}',
+  );
 }
 
 /// 稳定缓存 key：聊天 + 楼层内容 + swipe + 深度 + 标签 + 正则/渲染器版本。

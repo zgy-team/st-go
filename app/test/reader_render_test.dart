@@ -1279,4 +1279,87 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R2：混排 Markdown 与 HTML 走真实 Markdown 渲染并保留代码示例', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**粗体正文**\n\n'
+        '> 引用段落\n\n'
+        '<div class="card"><strong>卡片</strong></div>\n\n'
+        '*斜体结尾*\n\n'
+        '```txt\n<div>CODE_TEXT</div>\n```\n</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-mixed-html-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => tester
+            .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+            .any((w) => w.data.contains('粗体正文')),
+        reason: '混排 Markdown 与 HTML 完成渲染',
+      );
+
+      final markdowns = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .where((w) => w.data.contains('粗体正文'))
+          .toList();
+      expect(
+        markdowns,
+        hasLength(1),
+        reason: '混排正文应走 SafeMarkdown，而不是整楼 HtmlWidget',
+      );
+      final rendered = markdowns.single;
+      expect(rendered.data, contains('**粗体正文**'));
+      expect(rendered.data, contains('> 引用段落'));
+      expect(
+        rendered.data,
+        contains('<div class="card"><strong>卡片</strong></div>'),
+      );
+      expect(rendered.data, contains('*斜体结尾*'));
+      expect(rendered.data, contains('```txt\n<div>CODE_TEXT</div>\n```'));
+      expect(
+        find.textContaining('**粗体正文**', findRichText: true),
+        findsNothing,
+        reason: '显示层不得把 Markdown 粗体标记残留为字面星号',
+      );
+      expect(
+        find.textContaining('CODE_TEXT', findRichText: true),
+        findsOneWidget,
+        reason: '围栏内 HTML 示例应作为代码文字保留',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '仅改变显示渲染，不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

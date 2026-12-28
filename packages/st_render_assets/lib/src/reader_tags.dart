@@ -863,6 +863,28 @@ List<ReaderCodeRange> readerCodeRanges(String source) {
   return ranges;
 }
 
+/// 用于显示清洗保护的 Markdown 代码字面范围。
+///
+/// 与块级 [readerCodeRanges] 不同，这里还包含围栏/行内代码等全部 literal
+/// token；仅用于 HTML/Markdown 选择与清洗时保护字面内容，不改变 R0 的
+/// 块级金样。范围按源文本顺序、互不重叠，`[start, end)`。
+class ReaderLiteralRange {
+  const ReaderLiteralRange({required this.start, required this.end});
+
+  final int start;
+  final int end;
+}
+
+List<ReaderLiteralRange> readerLiteralRanges(String source) {
+  final ranges = <ReaderLiteralRange>[];
+  for (final token in _readerTokens(source)) {
+    if (token.kind == _ReaderTokenKind.literal) {
+      ranges.add(ReaderLiteralRange(start: token.start, end: token.end));
+    }
+  }
+  return ranges;
+}
+
 /// 尝试在 [start] 处匹配注释或 HTML 标签（与参考 tokenPattern 的标签分支一致）。
 _ReaderToken? _matchTagToken(String source, int start) {
   final n = source.length;

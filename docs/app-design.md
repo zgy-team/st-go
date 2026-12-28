@@ -223,6 +223,8 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 - v1.78.0+83 超长正文折叠预览按字素簇截断（主机 L1/L2）：`ReaderPage` 长 Markdown 折叠预览从 `full.substring(0, 200)` 改为 `full.characters.take(200)` 后追加省略号，按用户可见字素簇取完整前 200 个，避免代理对 emoji 或 ZWJ 家庭序列被切碎为 �/孤立连接符；折叠阈值、展开/收起、安全 Markdown、显示正则/标签、搜索摘要与渲染缓存语义不变。新增两项真实 Widget+SQLite FFI 回归，旧码 fail-first `+7 -2`，新码三轮 `+9`、相关 61、app 305×3；提交前及推送后实际 SHA `61f6d7e1037d9a0b8f0f6d067d225f7dc6d0c843` 均 `VALIDATION OK`，CI `51972380884` success。仅主机 L1/L2；未跑真机/模拟器、真实酒馆 L3、性能/省电，阶段门禁仍未通过。
 - v1.79.0+84 混合大小写 bbi_image 隐藏修复（主机 L1/L2）：`hideImageTagPrompt` 快速路径改按忽略大小写的 `_bbiTagPattern` 判断，配对标签继续替换为配图槽位、未闭合标签清理保持；`rendererVersion` 从 `m1.6.0` 升至 `m1.6.1` 使旧进程内/持久化派生渲染 key 失效。新增纯函数 + 真实 `ReaderPage` Widget 回归，旧码 fail-first、新码 app 306×3 / render 121×3 通过；提交 `baa26e0`，CI `51982814727` success。仅主机 L1/L2；未跑真机/模拟器、真实酒馆 L3、性能/省电，阶段门禁仍未通过。
 
+- v1.124.0+129 Issue #9 R2 混排 Markdown 与 HTML 保真（主机 L1/L2）：`display_pipeline.dart` 先用同一 Markdown 词法识别代码字面，代码围栏/行内代码内的 HTML 示例不作为纯 HTML 入口，也不会被 HTML 清洗改写；同一楼存在真实 HTML 块与 Markdown 标题、引用、列表、强调、链接、分隔线或表格时选择 Markdown 模式并清洗危险标签/事件属性，纯 HTML 卡片仍走 HTML 模式。清洗前以不与原文冲突的占位符保护代码字面，仅恢复 Markdown 行首引用前缀，其余文字继续走 `sanitizeHtml`；`rendererVersion` 升 `m1.9.0` 使旧进程内/持久化缓存 key 失效。原始 `mes`、服务器聊天、DTO/协议与 schema 不变；主机回归通过，真机与真实酒馆 L3 未验收，详见 [M3 第 83 节](performance/M3.md)。
+
 ## 7. 本地数据
 
 | 表 | 关键字段 | 说明 |

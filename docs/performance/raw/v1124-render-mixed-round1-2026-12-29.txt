@@ -1,0 +1,11 @@
+00:00 +0: loading test/reader_mixed_html_test.dart
+00:00 +0: Issue #9 R2 混排 Markdown 与 HTML 保真 同一楼混排 Markdown 与 HTML 使用 Markdown 模式并保留块引用
+00:00 +1: Issue #9 R2 混排 Markdown 与 HTML 保真 纯 HTML 卡片仍走 HTML 模式
+00:00 +2: Issue #9 R2 混排 Markdown 与 HTML 保真 围栏代码里的 HTML 示例不触发 HTML 模式且保持原文
+00:00 +3: Issue #9 R2 混排 Markdown 与 HTML 保真 行内代码里的 HTML 示例不触发 HTML 模式
+00:00 +4: Issue #9 R2 混排 Markdown 与 HTML 保真 混排文档仍移除 HTML 里的脚本和事件属性
+00:00 +5: Issue #9 R2 混排 Markdown 与 HTML 保真 围栏与行内代码保留危险 HTML 字面但混排正文仍清洗真实脚本
+00:00 +6: Issue #9 R2 混排 Markdown 与 HTML 保真 正文自带占位符样文本不与受保护代码样本冲突
+00:00 +7: Issue #9 R2 混排 Markdown 与 HTML 保真 混排 HTML 加水平分隔线与表格时仍保留 Markdown 结构
+00:00 +8: Issue #9 R2 混排 Markdown 与 HTML 保真 CRLF 混排 HTML 与 Markdown 结构仍走 Markdown
+00:00 +9: All tests passed!

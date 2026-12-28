@@ -144,6 +144,7 @@ final RegExp _plainDocumentPattern = RegExp(
   caseSensitive: false,
 );
 final RegExp _cssCommentPattern = RegExp(r'/\*[\s\S]*?\*/');
+final RegExp _importantSuffixPattern = RegExp(r'!\s*important\s*$');
 final List<RegExp> _passiveBlockPatterns = [
   for (final tag in const [
     'script',
@@ -378,21 +379,33 @@ bool _hidesContent(String attrsRaw) {
 /// 只识别可直接判断的隐藏声明；样式表中的复杂 class/继承规则保持可见。
 bool _styleHidesContent(String style) {
   final cleaned = style.replaceAll(_cssCommentPattern, '').toLowerCase();
+  String? display;
+  var displayImportant = false;
+  String? visibility;
+  var visibilityImportant = false;
   for (final part in cleaned.split(';')) {
     final colon = part.indexOf(':');
     if (colon < 0) continue;
     final property = part.substring(0, colon).trim();
     var value = part.substring(colon + 1).trim();
-    if (value.endsWith('!important')) {
-      value = value.substring(0, value.length - '!important'.length).trim();
+    final importantMatch = _importantSuffixPattern.firstMatch(value);
+    final important = importantMatch != null;
+    if (importantMatch != null) {
+      value = value.substring(0, importantMatch.start).trim();
     }
-    if (property == 'display' && value == 'none') return true;
-    if (property == 'visibility' &&
-        (value == 'hidden' || value == 'collapse')) {
-      return true;
+    if (property == 'display') {
+      if (displayImportant && !important) continue;
+      display = value;
+      displayImportant = important;
+    } else if (property == 'visibility') {
+      if (visibilityImportant && !important) continue;
+      visibility = value;
+      visibilityImportant = important;
     }
   }
-  return false;
+  return display == 'none' ||
+      visibility == 'hidden' ||
+      visibility == 'collapse';
 }
 
 String _sanitizeAttrs(String tag, String raw) {

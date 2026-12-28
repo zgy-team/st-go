@@ -1363,7 +1363,7 @@ void main() {
     }
   });
 
-  testWidgets('Issue #9 R2：内联隐藏样式与 hidden 正文不在阅读器显示', (tester) async {
+  testWidgets('Issue #9 R3：内联隐藏样式与 hidden 正文不在阅读器显示', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -1420,6 +1420,76 @@ void main() {
         find.textContaining('HIDE_', findRichText: true),
         findsNothing,
         reason: 'display:none / visibility:hidden / hidden 的内容不能显示',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Issue #9 R3：内联样式级联覆盖不会被阅读器误隐藏', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**级联可见正文**\n\n'
+        '<span style="display:none;display:block">SHOW_LATER_DISPLAY</span>\n\n'
+        '<span style="display:block!important;display:none">'
+        'SHOW_IMPORTANT</span>\n\n'
+        '<span style="visibility:hidden;visibility:visible">'
+        'SHOW_VISIBLE</span>\n\n'
+        '<span style="display:none ! important">HIDE_SPACED</span>\n\n'
+        '级联结尾</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-hidden-cascade-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => tester
+            .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+            .any((w) => w.data.contains('级联可见正文')),
+        reason: '级联样式正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('级联可见正文'));
+      expect(rendered.data, contains('**级联可见正文**'));
+      expect(rendered.data, contains('SHOW_LATER_DISPLAY'));
+      expect(rendered.data, contains('SHOW_IMPORTANT'));
+      expect(rendered.data, contains('SHOW_VISIBLE'));
+      expect(rendered.data, contains('级联结尾'));
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(find.textContaining('HIDE_', findRichText: true), findsNothing);
+      expect(
+        find.textContaining('SHOW_LATER_DISPLAY', findRichText: true),
+        findsOneWidget,
       );
       expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
     } finally {

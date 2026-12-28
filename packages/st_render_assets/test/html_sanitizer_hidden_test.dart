@@ -59,5 +59,34 @@ void main() {
       expect(html, contains('<span>INLINE_BLOCK</span>'));
       expect(html, isNot(contains('style=')));
     });
+
+    test('后置或更高优先级的可见声明覆盖先前的隐藏声明', () {
+      final html = sanitizeHtml(
+        '<p style="display:none;display:block">SHOW_LATER_DISPLAY</p>'
+        '<span style="display:block!important;display:none">SHOW_IMPORTANT</span>'
+        '<span style="display:none!important;display:block!important">'
+        'SHOW_LATER_IMPORTANT</span>'
+        '<span style="visibility:hidden;visibility:visible">SHOW_VISIBLE</span>'
+        '<span style="visibility:visible!important;visibility:hidden">'
+        'SHOW_IMPORTANT_VISIBLE</span>',
+      );
+      expect(html, contains('SHOW_LATER_DISPLAY'));
+      expect(html, contains('SHOW_IMPORTANT'));
+      expect(html, contains('SHOW_LATER_IMPORTANT'));
+      expect(html, contains('SHOW_VISIBLE'));
+      expect(html, contains('SHOW_IMPORTANT_VISIBLE'));
+      expect(html, isNot(contains('style=')));
+    });
+
+    test('识别 ! important 的空格写法并遵守声明优先级', () {
+      final html = sanitizeHtml(
+        'A<span style="display:none ! important">HIDE_SPACED</span>B'
+        '<span style="visibility:collapse ! important">HIDE_COLLAPSE</span>C'
+        '<span style="display:block!important;display:none">VISIBLE_WINS</span>',
+      );
+      expect(html, contains('ABC'));
+      expect(html, isNot(contains('HIDE_')));
+      expect(html, contains('VISIBLE_WINS'));
+    });
   });
 }

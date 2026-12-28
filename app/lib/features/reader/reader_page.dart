@@ -419,7 +419,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     DisplayRegexConfig regex,
   ) {
     return DisplayRequest(
-      rawText: swipeText(m, shown),
+      rawText: displayTextFor(m, shown),
       name: m.name,
       characterName: m.isUser ? '你' : _characterName,
       isUser: m.isUser,
@@ -520,6 +520,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         a.isSystem != b.isSystem ||
         a.extraType != b.extraType ||
         a.mes != b.mes ||
+        displayTextOverride(a) != displayTextOverride(b) ||
         a.swipes.length != b.swipes.length) {
       return false;
     }

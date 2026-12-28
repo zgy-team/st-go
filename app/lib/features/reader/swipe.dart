@@ -37,6 +37,27 @@ String swipeText(ChatMessage m, int index) {
   return texts[index];
 }
 
+/// `extra.display_text` 是酒馆的显示层覆盖文本，仅当它是非空字符串时有效。
+String? displayTextOverride(ChatMessage m) {
+  final extra = m.raw['extra'];
+  if (extra is! Map) return null;
+  final text = extra['display_text'];
+  if (text is! String || text.isEmpty) return null;
+  return text;
+}
+
+/// 当前展示来源：服务器活跃 swipe 可使用其显示层覆盖文本。
+///
+/// `extra.display_text` 是 message 级字段，只属于服务器 `swipe_id` 指向的
+/// 当前版本；本地只读浏览其他 swipe、swipe_id 越界或显示层文本无效时，
+/// 仍显示原始候选文本。原始 `mes` 永远不被改写，供编辑、写入、指纹、
+/// 原文导出与 BBI prompt 匹配使用。
+String displayTextFor(ChatMessage m, int shown) {
+  final original = swipeText(m, shown);
+  if (shown != initialSwipeIndex(m) || shown != m.swipeId) return original;
+  return displayTextOverride(m) ?? original;
+}
+
 /// 只读候选版本下，楼层写操作的统一禁用提示。
 const readOnlySwipeHint = '当前查看的是只读版本，切回原文版本后才能操作';
 

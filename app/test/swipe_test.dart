@@ -6,6 +6,7 @@ ChatMessage msg({
   List<String> swipes = const [],
   int swipeId = 0,
   String mes = '当前',
+  Map<String, Object?> raw = const {},
 }) => ChatMessage(
   index: 0,
   name: 'Alice',
@@ -14,6 +15,7 @@ ChatMessage msg({
   mes: mes,
   swipeId: swipeId,
   swipes: swipes,
+  raw: raw,
 );
 
 void main() {
@@ -41,6 +43,36 @@ void main() {
     expect(swipeText(m, 0), 'a');
     expect(swipeText(m, 3), '当前');
     expect(swipeText(m, -1), '当前');
+  });
+
+  test('display_text 仅用于服务器活跃 swipe 的有效非空显示层文本', () {
+    ChatMessage withDisplay(Object? display, {int swipeId = 1}) => msg(
+      swipes: const ['原文一', '原文二'],
+      swipeId: swipeId,
+      mes: '原文一',
+      raw: {
+        'extra': {'display_text': display},
+      },
+    );
+
+    final translated = withDisplay('译文二');
+    expect(displayTextFor(translated, 1), '译文二');
+    expect(displayTextFor(translated, 0), '原文一', reason: '只读浏览旧 swipe 不得串用翻译');
+    expect(displayTextFor(translated, 3), '原文一', reason: '越界下标仍回退原始文本');
+    expect(translated.mes, '原文一', reason: '显示覆盖不得改写原始正文');
+
+    expect(displayTextFor(withDisplay(''), 1), '原文二');
+    expect(displayTextFor(withDisplay(null), 1), '原文二');
+    expect(displayTextFor(withDisplay(42), 1), '原文二');
+    expect(
+      displayTextFor(withDisplay('译文二', swipeId: 9), 1),
+      '原文二',
+      reason: '越界的服务器 swipe_id 关联不可靠，不能借用 display_text',
+    );
+    expect(
+      displayTextFor(msg(mes: '原文', raw: const {'extra': 'not-a-map'}), 0),
+      '原文',
+    );
   });
 
   ChatMessage floor(

@@ -1,0 +1,17 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: sanitizeHtml 隐藏元素保真 visibility hidden 祖先下显式 visibility visible 后代保持可见
+00:00 +0 -1: sanitizeHtml 隐藏元素保真 visibility hidden 祖先下显式 visibility visible 后代保持可见 [E]
+  Expected: contains 'SHOW_CHILD'
+    Actual: 'AB'
+     Which: does not contain 'SHOW_CHILD'
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 332:7  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 visibility hidden 祖先下显式 visibility visible 后代保持可见
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

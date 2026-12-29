@@ -317,5 +317,25 @@ void main() {
         expect(html, isNot(contains('HIDE_$tag')), reason: tag);
       }
     });
+
+    test('visibility hidden 祖先下显式 visibility visible 后代保持可见', () {
+      final html = sanitizeHtml(
+        'A<div style="visibility:hidden">HIDE_PARENT'
+        '<span style="visibility:visible">SHOW_CHILD '
+        '<b>SHOW_BOLD</b><span style="visibility:hidden">'
+        'HIDE_NESTED<span style="visibility:visible">SHOW_NESTED</span>'
+        '</span></span>HIDE_TAIL</div>'
+        '<div style="display:none;visibility:visible">HIDE_DISPLAY</div>B',
+      );
+      expect(html, contains('A'));
+      expect(html, contains('B'));
+      expect(html, contains('SHOW_CHILD'));
+      expect(html, contains('<b>SHOW_BOLD</b>'));
+      expect(html, contains('SHOW_NESTED'));
+      expect(html, isNot(contains('HIDE_PARENT')));
+      expect(html, isNot(contains('HIDE_NESTED')));
+      expect(html, isNot(contains('HIDE_TAIL')));
+      expect(html, isNot(contains('HIDE_DISPLAY')));
+    });
   });
 }

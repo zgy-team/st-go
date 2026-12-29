@@ -1790,6 +1790,8 @@ void main() {
         'WIDGET_VISIBLE_INLINE</span>\n\n'
         '<menu style="content-visibility:hidden">'
         'WIDGET_HIDE_MENU_TAG</menu>\n\n'
+        '<div style="visibility:hidden">WIDGET_HIDE_VISIBILITY_PARENT'
+        '<span style="visibility:visible">WIDGET_VISIBLE_OVERRIDE</span></div>\n\n'
         '<p>WIDGET_CV_VISIBLE</p></content>';
     final tempDir = Directory.systemTemp.createTempSync(
       'stgo-content-visibility-',
@@ -1833,6 +1835,8 @@ void main() {
       expect(rendered.data, contains('WIDGET_VISIBLE_INLINE'));
       expect(rendered.data, isNot(contains('WIDGET_HIDE_CONTENT_VISIBILITY')));
       expect(rendered.data, isNot(contains('WIDGET_HIDE_MENU_TAG')));
+      expect(rendered.data, contains('WIDGET_VISIBLE_OVERRIDE'));
+      expect(rendered.data, isNot(contains('WIDGET_HIDE_VISIBILITY_PARENT')));
       expect(
         find.textContaining(
           'WIDGET_HIDE_CONTENT_VISIBILITY',
@@ -1845,6 +1849,11 @@ void main() {
         find.textContaining('WIDGET_HIDE_MENU_TAG', findRichText: true),
         findsNothing,
         reason: '标准块级 menu 的 content-visibility:hidden 正文不得泄漏',
+      );
+      expect(
+        find.textContaining('WIDGET_VISIBLE_OVERRIDE', findRichText: true),
+        findsOneWidget,
+        reason: 'visibility:visible 后代应保持可见',
       );
       expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
     } finally {

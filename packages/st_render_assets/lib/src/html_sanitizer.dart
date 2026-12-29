@@ -353,7 +353,14 @@ String sanitizeHtml(String input) {
 
     if (hidden && !_voidTags.contains(name)) {
       if (!selfClosing && !_htmlVoidTags.contains(name)) {
-        i = _skipElement(input, i, name);
+        if (_visibilityOnlyHidden(name, attrsRaw)) {
+          final bounds = _elementBounds(input, i, name);
+          final bodyEnd = bounds.closeStart >= 0 ? bounds.closeStart : n;
+          out.write(_visibleDescendants(input.substring(i, bodyEnd)));
+          i = bounds.end;
+        } else {
+          i = _skipElement(input, i, name);
+        }
       }
       continue;
     }
@@ -648,6 +655,112 @@ bool _styleHidesContent(String style, String tag) {
     return _contentVisibilityLayoutDisplays.contains(display);
   }
   return _contentVisibilityBlockTags.contains(tag);
+}
+
+String? _effectiveStyleValue(String attrsRaw, String wanted) {
+  String? value;
+  var important = false;
+  for (final m in _attrPattern.allMatches(attrsRaw)) {
+    if (m.group(1)!.toLowerCase() != 'style') continue;
+    final raw = m.group(2) ?? m.group(3) ?? m.group(4);
+    if (raw == null) continue;
+    final cleaned = raw.replaceAll(_cssCommentPattern, '').toLowerCase();
+    for (final part in cleaned.split(';')) {
+      final colon = part.indexOf(':');
+      if (colon < 0) continue;
+      if (part.substring(0, colon).trim() != wanted) continue;
+      var next = part.substring(colon + 1).trim();
+      final importantMatch = _importantSuffixPattern.firstMatch(next);
+      final nextImportant = importantMatch != null;
+      if (nextImportant) next = next.substring(0, importantMatch.start).trim();
+      if (important && !nextImportant) continue;
+      value = next;
+      important = nextImportant;
+    }
+  }
+  return value;
+}
+
+bool _hasHiddenAttribute(String attrsRaw) {
+  for (final m in _attrPattern.allMatches(attrsRaw)) {
+    if (m.group(1)!.toLowerCase() == 'hidden') return true;
+  }
+  return false;
+}
+
+bool _contentVisibilityHides(String tag, String attrsRaw, String? display) {
+  if (_effectiveStyleValue(attrsRaw, 'content-visibility') != 'hidden') {
+    return false;
+  }
+  return display != null
+      ? _contentVisibilityLayoutDisplays.contains(display)
+      : _contentVisibilityBlockTags.contains(tag);
+}
+
+bool _visibilityOnlyHidden(String tag, String attrsRaw) {
+  if (_hasHiddenAttribute(attrsRaw)) return false;
+  final display = _effectiveStyleValue(attrsRaw, 'display');
+  if (display == 'none') return false;
+  if (_contentVisibilityHides(tag, attrsRaw, display)) return false;
+  final visibility = _effectiveStyleValue(attrsRaw, 'visibility');
+  return visibility == 'hidden' || visibility == 'collapse';
+}
+
+bool _explicitlyVisible(String tag, String attrsRaw) {
+  if (_hasHiddenAttribute(attrsRaw)) return false;
+  final display = _effectiveStyleValue(attrsRaw, 'display');
+  if (display == 'none') return false;
+  if (_contentVisibilityHides(tag, attrsRaw, display)) return false;
+  return _effectiveStyleValue(attrsRaw, 'visibility') == 'visible';
+}
+
+/// visibility:hidden 只隐藏继承该值的后代；显式 visibility:visible 的子树
+/// 在浏览器中会重新可见。按文档顺序找出这些可见根，再交给正常清洗。
+String _visibleDescendants(String input) {
+  final out = StringBuffer();
+  var i = 0;
+  final n = input.length;
+  while (i < n) {
+    final lt = input.indexOf('<', i);
+    if (lt < 0) break;
+    if (input.startsWith('<!--', lt)) {
+      final end = input.indexOf('-->', lt + 4);
+      i = end < 0 ? n : end + 3;
+      continue;
+    }
+    if (input.startsWith('<!', lt) || input.startsWith('<?', lt)) {
+      final end = input.indexOf('>', lt + 2);
+      i = end < 0 ? n : end + 1;
+      continue;
+    }
+    final gt = _findTagEnd(input, lt);
+    if (gt < 0) break;
+    final raw = input.substring(lt, gt + 1);
+    if (raw.startsWith('</')) {
+      i = gt + 1;
+      continue;
+    }
+    final open = _openTagPattern.firstMatch(raw);
+    if (open == null) {
+      i = gt + 1;
+      continue;
+    }
+    final name = open.group(1)!.toLowerCase();
+    final attrs = open.group(2) ?? '';
+    if (_explicitlyVisible(name, attrs)) {
+      if (_htmlVoidTags.contains(name)) {
+        out.write(sanitizeHtml(raw));
+        i = gt + 1;
+        continue;
+      }
+      final bounds = _elementBounds(input, gt + 1, name);
+      out.write(sanitizeHtml(input.substring(lt, bounds.end)));
+      i = bounds.end;
+      continue;
+    }
+    i = gt + 1;
+  }
+  return out.toString();
 }
 
 String _sanitizeAttrs(String tag, String raw) {

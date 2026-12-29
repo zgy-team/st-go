@@ -66,8 +66,8 @@ void main() {
       // v1.132 补块级 content-visibility:hidden 语义，升至 m1.16.0；v1.133
       // 补全标准块级标签（menu/dir/center/hgroup/legend/search），升至 m1.17.0，
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), '934b33ac6f9df8e6');
-      expect(result.cacheKey, '322e3e89c9f8dab7');
+      expect(computeRequestKey(request), 'f191662fd8eed55d');
+      expect(result.cacheKey, '07a08d408b1a4cfe');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

@@ -65,9 +65,10 @@ void main() {
       // 浏览器隐藏原始文本/fallback 容器过滤，rendererVersion 升至 m1.15.0；
       // v1.132 补块级 content-visibility:hidden 语义，升至 m1.16.0；v1.133
       // 补全标准块级标签（menu/dir/center/hgroup/legend/search），升至 m1.17.0，
-      // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), '8aa4e843a6fd11e4');
-      expect(result.cacheKey, '0942bb7808ce1ded');
+      // v1.135 hidden 属性覆盖语义升至 m1.19.0；v1.136 opacity:0 隐藏语义
+      // 升至 m1.20.0，旧派生 key 失效重建。
+      expect(computeRequestKey(request), '16724405275ba4f4');
+      expect(result.cacheKey, '0b68a66e4d13acdd');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

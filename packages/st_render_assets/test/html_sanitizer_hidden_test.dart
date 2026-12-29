@@ -390,5 +390,83 @@ void main() {
       expect(html, isNot(contains('HIDE_UNTIL_HIDDEN')));
       expect(html, isNot(contains('HIDE_CV_OVERRIDE')));
     });
+
+    test('opacity 为零时隐藏整棵子树，并遵守声明优先级与可见值', () {
+      final html = sanitizeHtml(
+        'BEFORE'
+        '<div style="opacity:0">HIDE_ZERO'
+        '<span style="opacity:1">HIDE_CHILD</span>'
+        '<p style="display:block!important">HIDE_CHILD_BLOCK</p></div>'
+        '<span style="opacity:+0">HIDE_PLUS_ZERO</span>'
+        '<span style="opacity:0.0">HIDE_DOT_ZERO</span>'
+        '<span style="opacity:.0">HIDE_LEADING_DOT</span>'
+        '<span style="opacity:-1">HIDE_NEG</span>'
+        '<span style="opacity:-10%">HIDE_NEG_PERCENT</span>'
+        '<span style="opacity:0%">HIDE_PERCENT</span>'
+        '<span style="opacity:0e5">HIDE_EXP</span>'
+        '<span style="opacity:calc(0)">HIDE_CALC</span>'
+        '<span style="opacity:calc(0 + 0)">HIDE_CALC_SUM</span>'
+        '<span style="opacity:calc(0 * 5)">HIDE_CALC_MUL</span>'
+        '<span style="opacity:calc(0 / 2)">HIDE_CALC_DIV</span>'
+        '<span style="opacity:calc(1 - 1)">HIDE_CALC_SUB</span>'
+        '<span style="opacity:calc(1% - 1%)">HIDE_CALC_PERCENT</span>'
+        '<span style="opacity:calc(0% * 5)">HIDE_PERCENT_MUL</span>'
+        '<span style="opacity:calc(0 / 0)">HIDE_CALC_NAN</span>'
+        '<span style="opacity:calc(0 * (1 / 0))">HIDE_CALC_NAN_PRODUCT</span>'
+        '<span style="opacity:calc(0% / 0)">HIDE_PERCENT_NAN</span>'
+        '<span style="opacity:calc(-1 / 0)">HIDE_CALC_NEG_INF</span>'
+        '<span style="opacity:min(0,1)">HIDE_MIN</span>'
+        '<span style="opacity:clamp(0,0,0)">HIDE_CLAMP</span>'
+        '<span style="opacity:max(-1,0)">HIDE_MAX</span>'
+        '<span style="opacity:0!important;opacity:1">HIDE_IMPORTANT_ZERO</span>'
+        '<span style="opacity:1;opacity:0!important">HIDE_LAST_IMPORTANT</span>'
+        '<span style="opacity:0;opacity:1">SHOW_LATER_ONE</span>'
+        '<span style="opacity:1e-3">SHOW_TINY</span>'
+        '<span style="opacity:calc(1 / 0)">SHOW_INFINITY</span>'
+        '<span style="opacity:calc(10% / 0)">SHOW_PERCENT_INFINITY</span>'
+        '<span style="opacity:calc(10% / 2)">SHOW_PERCENT_DIV</span>'
+        '<span style="opacity:calc(0 + 0%)">SHOW_INVALID_MIX</span>'
+        '<span style="opacity:calc(100% + 0)">SHOW_INVALID_MIX_PERCENT</span>'
+        '<span style="opacity:(0)">SHOW_TOPLEVEL_PAREN</span>'
+        '<span style="opacity:0 + 0">SHOW_TOPLEVEL_SUM</span>'
+        '<span style="opacity:calc(0) + calc(0)">SHOW_TOPLEVEL_CALC_SUM</span>'
+        '<span style="opacity:-calc(0)">SHOW_TOPLEVEL_NEG_FUNC</span>'
+        '<span style="opacity:calc(0) * 0">SHOW_TOPLEVEL_MUL</span>'
+        '<span style="opacity:0px">SHOW_INVALID_UNIT</span>'
+        '<span style="opacity:var(--o)">SHOW_VAR</span>'
+        '<span style="opacity:none">SHOW_INVALID</span>'
+        'AFTER',
+      );
+      expect(html, contains('BEFORE'));
+      expect(html, contains('AFTER'));
+      expect(html, isNot(contains('HIDE_')));
+      for (final marker in [
+        'SHOW_LATER_ONE',
+        'SHOW_TINY',
+        'SHOW_INFINITY',
+        'SHOW_PERCENT_INFINITY',
+        'SHOW_PERCENT_DIV',
+        'SHOW_INVALID_MIX',
+        'SHOW_INVALID_MIX_PERCENT',
+        'SHOW_TOPLEVEL_PAREN',
+        'SHOW_TOPLEVEL_SUM',
+        'SHOW_TOPLEVEL_CALC_SUM',
+        'SHOW_TOPLEVEL_NEG_FUNC',
+        'SHOW_TOPLEVEL_MUL',
+        'SHOW_INVALID_UNIT',
+        'SHOW_VAR',
+        'SHOW_INVALID',
+      ]) {
+        expect(html, contains(marker));
+      }
+    });
+
+    test('未闭合的 opacity:0 容器隐藏到结尾，不泄漏后续正文', () {
+      final html = sanitizeHtml(
+        'BEFORE<div style="opacity:0">HIDE_OPACITY<div>INNER',
+      );
+      expect(html, 'BEFORE');
+      expect(html, isNot(contains('HIDE_OPACITY')));
+    });
   });
 }

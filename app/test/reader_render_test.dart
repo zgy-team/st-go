@@ -2162,4 +2162,75 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**opacity**\n\n'
+        '<p>OPACITY_BEFORE</p>\n\n'
+        '<div style="opacity:0"><p>OPACITY_HIDE_ZERO</p>'
+        '<p style="opacity:1;visibility:visible">OPACITY_HIDE_CHILD</p></div>\n\n'
+        '<p style="opacity:calc(1 - 1)">OPACITY_HIDE_CALC</p>\n\n'
+        '<p style="opacity:0.01">OPACITY_SHOW_TINY</p>\n\n'
+        '<p style="opacity:0;opacity:1">OPACITY_SHOW_OVERRIDE</p></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-opacity-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('OPACITY_SHOW_TINY', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'opacity 可见正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('OPACITY_SHOW_TINY'));
+      expect(rendered.data, contains('OPACITY_BEFORE'));
+      expect(rendered.data, contains('OPACITY_SHOW_TINY'));
+      expect(rendered.data, contains('OPACITY_SHOW_OVERRIDE'));
+      expect(rendered.data, isNot(contains('OPACITY_HIDE_')));
+      expect(
+        find.textContaining('OPACITY_SHOW_TINY', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('OPACITY_HIDE_', findRichText: true),
+        findsNothing,
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

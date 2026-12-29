@@ -627,6 +627,8 @@ bool _styleHidesContent(String style, String tag) {
   var visibilityImportant = false;
   String? contentVisibility;
   var contentVisibilityImportant = false;
+  String? opacity;
+  var opacityImportant = false;
   for (final part in cleaned.split(';')) {
     final colon = part.indexOf(':');
     if (colon < 0) continue;
@@ -649,9 +651,16 @@ bool _styleHidesContent(String style, String tag) {
       if (contentVisibilityImportant && !important) continue;
       contentVisibility = value;
       contentVisibilityImportant = important;
+    } else if (property == 'opacity') {
+      if (opacityImportant && !important) continue;
+      opacity = value;
+      opacityImportant = important;
     }
   }
-  if (display == 'none' || visibility == 'hidden' || visibility == 'collapse') {
+  if (display == 'none' ||
+      visibility == 'hidden' ||
+      visibility == 'collapse' ||
+      (opacity != null && _opacityHides(opacity))) {
     return true;
   }
   if (contentVisibility != 'hidden') return false;
@@ -661,6 +670,256 @@ bool _styleHidesContent(String style, String tag) {
     return _contentVisibilityLayoutDisplays.contains(display);
   }
   return _contentVisibilityBlockTags.contains(tag);
+}
+
+class _CssQuantity {
+  const _CssQuantity(this.value, {required this.percent});
+
+  final double value;
+  final bool percent;
+}
+
+bool _opacityHides(String value) {
+  final parsed = _CssMathParser(value).parse();
+  if (parsed == null) return false;
+  final numeric = parsed.percent ? parsed.value / 100 : parsed.value;
+  // Chrome computes calc(NaN) opacity to 0 and clamps negative/overflowing
+  // values into [0, 1]；NaN 需要与浏览器探针一致地按隐藏处理。
+  return numeric.isNaN || numeric <= 0;
+}
+
+/// 仅解析常量 CSS number/percentage 与 calc/min/max/clamp 四则运算；动态
+/// var()、未知函数、非法单位或 number+percentage 混合运算保持可见。
+class _CssMathParser {
+  _CssMathParser(this.source);
+
+  final String source;
+  int pos = 0;
+
+  _CssQuantity? parse() {
+    _skipWhitespace();
+    if (pos >= source.length) return null;
+    final first = source.codeUnitAt(pos);
+    _CssQuantity? result;
+    if (first == 43 || first == 45) {
+      pos++;
+      if (pos >= source.length) return null;
+      final next = source.codeUnitAt(pos);
+      if (!_isDigit(next) && next != 46) return null;
+      final number = _parseNumber();
+      if (number == null) return null;
+      result = _CssQuantity(
+        first == 45 ? -number.value : number.value,
+        percent: number.percent,
+      );
+    } else if (_isDigit(first) || first == 46) {
+      result = _parseNumber();
+    } else if ((first >= 65 && first <= 90) || (first >= 97 && first <= 122)) {
+      result = _parsePrimary();
+    } else {
+      return null;
+    }
+    _skipWhitespace();
+    if (result == null || pos != source.length) return null;
+    return result;
+  }
+
+  _CssQuantity? _parseSum() {
+    var left = _parseProduct();
+    if (left == null) return null;
+    while (true) {
+      _skipWhitespace();
+      if (pos >= source.length) break;
+      final operator = source.codeUnitAt(pos);
+      if (operator != 43 && operator != 45) break;
+      pos++;
+      final right = _parseProduct();
+      final lhs = left;
+      if (right == null || lhs == null || right.percent != lhs.percent) {
+        return null;
+      }
+      left = _CssQuantity(
+        operator == 43 ? lhs.value + right.value : lhs.value - right.value,
+        percent: lhs.percent,
+      );
+    }
+    return left;
+  }
+
+  _CssQuantity? _parseProduct() {
+    var left = _parseUnary();
+    if (left == null) return null;
+    while (true) {
+      _skipWhitespace();
+      if (pos >= source.length) break;
+      final operator = source.codeUnitAt(pos);
+      if (operator != 42 && operator != 47) break;
+      pos++;
+      final right = _parseUnary();
+      if (right == null) return null;
+      final lhs = left;
+      if (lhs == null) return null;
+      if (operator == 42) {
+        if (lhs.percent && right.percent) return null;
+        left = _CssQuantity(
+          lhs.value * right.value,
+          percent: lhs.percent || right.percent,
+        );
+      } else {
+        if (right.percent) return null;
+        left = _CssQuantity(lhs.value / right.value, percent: lhs.percent);
+      }
+    }
+    return left;
+  }
+
+  _CssQuantity? _parseUnary() {
+    _skipWhitespace();
+    if (pos >= source.length) return null;
+    final code = source.codeUnitAt(pos);
+    if (code == 43 || code == 45) {
+      pos++;
+      final value = _parseUnary();
+      if (value == null) return null;
+      return _CssQuantity(
+        code == 45 ? -value.value : value.value,
+        percent: value.percent,
+      );
+    }
+    return _parsePrimary();
+  }
+
+  _CssQuantity? _parsePrimary() {
+    _skipWhitespace();
+    if (pos >= source.length) return null;
+    final code = source.codeUnitAt(pos);
+    if (code == 40) {
+      pos++;
+      final value = _parseSum();
+      _skipWhitespace();
+      if (value == null ||
+          pos >= source.length ||
+          source.codeUnitAt(pos) != 41) {
+        return null;
+      }
+      pos++;
+      return value;
+    }
+    if (_isDigit(code) || code == 46) return _parseNumber();
+    if (code < 65 || (code > 90 && code < 97) || code > 122) return null;
+    final start = pos;
+    while (pos < source.length) {
+      final next = source.codeUnitAt(pos);
+      if (next < 65 || (next > 90 && next < 97) || next > 122) break;
+      pos++;
+    }
+    final name = source.substring(start, pos);
+    if (name != 'calc' && name != 'min' && name != 'max' && name != 'clamp') {
+      return null;
+    }
+    if (pos >= source.length || source.codeUnitAt(pos) != 40) return null;
+    pos++;
+    final args = <_CssQuantity>[];
+    _skipWhitespace();
+    if (pos < source.length && source.codeUnitAt(pos) == 41) return null;
+    while (true) {
+      final argument = _parseSum();
+      if (argument == null) return null;
+      args.add(argument);
+      _skipWhitespace();
+      if (pos >= source.length) return null;
+      final separator = source.codeUnitAt(pos);
+      if (separator == 44) {
+        pos++;
+        continue;
+      }
+      if (separator != 41) return null;
+      pos++;
+      break;
+    }
+    if (name == 'calc') return args.length == 1 ? args.single : null;
+    if (name == 'clamp' && args.length != 3) return null;
+    final percent = args.first.percent;
+    if (args.any((a) => a.percent != percent)) return null;
+    if (name == 'min') {
+      var value = args.first.value;
+      if (value.isNaN) return _CssQuantity(double.nan, percent: percent);
+      for (final a in args.skip(1)) {
+        if (a.value.isNaN) return _CssQuantity(double.nan, percent: percent);
+        if (a.value < value) value = a.value;
+      }
+      return _CssQuantity(value, percent: percent);
+    }
+    if (name == 'max') {
+      var value = args.first.value;
+      if (value.isNaN) return _CssQuantity(double.nan, percent: percent);
+      for (final a in args.skip(1)) {
+        if (a.value.isNaN) return _CssQuantity(double.nan, percent: percent);
+        if (a.value > value) value = a.value;
+      }
+      return _CssQuantity(value, percent: percent);
+    }
+    final low = args[0].value;
+    final middle = args[1].value;
+    final high = args[2].value;
+    if (low.isNaN || middle.isNaN || high.isNaN) {
+      return _CssQuantity(double.nan, percent: percent);
+    }
+    final capped = middle < high ? middle : high;
+    final clamped = capped > low ? capped : low;
+    return _CssQuantity(clamped, percent: percent);
+  }
+
+  _CssQuantity? _parseNumber() {
+    final start = pos;
+    while (pos < source.length && _isDigit(source.codeUnitAt(pos))) {
+      pos++;
+    }
+    if (pos < source.length && source.codeUnitAt(pos) == 46) {
+      pos++;
+      while (pos < source.length && _isDigit(source.codeUnitAt(pos))) {
+        pos++;
+      }
+    }
+    if (pos == start || (pos == start + 1 && source.codeUnitAt(start) == 46)) {
+      return null;
+    }
+    if (pos < source.length &&
+        (source.codeUnitAt(pos) == 101 || source.codeUnitAt(pos) == 69)) {
+      var exponentPos = pos + 1;
+      if (exponentPos < source.length &&
+          (source.codeUnitAt(exponentPos) == 43 ||
+              source.codeUnitAt(exponentPos) == 45)) {
+        exponentPos++;
+      }
+      final exponentStart = exponentPos;
+      while (exponentPos < source.length &&
+          _isDigit(source.codeUnitAt(exponentPos))) {
+        exponentPos++;
+      }
+      if (exponentPos > exponentStart) pos = exponentPos;
+    }
+    var literal = source.substring(start, pos);
+    if (literal.endsWith('.')) literal = '${literal}0';
+    final value = double.tryParse(literal);
+    if (value == null) return null;
+    var percent = false;
+    if (pos < source.length && source.codeUnitAt(pos) == 37) {
+      percent = true;
+      pos++;
+    }
+    return _CssQuantity(value, percent: percent);
+  }
+
+  void _skipWhitespace() {
+    while (pos < source.length && _isCssWhitespace(source.codeUnitAt(pos))) {
+      pos++;
+    }
+  }
+
+  static bool _isDigit(int c) => c >= 48 && c <= 57;
+  static bool _isCssWhitespace(int c) =>
+      c == 32 || c == 9 || c == 10 || c == 13;
 }
 
 String? _effectiveStyleValue(String attrsRaw, String wanted) {
@@ -797,6 +1056,8 @@ bool _visibilityOnlyHidden(String tag, String attrsRaw) {
   final display = _effectiveStyleValue(attrsRaw, 'display');
   if (display == 'none') return false;
   if (_contentVisibilityHides(tag, attrsRaw, display)) return false;
+  final opacity = _effectiveStyleValue(attrsRaw, 'opacity');
+  if (opacity != null && _opacityHides(opacity)) return false;
   final visibility = _effectiveStyleValue(attrsRaw, 'visibility');
   return visibility == 'hidden' || visibility == 'collapse';
 }
@@ -806,6 +1067,8 @@ bool _explicitlyVisible(String tag, String attrsRaw) {
   final display = _effectiveStyleValue(attrsRaw, 'display');
   if (display == 'none') return false;
   if (_contentVisibilityHides(tag, attrsRaw, display)) return false;
+  final opacity = _effectiveStyleValue(attrsRaw, 'opacity');
+  if (opacity != null && _opacityHides(opacity)) return false;
   return _effectiveStyleValue(attrsRaw, 'visibility') == 'visible';
 }
 

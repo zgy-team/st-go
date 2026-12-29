@@ -70,9 +70,10 @@ void main() {
       // v1.139 安全呈现样式输出升至 m1.22.0，
       // v1.140 Issue #9 R0 额外隐藏标签进入投影/缓存 key，升至 m1.23.0，
       // v1.141 后代/子代选择器隐藏语义升至 m1.24.0，
+      // v1.142 属性选择器隐藏语义升至 m1.25.0，
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), '4013e0851c5cde55');
-      expect(result.cacheKey, 'fbb4db14c7304f26');
+      expect(computeRequestKey(request), '02ca80e2609324f2');
+      expect(result.cacheKey, '0a6da033031847c3');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

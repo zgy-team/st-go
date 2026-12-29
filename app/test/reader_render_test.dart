@@ -2456,4 +2456,82 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：同消息属性选择器隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_ATTR**\n\n'
+        '<style>'
+        '.card[data-state="closed"] .body { display: none; }'
+        '[data-flag] { visibility: hidden; }'
+        '</style>\n\n'
+        '<p>ATTR_BEFORE</p>\n\n'
+        '<div class="card" data-state="closed">CARD_VISIBLE'
+        '<span class="body">HIDE_ATTR_BODY</span></div>\n'
+        '<div class="card" data-state="open">'
+        '<span class="body">SHOW_ATTR_OPEN</span></div>\n'
+        '<div data-flag>HIDE_ATTR_FLAG</div>\n</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-css-attr-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('ATTR_BEFORE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '属性选择器隐藏正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('ATTR_BEFORE'));
+      expect(rendered.data, contains('CARD_VISIBLE'));
+      expect(rendered.data, contains('SHOW_ATTR_OPEN'));
+      expect(rendered.data, isNot(contains('HIDE_ATTR_BODY')));
+      expect(rendered.data, isNot(contains('HIDE_ATTR_FLAG')));
+      expect(rendered.data, isNot(contains('data-state')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('SHOW_ATTR_OPEN', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('HIDE_ATTR_', findRichText: true),
+        findsNothing,
+        reason: '属性选择器隐藏的正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

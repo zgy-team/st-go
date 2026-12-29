@@ -1,0 +1,7 @@
+v1.142 harness notes (2026-12-30)
+- PowerShell 5.1 reads BOM-less UTF-8 .ps1 with the system ANSI code page. An early `.tmp_v1142_widget.ps1` passed a Chinese --name literal, which was mis-decoded and produced no matched tests; its output overwrote the same temp log path. Re-running with ASCII `--name 'Issue #9 R3'` produced the preserved valid old-code fail-first log `v1142-old-widget-attr-failfirst-2026-12-30.txt` (+12 -1).
+- An early `.tmp_v1142_widget_new.ps1` using a Chinese --name literal failed with a PowerShell parser error (unterminated string before execution). It was rewritten ASCII-only and the target widget test passed.
+- The expanded semantic unit test initially failed because its *test CSS* contained `[data-entity="a&amp;b"]`; CSS raw text does not decode HTML entities, so the selector correctly looked for literal `a&amp;b`. The HTML fixture attribute correctly decoded `&amp;` to `&`. The test selector was corrected to `a&b`; the failure log is preserved as `v1142-new-unit-test-authoring-selector-entity-fail-2026-12-30.txt`.
+- FNV golden failures after bumping rendererVersion to m1.25.0 were expected and preserved (`v1142-fnv-first-golden-fail-2026-12-30.txt`, `v1142-fnv-second-golden-fail-2026-12-30.txt`).
+- Full render tests passed before the version bump (`v1142-render-full-before-version-bump-2026-12-30.txt`, +225) and are re-run in pre/post validation after updating goldens.
+- No personal chat or production data was read; browser probe used synthetic HTML only.

@@ -637,5 +637,126 @@ void main() {
       expect(html, isNot(contains('HIDE_DIRECT')));
       expect(html, isNot(contains('HIDE_GONE')));
     });
+
+    test('属性选择器存在与等值匹配隐藏元素且不输出原始属性', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.card[data-state="closed"] .body { display: none; }'
+        '[data-flag] { visibility: hidden; }'
+        '</style>'
+        '<div class="card" data-state="closed">CARD_START'
+        '<span class="body">HIDE_EQ<span>HIDE_EQ_NESTED</span></span></div>'
+        '<div class="card" data-state="open">'
+        '<span class="body">SHOW_OPEN</span></div>'
+        '<div data-flag>HIDE_PRESENCE</div>'
+        '<div data-flag="false">HIDE_PRESENCE_VALUE</div>',
+      );
+      expect(html, contains('CARD_START'));
+      expect(html, contains('SHOW_OPEN'));
+      expect(html, isNot(contains('HIDE_EQ')));
+      expect(html, isNot(contains('HIDE_EQ_NESTED')));
+      expect(html, isNot(contains('HIDE_PRESENCE')));
+      expect(html, isNot(contains('HIDE_PRESENCE_VALUE')));
+      expect(html, isNot(contains('data-state')));
+      expect(html, isNot(contains('data-flag')));
+      expect(html, isNot(contains('<style')));
+    });
+
+    test(r'属性选择器 ~= |= ^= $= *= 及大小写标志按浏览器语义匹配', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '[data-list~="drop"] .a { display: none; }'
+        '[data-lang|="zh"] .b { visibility: hidden; }'
+        '[data-key^="secret-"] .c { display: none; }'
+        r'[data-key$="-tail"] .d { display: none; }'
+        '[data-key*="middle"] .e { display: none; }'
+        '[data-upper="HIDDEN" i] .f { display: none; }'
+        '[data-upper="hidden"] .g { display: none; }'
+        '</style>'
+        '<div data-list="one drop two"><span class="a">HIDE_TILDE</span></div>'
+        '<div data-list="one dropped two"><span class="a">SHOW_TILDE</span></div>'
+        '<div data-lang="zh-CN"><span class="b">HIDE_LANG</span></div>'
+        '<div data-lang="english"><span class="b">SHOW_LANG</span></div>'
+        '<div data-key="secret-1"><span class="c">HIDE_PREFIX</span></div>'
+        '<div data-key="x-secret-1"><span class="c">SHOW_PREFIX</span></div>'
+        '<div data-key="x-tail"><span class="d">HIDE_SUFFIX</span></div>'
+        '<div data-key="x-tail-extra"><span class="d">SHOW_SUFFIX</span></div>'
+        '<div data-key="a-middle-b"><span class="e">HIDE_SUBSTR</span></div>'
+        '<div data-key="a-middl"><span class="e">SHOW_SUBSTR</span></div>'
+        '<div data-upper="Hidden"><span class="f">HIDE_CASE_INSENSITIVE</span></div>'
+        '<div data-upper="HIDDEN"><span class="g">SHOW_CASE_SENSITIVE</span></div>',
+      );
+      for (final marker in [
+        'SHOW_TILDE',
+        'SHOW_LANG',
+        'SHOW_PREFIX',
+        'SHOW_SUFFIX',
+        'SHOW_SUBSTR',
+        'SHOW_CASE_SENSITIVE',
+      ]) {
+        expect(html, contains(marker));
+      }
+      for (final marker in [
+        'HIDE_TILDE',
+        'HIDE_LANG',
+        'HIDE_PREFIX',
+        'HIDE_SUFFIX',
+        'HIDE_SUBSTR',
+        'HIDE_CASE_INSENSITIVE',
+      ]) {
+        expect(html, isNot(contains(marker)));
+      }
+    });
+
+    test('属性选择器参与 specificity、!important 与 visibility visible 恢复', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.keep { display: block; }'
+        '[data-state="hidden"] { display: none; }'
+        '[data-mode="open"] .secret { visibility: hidden; }'
+        '[data-mode="open"] .secret .show { visibility: visible; }'
+        '[data-lock="yes"] { display: none !important; }'
+        '</style>'
+        '<div data-state="hidden" class="keep">HIDE_ATTR_SPECIFICITY</div>'
+        '<div data-mode="open"><div class="secret">HIDE_VISIBLE_PARENT'
+        '<span class="show">SHOW_VISIBLE_DESC</span></div></div>'
+        '<div data-lock="yes" style="display:block">HIDE_IMPORTANT_ATTR</div>',
+      );
+      expect(html, contains('SHOW_VISIBLE_DESC'));
+      expect(html, isNot(contains('HIDE_ATTR_SPECIFICITY')));
+      expect(html, isNot(contains('HIDE_VISIBLE_PARENT')));
+      expect(html, isNot(contains('HIDE_IMPORTANT_ATTR')));
+    });
+
+    test('属性选择器遵守实体解码、大小写属性名、引号内空格与首次属性语义', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '[DATA-STATE="closed"] .a { display: none; }'
+        '[data-label="two words"] .b { visibility: hidden; }'
+        '[data-key="a>b"] .c { display: none; }'
+        '[data-entity="a&b"] .d { display: none; }'
+        '[data-first="1"] .e { display: none; }'
+        '[data-first="2"] .f { display: block; }'
+        '</style>'
+        '<div data-state="closed"><span class="a">HIDE_UPPER_NAME</span></div>'
+        '<div data-label="two words"><span class="b">HIDE_SPACE_VALUE</span></div>'
+        '<div data-key="a&gt;b"><span class="c">HIDE_GT_QUOTED</span></div>'
+        '<div data-entity="a&amp;b"><span class="d">HIDE_ENTITY</span></div>'
+        '<div data-first="1" data-first="2">'
+        '<span class="e">HIDE_FIRST_ATTR</span>'
+        '<span class="f">SHOW_FIRST_WINS</span></div>',
+      );
+      expect(html, contains('SHOW_FIRST_WINS'));
+      for (final marker in [
+        'HIDE_UPPER_NAME',
+        'HIDE_SPACE_VALUE',
+        'HIDE_GT_QUOTED',
+        'HIDE_ENTITY',
+        'HIDE_FIRST_ATTR',
+      ]) {
+        expect(html, isNot(contains(marker)));
+      }
+      expect(html, isNot(contains('data-first')));
+    });
   });
 }

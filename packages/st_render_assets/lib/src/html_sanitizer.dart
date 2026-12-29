@@ -723,15 +723,37 @@ class _CssDeclaration {
   final bool important;
 }
 
+class _CssAttributeSelector {
+  const _CssAttributeSelector(
+    this.name, [
+    this.operator,
+    this.value,
+    this.ignoreCase = false,
+  ]);
+
+  final String name;
+  final String? operator;
+  final String? value;
+  final bool ignoreCase;
+}
+
 class _CssSelector {
-  const _CssSelector({this.tag, this.id, this.classes = const []});
+  const _CssSelector({
+    this.tag,
+    this.id,
+    this.classes = const [],
+    this.attributes = const [],
+  });
 
   final String? tag;
   final String? id;
   final List<String> classes;
+  final List<_CssAttributeSelector> attributes;
 
   int get specificity =>
-      (id == null ? 0 : 100) + classes.length * 10 + (tag == null ? 0 : 1);
+      (id == null ? 0 : 100) +
+      (classes.length + attributes.length) * 10 +
+      (tag == null ? 0 : 1);
 }
 
 enum _CssCombinator { descendant, child }
@@ -752,11 +774,17 @@ class _CssComplexSelector {
 }
 
 class _CssElement {
-  const _CssElement(this.tag, this.id, this.classes);
+  const _CssElement(
+    this.tag,
+    this.id,
+    this.classes, [
+    this.attributes = const {},
+  ]);
 
   final String tag;
   final String? id;
   final List<String> classes;
+  final Map<String, String> attributes;
 }
 
 class _CssRule {
@@ -1032,6 +1060,7 @@ _CssSelector? _parseCssCompoundSelector(String s) {
   String? tag;
   String? id;
   var classes = const <String>[];
+  final attributes = <_CssAttributeSelector>[];
   if (s.codeUnitAt(i) == 42) {
     i++;
   } else if (_isCssNameStart(s.codeUnitAt(i))) {
@@ -1041,11 +1070,20 @@ _CssSelector? _parseCssCompoundSelector(String s) {
       i++;
     }
     tag = s.substring(start, i).toLowerCase();
-  } else if (s.codeUnitAt(i) != 46 && s.codeUnitAt(i) != 35) {
+  } else if (s.codeUnitAt(i) != 46 &&
+      s.codeUnitAt(i) != 35 &&
+      s.codeUnitAt(i) != 91) {
     return null;
   }
   while (i < s.length) {
     final marker = s.codeUnitAt(i);
+    if (marker == 91) {
+      final parsed = _parseCssAttributeSelector(s, i + 1);
+      if (parsed == null) return null;
+      attributes.add(parsed.$1);
+      i = parsed.$2;
+      continue;
+    }
     if (marker != 46 && marker != 35) return null;
     i++;
     if (i >= s.length || !_isCssNameStart(s.codeUnitAt(i))) return null;
@@ -1063,12 +1101,125 @@ _CssSelector? _parseCssCompoundSelector(String s) {
       classes.add(name);
     }
   }
-  if (tag == null && id == null && classes.isEmpty && s != '*') return null;
-  return _CssSelector(tag: tag, id: id, classes: classes);
+  if (tag == null &&
+      id == null &&
+      classes.isEmpty &&
+      attributes.isEmpty &&
+      s != '*') {
+    return null;
+  }
+  return _CssSelector(
+    tag: tag,
+    id: id,
+    classes: classes,
+    attributes: attributes,
+  );
+}
+
+(_CssAttributeSelector, int)? _parseCssAttributeSelector(String s, int start) {
+  var i = start;
+  while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+    i++;
+  }
+  if (i >= s.length || !_isCssNameStart(s.codeUnitAt(i))) return null;
+  final nameStart = i;
+  i++;
+  while (i < s.length && _isCssNameCode(s.codeUnitAt(i))) {
+    i++;
+  }
+  final name = s.substring(nameStart, i).toLowerCase();
+  while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+    i++;
+  }
+  if (i >= s.length) return null;
+  if (s.codeUnitAt(i) == 93) {
+    return (_CssAttributeSelector(name), i + 1);
+  }
+  String? operator;
+  final marker = s.codeUnitAt(i);
+  if (marker == 61) {
+    operator = '=';
+    i++;
+  } else if ((marker == 126 ||
+          marker == 124 ||
+          marker == 94 ||
+          marker == 36 ||
+          marker == 42) &&
+      i + 1 < s.length &&
+      s.codeUnitAt(i + 1) == 61) {
+    operator = s.substring(i, i + 2);
+    i += 2;
+  } else {
+    return null;
+  }
+  while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+    i++;
+  }
+  if (i >= s.length) return null;
+  String value;
+  final quote = s.codeUnitAt(i);
+  if (quote == 34 || quote == 39) {
+    i++;
+    final buffer = StringBuffer();
+    var closed = false;
+    while (i < s.length) {
+      final c = s.codeUnitAt(i);
+      if (c == 92) {
+        i++;
+        if (i >= s.length) return null;
+        buffer.writeCharCode(s.codeUnitAt(i));
+        i++;
+      } else if (c == quote) {
+        closed = true;
+        i++;
+        break;
+      } else {
+        buffer.writeCharCode(c);
+        i++;
+      }
+    }
+    if (!closed) return null;
+    value = buffer.toString();
+  } else {
+    final valueStart = i;
+    while (i < s.length) {
+      final c = s.codeUnitAt(i);
+      if (_isCssWhitespace(c) || c == 93) break;
+      if (c == 34 || c == 39 || c == 91 || c == 61) return null;
+      if (c == 92) {
+        i++;
+        if (i >= s.length) return null;
+      }
+      i++;
+    }
+    if (i == valueStart) return null;
+    value = s.substring(valueStart, i);
+  }
+  while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+    i++;
+  }
+  var ignoreCase = false;
+  if (i < s.length && s.codeUnitAt(i) != 93) {
+    final flag = s.codeUnitAt(i);
+    if (flag == 105 || flag == 73) {
+      ignoreCase = true;
+      i++;
+    } else if (flag == 115 || flag == 83) {
+      i++;
+    } else {
+      return null;
+    }
+    while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+      i++;
+    }
+  }
+  if (i >= s.length || s.codeUnitAt(i) != 93) return null;
+  return (_CssAttributeSelector(name, operator, value, ignoreCase), i + 1);
 }
 
 /// 只接受后代（空白）与直接子代（`>`）组合的简单 compound 选择器。
-/// 属性、伪类、兄弟组合符、命名空间等不支持语法仍整体拒绝，避免误隐藏。
+/// 属性选择器支持存在、精确、空白词、连字符、前后缀和包含匹配及
+/// 可选 `i`/`s` 大小写标志；伪类、兄弟组合符、命名空间等仍整体拒绝。
 _CssComplexSelector? _parseCssSelector(String raw) {
   final s = raw.trim();
   if (s.isEmpty) return null;
@@ -1077,11 +1228,38 @@ _CssComplexSelector? _parseCssSelector(String raw) {
   var i = 0;
   while (i < s.length) {
     final start = i;
+    var bracketDepth = 0;
+    var quote = 0;
     while (i < s.length) {
       final c = s.codeUnitAt(i);
-      if (_isCssWhitespace(c) || c == 62) break;
+      if (c == 92) {
+        i += 2;
+        continue;
+      }
+      if (quote != 0) {
+        i++;
+        if (c == quote) quote = 0;
+        continue;
+      }
+      if (c == 34 || c == 39) {
+        quote = c;
+        i++;
+        continue;
+      }
+      if (c == 91) {
+        bracketDepth++;
+        i++;
+        continue;
+      }
+      if (c == 93) {
+        if (bracketDepth > 0) bracketDepth--;
+        i++;
+        continue;
+      }
+      if (bracketDepth == 0 && (_isCssWhitespace(c) || c == 62)) break;
       i++;
     }
+    if (i > s.length || quote != 0 || bracketDepth != 0) return null;
     if (i == start) return null;
     final compound = _parseCssCompoundSelector(s.substring(start, i));
     if (compound == null) return null;
@@ -1114,6 +1292,30 @@ bool _compoundSelectorMatches(_CssSelector selector, _CssElement element) {
   if (selector.id != null && selector.id != element.id) return false;
   for (final name in selector.classes) {
     if (!element.classes.contains(name)) return false;
+  }
+  for (final attribute in selector.attributes) {
+    final actual = element.attributes[attribute.name];
+    if (actual == null) return false;
+    final operator = attribute.operator;
+    if (operator == null) continue;
+    var expected = attribute.value ?? '';
+    var value = actual;
+    if (attribute.ignoreCase) {
+      expected = expected.toLowerCase();
+      value = value.toLowerCase();
+    }
+    final matches = switch (operator) {
+      '=' => value == expected,
+      '~=' =>
+        expected.isNotEmpty &&
+            value.split(_cssWhitespacePattern).contains(expected),
+      '|=' => value == expected || value.startsWith('$expected-'),
+      '^=' => expected.isNotEmpty && value.startsWith(expected),
+      r'$=' => expected.isNotEmpty && value.endsWith(expected),
+      '*=' => expected.isNotEmpty && value.contains(expected),
+      _ => false,
+    };
+    if (!matches) return false;
   }
   return true;
 }
@@ -1155,20 +1357,81 @@ bool _complexSelectorMatches(
 }
 
 _CssElement _cssElementIdentity(String tag, String attrsRaw) {
+  final attributes = <String, String>{};
   String? id;
   var classes = const <String>[];
-  var seenClass = false;
   for (final m in _attrPattern.allMatches(attrsRaw)) {
     final key = m.group(1)!.toLowerCase();
-    if (key == 'class' && !seenClass) {
-      seenClass = true;
-      final value = (m.group(2) ?? m.group(3) ?? m.group(4) ?? '').trim();
-      if (value.isNotEmpty) classes = value.split(_cssWhitespacePattern);
-    } else if (key == 'id' && id == null) {
-      id = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
+    if (attributes.containsKey(key)) continue;
+    final value = _decodeCssAttributeValue(
+      m.group(2) ?? m.group(3) ?? m.group(4) ?? '',
+    );
+    attributes[key] = value;
+    if (key == 'class') {
+      final trimmed = value.trim();
+      if (trimmed.isNotEmpty) classes = trimmed.split(_cssWhitespacePattern);
+    } else if (key == 'id') {
+      id = value;
     }
   }
-  return _CssElement(tag, id, classes);
+  return _CssElement(tag, id, classes, attributes);
+}
+
+String _decodeCssAttributeValue(String raw) {
+  if (!raw.contains('&')) return raw;
+  final out = StringBuffer();
+  var i = 0;
+  while (i < raw.length) {
+    final amp = raw.indexOf('&', i);
+    if (amp < 0) {
+      out.write(raw.substring(i));
+      break;
+    }
+    out.write(raw.substring(i, amp));
+    final semi = raw.indexOf(';', amp + 1);
+    if (semi < 0 || semi - amp > 14) {
+      out.write('&');
+      i = amp + 1;
+      continue;
+    }
+    final entity = raw.substring(amp + 1, semi);
+    String? decoded;
+    switch (entity) {
+      case 'amp':
+        decoded = '&';
+      case 'lt':
+        decoded = '<';
+      case 'gt':
+        decoded = '>';
+      case 'quot':
+        decoded = '"';
+      case 'apos':
+        decoded = "'";
+      case 'nbsp':
+        decoded = '\u00A0';
+    }
+    if (decoded == null && entity.startsWith('#')) {
+      final hex = entity.startsWith('#x') || entity.startsWith('#X');
+      final value = int.tryParse(
+        entity.substring(hex ? 2 : 1),
+        radix: hex ? 16 : 10,
+      );
+      if (value != null &&
+          value > 0 &&
+          value <= 0x10FFFF &&
+          !(value >= 0xD800 && value <= 0xDFFF)) {
+        decoded = String.fromCharCodes(<int>[value]);
+      }
+    }
+    if (decoded == null) {
+      out.write('&');
+      i = amp + 1;
+    } else {
+      out.write(decoded);
+      i = semi + 1;
+    }
+  }
+  return out.toString();
 }
 
 _ElementStyle _resolveElementStyle(
@@ -1183,10 +1446,13 @@ _ElementStyle _resolveElementStyle(
   var classes = const <String>[];
   var seenClass = false;
   final inlineStyles = <String>[];
+  final attributes = <String, String>{};
   if (attrsRaw.isNotEmpty) {
     for (final m in _attrPattern.allMatches(attrsRaw)) {
       final key = m.group(1)!.toLowerCase();
-      final value = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
+      final rawValue = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
+      final value = _decodeCssAttributeValue(rawValue);
+      attributes.putIfAbsent(key, () => value);
       if (key == 'class' && !seenClass) {
         seenClass = true;
         final trimmed = value.trim();
@@ -1196,7 +1462,7 @@ _ElementStyle _resolveElementStyle(
       } else if (key == 'style') {
         if (value.isNotEmpty) inlineStyles.add(value);
       } else if (key == 'hidden') {
-        hidden = value;
+        hidden = rawValue;
       }
     }
   }
@@ -1204,7 +1470,7 @@ _ElementStyle _resolveElementStyle(
     return hidden == null ? _ElementStyle.empty : _ElementStyle(hidden: hidden);
   }
   final winners = <String, _CssWinner>{};
-  final element = _CssElement(tag, id, classes);
+  final element = _CssElement(tag, id, classes, attributes);
   for (final rule in sheet.rules) {
     if (!_complexSelectorMatches(rule.selector, element, ancestors)) continue;
     final specificity = rule.selector.specificity;

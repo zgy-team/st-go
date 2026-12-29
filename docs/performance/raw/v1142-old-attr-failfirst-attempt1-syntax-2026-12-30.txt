@@ -1,0 +1,15 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0 -1: loading test/html_sanitizer_hidden_test.dart [E]
+  Failed to load "test/html_sanitizer_hidden_test.dart":
+  test/html_sanitizer_hidden_test.dart:665:27: Error: A '$' has special meaning inside a string, and must be followed by an identifier or an expression in curly braces ({}).
+  Try adding a backslash (\) to escape the '$'.
+      test('属性选择器 ~= |= ^= $= *= 及大小写标志按浏览器语义匹配', () {
+                            ^
+  test/html_sanitizer_hidden_test.dart:671:20: Error: A '$' has special meaning inside a string, and must be followed by an identifier or an expression in curly braces ({}).
+  Try adding a backslash (\) to escape the '$'.
+          '[data-key$="-tail"] .d { display: none; }'
+                     ^
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: loading test/html_sanitizer_hidden_test.dart

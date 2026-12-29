@@ -290,10 +290,18 @@ String sanitizeHtml(String input) {
   return _sanitizeHtmlWithSheet(input, _extractCssSheet(input));
 }
 
-String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
+String _sanitizeHtmlWithSheet(
+  String input,
+  _CssSheet sheet, {
+  List<_CssElement> ancestors = const <_CssElement>[],
+}) {
   if (input.isEmpty) return '';
   final out = StringBuffer();
   final stack = <String>[];
+  final elementStack = <_CssElement>[];
+  List<_CssElement> ancestry() => sheet.rules.isEmpty
+      ? const <_CssElement>[]
+      : <_CssElement>[...ancestors, ...elementStack];
   var i = 0;
   final n = input.length;
   while (i < n) {
@@ -350,6 +358,10 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
       final m = _closeTagPattern.firstMatch(raw);
       if (m == null) continue;
       name = m.group(1)!.toLowerCase();
+      final elementIndex = elementStack.lastIndexWhere((e) => e.tag == name);
+      if (elementIndex >= 0) {
+        elementStack.removeRange(elementIndex, elementStack.length);
+      }
       if (_removeWithContent.contains(name) || !_allowedTags.contains(name)) {
         continue;
       }
@@ -375,7 +387,7 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
     // `<dialog/>正文</dialog>` 后代降级成可见正文。
     final selfClosing =
         _htmlVoidTags.contains(name) && attrsRaw.trimRight().endsWith('/');
-    final style = _resolveElementStyle(name, attrsRaw, sheet);
+    final style = _resolveElementStyle(name, attrsRaw, sheet, ancestry());
     final hidden = _isHiddenWithStyle(name, style);
 
     if (hidden && !_voidTags.contains(name)) {
@@ -383,7 +395,16 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
         if (_isVisibilityOnlyHidden(name, style)) {
           final bounds = _elementBounds(input, i, name);
           final bodyEnd = bounds.closeStart >= 0 ? bounds.closeStart : n;
-          out.write(_visibleDescendants(input.substring(i, bodyEnd), sheet));
+          out.write(
+            _visibleDescendants(
+              input.substring(i, bodyEnd),
+              sheet,
+              ancestors: <_CssElement>[
+                ...ancestry(),
+                _cssElementIdentity(name, attrsRaw),
+              ],
+            ),
+          );
           i = bounds.end;
         } else {
           i = _skipElement(input, i, name);
@@ -402,6 +423,9 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
       continue;
     }
     if (!_allowedTags.contains(name)) {
+      if (!selfClosing && !_htmlVoidTags.contains(name)) {
+        elementStack.add(_cssElementIdentity(name, attrsRaw));
+      }
       continue;
     }
     if (name == 'details' && !selfClosing && !_hasOpenAttribute(attrsRaw)) {
@@ -411,16 +435,22 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
       final bodyEnd = bounds.closeStart >= 0 ? bounds.closeStart : n;
       final summary = _leadingSummary(input, i, bodyEnd);
       if (summary.found) {
-        final detailsStyle = _resolveElementStyle('details', attrsRaw, sheet);
+        final detailsStyle = style;
+        final detailsIdentity = _cssElementIdentity('details', attrsRaw);
+        final summaryIdentity = _cssElementIdentity(
+          'summary',
+          summary.attrsRaw,
+        );
         final summaryStyle = _resolveElementStyle(
           'summary',
           summary.attrsRaw,
           sheet,
+          <_CssElement>[...ancestry(), detailsIdentity],
         );
         out.write(
           '<details${_sanitizeAttrs('details', attrsRaw, presentationStyle: detailsStyle.presentationStyle)}>'
           '<summary${_sanitizeAttrs('summary', summary.attrsRaw, presentationStyle: summaryStyle.presentationStyle)}>'
-          '${_sanitizeHtmlWithSheet(summary.inner, sheet)}</summary></details>',
+          '${_sanitizeHtmlWithSheet(summary.inner, sheet, ancestors: <_CssElement>[...ancestry(), detailsIdentity, summaryIdentity])}</summary></details>',
         );
       }
       i = bounds.end;
@@ -439,6 +469,7 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
     out.write('<$name$attrs>');
     if (!selfClosing) {
       stack.add(name);
+      elementStack.add(_cssElementIdentity(name, attrsRaw));
     } else if (!_voidTags.contains(name)) {
       out.write('</$name>');
     }
@@ -703,10 +734,35 @@ class _CssSelector {
       (id == null ? 0 : 100) + classes.length * 10 + (tag == null ? 0 : 1);
 }
 
+enum _CssCombinator { descendant, child }
+
+class _CssComplexSelector {
+  const _CssComplexSelector(this.parts, this.combinators);
+
+  final List<_CssSelector> parts;
+  final List<_CssCombinator> combinators;
+
+  int get specificity {
+    var total = 0;
+    for (final part in parts) {
+      total += part.specificity;
+    }
+    return total;
+  }
+}
+
+class _CssElement {
+  const _CssElement(this.tag, this.id, this.classes);
+
+  final String tag;
+  final String? id;
+  final List<String> classes;
+}
+
 class _CssRule {
   const _CssRule(this.selector, this.declarations, this.order);
 
-  final _CssSelector selector;
+  final _CssComplexSelector selector;
   final List<_CssDeclaration> declarations;
   final int order;
 }
@@ -968,8 +1024,9 @@ bool _isCssNameStart(int c) =>
 
 bool _isCssNameCode(int c) => _isCssNameStart(c) || (c >= 48 && c <= 57);
 
-_CssSelector? _parseCssSelector(String raw) {
-  final s = raw.trim();
+bool _isCssWhitespace(int c) => c == 32 || c == 9 || c == 10 || c == 13;
+
+_CssSelector? _parseCssCompoundSelector(String s) {
   if (s.isEmpty) return null;
   var i = 0;
   String? tag;
@@ -1010,24 +1067,115 @@ _CssSelector? _parseCssSelector(String raw) {
   return _CssSelector(tag: tag, id: id, classes: classes);
 }
 
-bool _selectorMatches(
-  _CssSelector selector,
-  String tag,
-  String? id,
-  List<String> classes,
-) {
-  if (selector.tag != null && selector.tag != tag) return false;
-  if (selector.id != null && selector.id != id) return false;
+/// 只接受后代（空白）与直接子代（`>`）组合的简单 compound 选择器。
+/// 属性、伪类、兄弟组合符、命名空间等不支持语法仍整体拒绝，避免误隐藏。
+_CssComplexSelector? _parseCssSelector(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return null;
+  final parts = <_CssSelector>[];
+  final combinators = <_CssCombinator>[];
+  var i = 0;
+  while (i < s.length) {
+    final start = i;
+    while (i < s.length) {
+      final c = s.codeUnitAt(i);
+      if (_isCssWhitespace(c) || c == 62) break;
+      i++;
+    }
+    if (i == start) return null;
+    final compound = _parseCssCompoundSelector(s.substring(start, i));
+    if (compound == null) return null;
+    parts.add(compound);
+    var sawWhitespace = false;
+    while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+      sawWhitespace = true;
+      i++;
+    }
+    if (i >= s.length) break;
+    if (s.codeUnitAt(i) == 62) {
+      combinators.add(_CssCombinator.child);
+      i++;
+      while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+        i++;
+      }
+      if (i >= s.length) return null;
+    } else if (sawWhitespace) {
+      combinators.add(_CssCombinator.descendant);
+    } else {
+      return null;
+    }
+  }
+  if (parts.isEmpty) return null;
+  return _CssComplexSelector(parts, combinators);
+}
+
+bool _compoundSelectorMatches(_CssSelector selector, _CssElement element) {
+  if (selector.tag != null && selector.tag != element.tag) return false;
+  if (selector.id != null && selector.id != element.id) return false;
   for (final name in selector.classes) {
-    if (!classes.contains(name)) return false;
+    if (!element.classes.contains(name)) return false;
   }
   return true;
+}
+
+bool _complexSelectorMatches(
+  _CssComplexSelector selector,
+  _CssElement element,
+  List<_CssElement> ancestors, [
+  int? partIndex,
+  int? ancestorIndex,
+]) {
+  final part = partIndex ?? selector.parts.length - 1;
+  final ancestor = ancestorIndex ?? ancestors.length - 1;
+  if (!_compoundSelectorMatches(selector.parts[part], element)) return false;
+  if (part == 0) return true;
+  final combinator = selector.combinators[part - 1];
+  if (combinator == _CssCombinator.child) {
+    if (ancestor < 0) return false;
+    return _complexSelectorMatches(
+      selector,
+      ancestors[ancestor],
+      ancestors,
+      part - 1,
+      ancestor - 1,
+    );
+  }
+  for (var i = ancestor; i >= 0; i--) {
+    if (_complexSelectorMatches(
+      selector,
+      ancestors[i],
+      ancestors,
+      part - 1,
+      i - 1,
+    )) {
+      return true;
+    }
+  }
+  return false;
+}
+
+_CssElement _cssElementIdentity(String tag, String attrsRaw) {
+  String? id;
+  var classes = const <String>[];
+  var seenClass = false;
+  for (final m in _attrPattern.allMatches(attrsRaw)) {
+    final key = m.group(1)!.toLowerCase();
+    if (key == 'class' && !seenClass) {
+      seenClass = true;
+      final value = (m.group(2) ?? m.group(3) ?? m.group(4) ?? '').trim();
+      if (value.isNotEmpty) classes = value.split(_cssWhitespacePattern);
+    } else if (key == 'id' && id == null) {
+      id = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
+    }
+  }
+  return _CssElement(tag, id, classes);
 }
 
 _ElementStyle _resolveElementStyle(
   String tag,
   String attrsRaw,
   _CssSheet sheet,
+  List<_CssElement> ancestors,
 ) {
   if (attrsRaw.isEmpty && sheet.rules.isEmpty) return _ElementStyle.empty;
   String? id;
@@ -1056,8 +1204,9 @@ _ElementStyle _resolveElementStyle(
     return hidden == null ? _ElementStyle.empty : _ElementStyle(hidden: hidden);
   }
   final winners = <String, _CssWinner>{};
+  final element = _CssElement(tag, id, classes);
   for (final rule in sheet.rules) {
-    if (!_selectorMatches(rule.selector, tag, id, classes)) continue;
+    if (!_complexSelectorMatches(rule.selector, element, ancestors)) continue;
     final specificity = rule.selector.specificity;
     for (var i = 0; i < rule.declarations.length; i++) {
       _offerCss(winners, rule.declarations[i], specificity, rule.order, i);
@@ -1763,8 +1912,16 @@ bool _isExplicitlyVisible(String tag, _ElementStyle style) {
 
 /// visibility:hidden 只隐藏继承该值的后代；显式 visibility:visible 的子树
 /// 在浏览器中会重新可见。按文档顺序找出这些可见根，再交给正常清洗。
-String _visibleDescendants(String input, _CssSheet sheet) {
+String _visibleDescendants(
+  String input,
+  _CssSheet sheet, {
+  List<_CssElement> ancestors = const <_CssElement>[],
+}) {
   final out = StringBuffer();
+  final elementStack = <_CssElement>[];
+  List<_CssElement> ancestry() => sheet.rules.isEmpty
+      ? const <_CssElement>[]
+      : <_CssElement>[...ancestors, ...elementStack];
   var i = 0;
   final n = input.length;
   while (i < n) {
@@ -1784,6 +1941,14 @@ String _visibleDescendants(String input, _CssSheet sheet) {
     if (gt < 0) break;
     final raw = input.substring(lt, gt + 1);
     if (raw.startsWith('</')) {
+      final close = _closeTagPattern.firstMatch(raw);
+      if (close != null) {
+        final closeName = close.group(1)!.toLowerCase();
+        final index = elementStack.lastIndexWhere((e) => e.tag == closeName);
+        if (index >= 0) {
+          elementStack.removeRange(index, elementStack.length);
+        }
+      }
       i = gt + 1;
       continue;
     }
@@ -1794,17 +1959,28 @@ String _visibleDescendants(String input, _CssSheet sheet) {
     }
     final name = open.group(1)!.toLowerCase();
     final attrs = open.group(2) ?? '';
-    final style = _resolveElementStyle(name, attrs, sheet);
+    final style = _resolveElementStyle(name, attrs, sheet, ancestry());
     if (_isExplicitlyVisible(name, style)) {
       if (_htmlVoidTags.contains(name)) {
-        out.write(_sanitizeHtmlWithSheet(raw, sheet));
+        out.write(_sanitizeHtmlWithSheet(raw, sheet, ancestors: ancestry()));
         i = gt + 1;
         continue;
       }
       final bounds = _elementBounds(input, gt + 1, name);
-      out.write(_sanitizeHtmlWithSheet(input.substring(lt, bounds.end), sheet));
+      out.write(
+        _sanitizeHtmlWithSheet(
+          input.substring(lt, bounds.end),
+          sheet,
+          ancestors: ancestry(),
+        ),
+      );
       i = bounds.end;
       continue;
+    }
+    final selfClosing =
+        _htmlVoidTags.contains(name) && attrs.trimRight().endsWith('/');
+    if (!selfClosing && !_htmlVoidTags.contains(name)) {
+      elementStack.add(_cssElementIdentity(name, attrs));
     }
     i = gt + 1;
   }

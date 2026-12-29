@@ -588,5 +588,54 @@ void main() {
       expect(html, isNot(contains('<style')));
       expect(html, isNot(contains('display:none')));
     });
+
+    test('后代复合选择器按祖先关系隐藏并保留无祖先上下文的元素', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.panel .secret { display: none; }'
+        '.panel .lock { display: none; }'
+        '.lock { display: block; }'
+        '</style>'
+        '<div class="panel">'
+        'PANEL_START'
+        '<div class="secret">HIDE_DESC<span>HIDE_DESC_NESTED</span></div>'
+        '<div class="wrapper"><div class="secret">HIDE_DESC_DEEP</div></div>'
+        '<div class="lock">HIDE_MORE_SPECIFIC</div>'
+        '</div>'
+        '<div class="secret">SHOW_STANDALONE_SECRET</div>'
+        '<div class="lock" style="display:block">SHOW_INLINE_LOCK</div>',
+      );
+      expect(html, contains('PANEL_START'));
+      expect(html, contains('SHOW_STANDALONE_SECRET'));
+      expect(html, contains('SHOW_INLINE_LOCK'));
+      expect(html, isNot(contains('HIDE_DESC')));
+      expect(html, isNot(contains('HIDE_DESC_NESTED')));
+      expect(html, isNot(contains('HIDE_DESC_DEEP')));
+      expect(html, isNot(contains('HIDE_MORE_SPECIFIC')));
+    });
+
+    test('子代组合符只匹配直接子元素并能被可见后代恢复', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.panel > .direct { visibility: hidden; }'
+        '.panel > .gone { display: none; }'
+        '.panel .visible { visibility: visible; }'
+        '</style>'
+        '<div class="panel">'
+        'PANEL_START'
+        '<div class="direct">HIDE_DIRECT'
+        '<span class="visible">SHOW_CHILD_DESC</span></div>'
+        '<div class="gone">HIDE_GONE</div>'
+        '<div class="wrapper"><div class="direct">SHOW_NON_CHILD</div>'
+        '<div class="gone">SHOW_WRAPPED_GONE</div></div>'
+        '</div>',
+      );
+      expect(html, contains('PANEL_START'));
+      expect(html, contains('SHOW_CHILD_DESC'));
+      expect(html, contains('SHOW_NON_CHILD'));
+      expect(html, contains('SHOW_WRAPPED_GONE'));
+      expect(html, isNot(contains('HIDE_DIRECT')));
+      expect(html, isNot(contains('HIDE_GONE')));
+    });
   });
 }

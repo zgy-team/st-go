@@ -69,9 +69,10 @@ void main() {
       // 升至 m1.20.0；v1.138 同消息简单样式表选择器隐藏语义升至 m1.21.0；
       // v1.139 安全呈现样式输出升至 m1.22.0，
       // v1.140 Issue #9 R0 额外隐藏标签进入投影/缓存 key，升至 m1.23.0，
+      // v1.141 后代/子代选择器隐藏语义升至 m1.24.0，
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), '17e4de39c2f70cf8');
-      expect(result.cacheKey, 'a6ba1266cd2baa21');
+      expect(computeRequestKey(request), '4013e0851c5cde55');
+      expect(result.cacheKey, 'fbb4db14c7304f26');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

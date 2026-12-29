@@ -1,0 +1,40 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not contains 'HIDE_DESC'
+  Actual: '**CSS_COMPLEX**\n'
+            '\n'
+            '\n'
+            '\n'
+            '<p>CSS_COMPLEX_BEFORE</p>\n'
+            '\n'
+            '<div class="card">CARD_VISIBLE<div class="secret">HIDE_DESC<span
+class="show">SHOW_DESC_OVERRIDE</span></div><div class="gone">HIDE_DIRECT</div><div
+class="wrapper"><div class="gone">SHOW_NON_DIRECT</div></div></div>'
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:2440:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 2440
+The test description was:
+  Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文

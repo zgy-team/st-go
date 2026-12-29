@@ -1,0 +1,4 @@
+v1.142 harness notes addendum (2026-12-30)
+- `v1142-old-widget-attr-failfirst-2026-12-30.txt` was originally captured as UTF-16LE by a PowerShell 5 internal redirect; it was decoded to UTF-8 without changing its text/counts before committing.
+- `v1142-target-rounds-2026-12-30.txt` initially had mixed UTF-8/UTF-16 bytes after concatenating PowerShell output; it was regenerated cleanly in Git Bash direct invocations (3 x unit hidden 40 tests + 3 x real ReaderPage attribute widget test), preserving the same results.
+- `v1142-harness-notes-2026-12-30.txt` remains as the original set of notes; this addendum records only encoding recovery. No source behavior changed.

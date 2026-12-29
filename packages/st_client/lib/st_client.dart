@@ -2,4 +2,5 @@
 library;
 
 export 'src/client.dart';
+export 'src/cloud_runner_client.dart';
 export 'src/cookie_store.dart';

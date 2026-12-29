@@ -1,0 +1,7 @@
+health=true
+queued=queued id=a1b2c3d4e5f60718293a4b5c6d7e8f90 steps=1
+replay=queued id=a1b2c3d4e5f60718293a4b5c6d7e8f90
+conflict=REQUEST_CONFLICT status=409
+get=queued id=a1b2c3d4e5f60718293a4b5c6d7e8f90
+list=1 first=a1b2c3d4e5f60718293a4b5c6d7e8f90
+missing=RUNNER_JOB_NOT_FOUND status=404

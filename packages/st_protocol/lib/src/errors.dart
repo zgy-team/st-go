@@ -97,6 +97,10 @@ class StException implements Exception {
             return '电脑端回执超时，请到电脑上核对结果';
           case 'PENDING_UNRESOLVED':
             return '上一条请求还没有确认结果，请先等待或核对，不要重复发送';
+          case 'RUNNER_UNAUTHORIZED':
+            return '云执行端令牌无效，请检查令牌设置';
+          case 'RUNNER_JOB_NOT_FOUND':
+            return '云执行端找不到这条任务，请保留原编号核对';
           case 'TAG_PLUGIN_MISSING':
             return '电脑没有加载柏宝绘，先在电脑启用它';
           case 'TAG_PLUGIN_VERSION':

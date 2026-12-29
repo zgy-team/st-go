@@ -1,0 +1,54 @@
+=== ROUND 1 render
+00:00 +0: loading test/reader_excluded_tags_test.dart
+00:00 +0: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +1: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +2: Issue #9 R0 可配置额外隐藏标签 未闭合自定义块隐藏到末尾，自闭合只移除标签
+00:00 +3: Issue #9 R0 可配置额外隐藏标签 代码围栏/行内代码/注释/转义中的示例标签不被误删
+00:00 +4: Issue #9 R0 可配置额外隐藏标签 显示正则不能重新露出或注入自定义隐藏标签
+00:00 +5: Issue #9 R0 可配置额外隐藏标签 用户消息也遵循额外隐藏设置
+00:00 +6: Issue #9 R0 可配置额外隐藏标签 额外隐藏标签进入请求与渲染缓存 key
+00:00 +7: All tests passed!
+=== ROUND 1 app
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_hidden_tags_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 额外隐藏标签按服务器+账号隔离持久化，非法值不覆盖，空值清除
+00:00 +1: 设置页真实入口保存额外隐藏标签并校验非法输入
+00:01 +2: 真实 ReaderPage：切换额外隐藏标签后正文与搜索缓存即时更新
+00:01 +3: (tearDownAll)
+00:01 +3: All tests passed!
+=== ROUND 2 render
+00:00 +0: loading test/reader_excluded_tags_test.dart
+00:00 +0: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +1: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +2: Issue #9 R0 可配置额外隐藏标签 未闭合自定义块隐藏到末尾，自闭合只移除标签
+00:00 +3: Issue #9 R0 可配置额外隐藏标签 代码围栏/行内代码/注释/转义中的示例标签不被误删
+00:00 +4: Issue #9 R0 可配置额外隐藏标签 显示正则不能重新露出或注入自定义隐藏标签
+00:00 +5: Issue #9 R0 可配置额外隐藏标签 用户消息也遵循额外隐藏设置
+00:00 +6: Issue #9 R0 可配置额外隐藏标签 额外隐藏标签进入请求与渲染缓存 key
+00:00 +7: All tests passed!
+=== ROUND 2 app
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_hidden_tags_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 额外隐藏标签按服务器+账号隔离持久化，非法值不覆盖，空值清除
+00:00 +1: 设置页真实入口保存额外隐藏标签并校验非法输入
+00:01 +2: 真实 ReaderPage：切换额外隐藏标签后正文与搜索缓存即时更新
+00:01 +3: (tearDownAll)
+00:01 +3: All tests passed!
+=== ROUND 3 render
+00:00 +0: loading test/reader_excluded_tags_test.dart
+00:00 +0: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +1: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +2: Issue #9 R0 可配置额外隐藏标签 未闭合自定义块隐藏到末尾，自闭合只移除标签
+00:00 +3: Issue #9 R0 可配置额外隐藏标签 代码围栏/行内代码/注释/转义中的示例标签不被误删
+00:00 +4: Issue #9 R0 可配置额外隐藏标签 显示正则不能重新露出或注入自定义隐藏标签
+00:00 +5: Issue #9 R0 可配置额外隐藏标签 用户消息也遵循额外隐藏设置
+00:00 +6: Issue #9 R0 可配置额外隐藏标签 额外隐藏标签进入请求与渲染缓存 key
+00:00 +7: All tests passed!
+=== ROUND 3 app
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_hidden_tags_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 额外隐藏标签按服务器+账号隔离持久化，非法值不覆盖，空值清除
+00:00 +1: 设置页真实入口保存额外隐藏标签并校验非法输入
+00:01 +2: 真实 ReaderPage：切换额外隐藏标签后正文与搜索缓存即时更新
+00:01 +3: (tearDownAll)
+00:01 +3: All tests passed!

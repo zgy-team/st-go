@@ -68,6 +68,32 @@ List<String>? parseReaderTags(String value) {
   return result;
 }
 
+/// 解析用户额外排除的标签（Issue #9 R0）。
+///
+/// 空输入表示清除额外隐藏；合法名称与 [parseReaderTags] 一致，但默认正文标签
+/// 与默认已隐藏标签不需要也不允许重复填写，避免把正文本身隐藏成缺失提示。
+/// 非法名称返回 null，由调用方保留当前设置。
+List<String>? parseReaderExcludedTags(String value) {
+  final parts = value
+      .split(_tagSeparatorPattern)
+      .map(
+        (e) => e.trim().replaceAll(_tagAngleWrapperPattern, '').toLowerCase(),
+      )
+      .where((e) => e.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return const <String>[];
+  final seen = <String>{};
+  final result = <String>[];
+  for (final part in parts) {
+    if (part.length > 24 || !_tagName.hasMatch(part)) return null;
+    if (droppedTags.contains(part) || defaultReaderTags.contains(part)) {
+      return null;
+    }
+    if (seen.add(part)) result.add(part);
+  }
+  return result;
+}
+
 String _cleanTagName(String name) =>
     name.toLowerCase().replaceAll(_tagCleanPattern, '');
 
@@ -1129,10 +1155,14 @@ bool _containsBuriedTag(String source, List<String> candidates) {
 ReaderTextInspection inspectReaderText(
   String raw, {
   List<String> tags = defaultReaderTags,
+  List<String> excludedTags = const <String>[],
   bool preserveStyles = false,
 }) {
   final source = raw;
-  final allowed = tags.map((e) => e.toLowerCase()).toSet();
+  final excluded = excludedTags.map((e) => e.toLowerCase()).toSet();
+  final allowed = tags.map((e) => e.toLowerCase()).toSet()..removeAll(excluded);
+  bool hiddenByConfig(String name) =>
+      droppedTags.contains(name) || excluded.contains(name);
   var openings = 0;
   var closings = 0;
   final selected = <_ReaderFrame>[];
@@ -1206,16 +1236,19 @@ ReaderTextInspection inspectReaderText(
       } else if (!rawTextTags.contains(hidden.last.name) &&
           !closing &&
           !self &&
-          droppedTags.contains(name)) {
+          hiddenByConfig(name)) {
         hidden.add((name: name, scaffold: false));
       }
       continue;
     }
 
     // 隐藏块在顶层保留空思考外壳，兼容整楼显示正则；选区内部的思考内容直接丢弃。
-    if (droppedTags.contains(name)) {
+    if (hiddenByConfig(name)) {
       if (!closing && !self) {
-        final scaffold = selected.isEmpty && thoughtTags.contains(name);
+        final scaffold =
+            selected.isEmpty &&
+            thoughtTags.contains(name) &&
+            !excluded.contains(name);
         if (scaffold) output.write('<$name>');
         hidden.add((name: name, scaffold: scaffold));
       }
@@ -1398,9 +1431,69 @@ String projectBbiImagePrompts(String text) {
   return out.toString();
 }
 
+/// 隐藏用户额外排除标签的完整块，语义与 [projectBbiImagePrompts] 一致：
+/// 完整块连同内容移除，未闭合真实块隐藏到末尾；代码围栏/行内代码/注释/转义
+/// 由 [_readerTokens] 整体跳过，不会被误删。
+String hideExcludedTags(String text, List<String> excludedTags) {
+  if (text.isEmpty || excludedTags.isEmpty) return text;
+  final excluded = excludedTags
+      .map(_cleanTagName)
+      .where((e) => e.isNotEmpty)
+      .toSet();
+  if (excluded.isEmpty) return text;
+  final tokens = _readerTokens(text)
+      .where(
+        (token) =>
+            token.kind == _ReaderTokenKind.tag && excluded.contains(token.name),
+      )
+      .toList(growable: false);
+  if (tokens.isEmpty) return text;
+  final out = StringBuffer();
+  var cursor = 0;
+  var i = 0;
+  while (i < tokens.length) {
+    final token = tokens[i];
+    if (token.selfClosing || token.closing) {
+      out.write(text.substring(cursor, token.start));
+      cursor = token.end;
+      i++;
+      continue;
+    }
+    out.write(text.substring(cursor, token.start));
+    var depth = 1;
+    int? closeIndex;
+    for (var j = i + 1; j < tokens.length; j++) {
+      final candidate = tokens[j];
+      if (candidate.name != token.name) continue;
+      if (candidate.closing) {
+        depth--;
+        if (depth == 0) {
+          closeIndex = j;
+          break;
+        }
+      } else if (!candidate.selfClosing) {
+        depth++;
+      }
+    }
+    if (closeIndex == null) {
+      cursor = text.length;
+      i = tokens.length;
+      break;
+    }
+    cursor = tokens[closeIndex].end;
+    i = closeIndex + 1;
+  }
+  if (cursor < text.length) out.write(text.substring(cursor));
+  return out.toString();
+}
+
 /// 从原始消息投影显示正文；找不到任何选中标签内内容时返回 null。
-String? projectReaderText(String raw, {List<String> tags = defaultReaderTags}) {
-  return inspectReaderText(raw, tags: tags).text;
+String? projectReaderText(
+  String raw, {
+  List<String> tags = defaultReaderTags,
+  List<String> excludedTags = const <String>[],
+}) {
+  return inspectReaderText(raw, tags: tags, excludedTags: excludedTags).text;
 }
 
 // Kept as the manual scanner's boundary marker for the hot-path hygiene gate;

@@ -476,6 +476,88 @@ String readerTagsKvKey(String baseUrl) =>
 String readerCharacterTagsKvKey(String baseUrl, String avatar) =>
     'setting|reader_character_tags|${jsonEncode([baseUrl, avatar])}';
 
+/// 额外隐藏标签偏好的本地键：按规范化服务器地址与账号列隔离。
+String readerHiddenTagsKvKey(String baseUrl) =>
+    'setting|reader_hidden_tags|${jsonEncode([baseUrl])}';
+
+/// 额外隐藏标签：与 [readerTagsProvider] 同样的服务器 + 账号作用域与晚到保护。
+class ReaderHiddenTagsNotifier extends Notifier<List<String>> {
+  String? _scope;
+  String? _account;
+  String? _baseUrl;
+  int _revision = 0;
+
+  @override
+  List<String> build() {
+    final session = ref.watch(sessionProvider);
+    final scope = _readerScope(session);
+    _scope = scope;
+    _account = scope == null ? null : session.handle;
+    _baseUrl = scope == null ? null : session.baseUrl;
+    if (scope != null) {
+      Future.microtask(() => _load(scope));
+    }
+    return const <String>[];
+  }
+
+  Future<void> _load(String scope) async {
+    if (_scope != scope) return;
+    final account = _account;
+    final baseUrl = _baseUrl;
+    if (account == null || baseUrl == null) return;
+    final revision = _revision;
+    Object? value;
+    try {
+      value =
+          (await ref
+                  .read(appDbProvider)
+                  .loadKv(readerHiddenTagsKvKey(baseUrl), account: account))
+              ?.value;
+    } on Object {
+      return;
+    }
+    if (_scope != scope || revision != _revision) return;
+    if (value is List) {
+      final parsed = parseReaderExcludedTags(
+        value.whereType<String>().join(','),
+      );
+      if (parsed != null) {
+        state = List<String>.unmodifiable(parsed);
+      }
+    }
+  }
+
+  /// 空输入表示清除额外隐藏；非法名称返回 false 并保持当前设置。
+  Future<bool> setTags(String raw) async {
+    final parsed = parseReaderExcludedTags(raw);
+    if (parsed == null) return false;
+    _revision++;
+    state = List<String>.unmodifiable(parsed);
+    await _save();
+    return true;
+  }
+
+  Future<void> reset() async {
+    _revision++;
+    state = const <String>[];
+    await _save();
+  }
+
+  Future<void> _save() async {
+    final account = _account;
+    final baseUrl = _baseUrl;
+    if (_scope == null || account == null || baseUrl == null) return;
+    await ref
+        .read(appDbProvider)
+        .saveKv(readerHiddenTagsKvKey(baseUrl), state, account: account);
+  }
+}
+
+final readerHiddenTagsProvider =
+    NotifierProvider<ReaderHiddenTagsNotifier, List<String>>(
+      ReaderHiddenTagsNotifier.new,
+    );
+
 /// 正文标签偏好：按服务器 + 已认证账号隔离；改变只影响派生显示缓存。
 class ReaderTagsNotifier extends Notifier<List<String>> {
   String? _scope;

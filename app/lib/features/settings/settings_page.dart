@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:st_render_assets/st_render_assets.dart';
 
 import '../../core/app_db.dart';
 import '../../core/config.dart';
@@ -127,11 +128,37 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
+  Future<void> _editHiddenTags(BuildContext context, WidgetRef ref) async {
+    final session = ref.read(sessionProvider);
+    final current = ref.read(readerHiddenTagsProvider);
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (_) => _HiddenTagsDialog(current: current),
+    );
+    if (raw == null ||
+        !mounted ||
+        !context.mounted ||
+        !identical(ref.read(sessionProvider), session)) {
+      return;
+    }
+    final ok = await ref.read(readerHiddenTagsProvider.notifier).setTags(raw);
+    if (!mounted ||
+        !context.mounted ||
+        !identical(ref.read(sessionProvider), session)) {
+      return;
+    }
+    if (!ok) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(const SnackBar(content: Text('隐藏标签无效，未应用')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final mode = ref.watch(themeModeProvider);
     final session = ref.watch(sessionProvider);
     final reader = ref.watch(readerStyleProvider);
+    final hiddenTags = ref.watch(readerHiddenTagsProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -242,6 +269,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ),
           ),
+          ListTile(
+            key: const ValueKey('settings-hidden-tags'),
+            leading: const Icon(Icons.visibility_off_outlined),
+            title: const Text('额外隐藏标签'),
+            subtitle: Text(
+              hiddenTags.isEmpty
+                  ? '默认不额外隐藏；可填 internal_note 等标签'
+                  : '已隐藏：${hiddenTags.join(', ')}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editHiddenTags(context, ref),
+          ),
           const Divider(height: 32),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -278,6 +317,86 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _HiddenTagsDialog extends StatefulWidget {
+  const _HiddenTagsDialog({required this.current});
+
+  final List<String> current;
+
+  @override
+  State<_HiddenTagsDialog> createState() => _HiddenTagsDialogState();
+}
+
+class _HiddenTagsDialogState extends State<_HiddenTagsDialog> {
+  late final TextEditingController _controller;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.current.join(', '));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final raw = _controller.text;
+    if (parseReaderExcludedTags(raw) == null) {
+      setState(() => _error = '标签无效：请填小写标签名，不能是 content 或默认已隐藏标签');
+      return;
+    }
+    Navigator.of(context).pop(raw);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('额外隐藏标签'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('这些标签连同其中的内容不会显示，也不会被搜索命中；留空可清除。只影响本机当前账号的派生显示，不改服务器正文。'),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('hidden-tags-field'),
+            controller: _controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '标签名',
+              hintText: '例如：internal_note, meta_rule',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(''),
+          child: const Text('清除'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(onPressed: _save, child: const Text('保存')),
+      ],
     );
   }
 }

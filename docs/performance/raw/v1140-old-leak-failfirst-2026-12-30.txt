@@ -1,0 +1,16 @@
+00:00 +0: loading test/v1140_old_leak_probe_test.dart
+00:00 +0: 旧码复现：自定义隐藏标签内容在默认阅读显示中泄漏
+00:00 +0 -1: 旧码复现：自定义隐藏标签内容在默认阅读显示中泄漏 [E]
+  Expected: not contains '隐藏元信息'
+    Actual: '正文隐藏元信息结尾'
+  
+  package:matcher                           expect
+  test\v1140_old_leak_probe_test.dart 13:5  main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/v1140_old_leak_probe_test.dart: 旧码复现：自定义隐藏标签内容在默认阅读显示中泄漏
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

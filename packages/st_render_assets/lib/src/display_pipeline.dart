@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.22.0';
+const String rendererVersion = 'm1.23.0';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 
@@ -28,6 +28,7 @@ class DisplayRequest {
     this.depth,
     this.placement,
     this.readerTags = defaultReaderTags,
+    this.excludedTags = const <String>[],
     this.regex = const DisplayRegexConfig(),
     this.swipeIndex = 0,
     this.chatKey = '',
@@ -47,6 +48,7 @@ class DisplayRequest {
   /// 显式覆盖正文投影阶段使用的 placement；为空时由 [resolvedPlacement] 推导。
   final int? placement;
   final List<String> readerTags;
+  final List<String> excludedTags;
   final DisplayRegexConfig regex;
   final int swipeIndex;
   final String chatKey;
@@ -168,6 +170,7 @@ DisplayResult renderDisplay(DisplayRequest request) {
     final inspection = inspectReaderText(
       raw,
       tags: request.readerTags,
+      excludedTags: request.excludedTags,
       preserveStyles: true,
     );
     final projected = inspection.text;
@@ -195,10 +198,12 @@ DisplayResult renderDisplay(DisplayRequest request) {
       userName: userName,
       isMarkdown: true,
     );
+    text = hideExcludedTags(text, request.excludedTags);
     if (!request.isUser && !request.isSystem) {
       text = unwrapReaderTags(text, request.readerTags);
     }
     text = hideImageTagPrompt(text);
+    text = hideExcludedTags(text, request.excludedTags);
     text = projectDocuments(text, (source) {
       if (isFullHtmlDocument(source)) {
         final body = passiveDocumentBody(source);
@@ -382,6 +387,10 @@ String _inputFingerprint(DisplayRequest request) {
   _writeField(buffer, request.extraType);
   _writeField(buffer, '${request.readerTags.length}');
   for (final tag in request.readerTags) {
+    _writeField(buffer, tag);
+  }
+  _writeField(buffer, '${request.excludedTags.length}');
+  for (final tag in request.excludedTags) {
     _writeField(buffer, tag);
   }
   _writeField(buffer, request.characterName);

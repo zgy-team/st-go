@@ -62,6 +62,7 @@ class _RequestCacheEntry {
     required this.shown,
     required this.depth,
     required this.tags,
+    required this.excludedTags,
     required this.regex,
     required this.request,
     required this.key,
@@ -71,6 +72,7 @@ class _RequestCacheEntry {
   final int shown;
   final int? depth;
   final List<String> tags;
+  final List<String> excludedTags;
   final DisplayRegexConfig regex;
   final DisplayRequest request;
   final String key;
@@ -127,6 +129,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   late final int _cachePageSize;
   DisplayRegexConfig _regex = const DisplayRegexConfig();
   String? _regexScope;
+  List<String> _hiddenTags = const <String>[];
   Map<int, int> _depthByIndex = const {};
   bool _searchOpen = false;
   bool _immersive = false;
@@ -145,6 +148,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   /// swipe 视图变化后重算一次，同一快照里改查询词只重新搜索与截取摘要。
   List<ChatMessage>? _searchMemoMessages;
   List<String>? _searchMemoTags;
+  List<String>? _searchMemoHiddenTags;
   DisplayRegexConfig? _searchMemoRegex;
   Map<int, int> _searchMemoSwipes = const {};
   final Map<int, String> _searchMemo = {};
@@ -426,6 +430,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       extraType: m.extraType,
       depth: m.isSystem ? null : _depthByIndex[m.index],
       readerTags: tags,
+      excludedTags: _hiddenTags,
       regex: regex,
       swipeIndex: shown,
       chatKey: '${widget.avatar}|${widget.chat}',
@@ -568,7 +573,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         _sameRequestMessage(cached.message, m) &&
         cached.shown == shown &&
         identical(cached.regex, regex) &&
-        _sameTags(cached.tags, tags);
+        _sameTags(cached.tags, tags) &&
+        _sameTags(cached.excludedTags, _hiddenTags);
     if (sameBase && cached.depth == depth) {
       return cached;
     }
@@ -582,6 +588,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
         shown: shown,
         depth: depth,
         tags: cached.tags,
+        excludedTags: cached.excludedTags,
         regex: regex,
         request: cached.request,
         key: cached.key,
@@ -596,6 +603,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       shown: shown,
       depth: depth,
       tags: List<String>.of(tags),
+      excludedTags: List<String>.of(_hiddenTags),
       regex: regex,
       request: request,
       key: key,
@@ -2769,6 +2777,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   void _clearSearchMemo() {
     _searchMemoMessages = null;
     _searchMemoTags = null;
+    _searchMemoHiddenTags = null;
     _searchMemoRegex = null;
     _searchMemoSwipes = const {};
     _searchMemo.clear();
@@ -2781,6 +2790,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   ) {
     if (!identical(_searchMemoMessages, messages) ||
         !identical(_searchMemoTags, tags) ||
+        !identical(_searchMemoHiddenTags, _hiddenTags) ||
         !identical(_searchMemoRegex, regex) ||
         _searchMemoSwipes.length != _swipeView.length) {
       return false;
@@ -2822,6 +2832,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (!_searchMemoMatches(messages, tags, regex)) {
       _searchMemoMessages = messages;
       _searchMemoTags = tags;
+      _searchMemoHiddenTags = _hiddenTags;
       _searchMemoRegex = regex;
       _searchMemoSwipes = Map<int, int>.of(_swipeView);
       _searchMemo.clear();
@@ -3070,6 +3081,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final globalTags = ref.watch(readerTagsProvider);
     final characterTags = ref.watch(readerCharacterTagsProvider(widget.avatar));
     final tags = characterTags ?? globalTags;
+    _hiddenTags = ref.watch(readerHiddenTagsProvider);
     final regexAsync = ref.watch(displayRegexProvider);
     final session = ref.watch(sessionProvider);
     if (!identical(session, _imageGuardSession)) {

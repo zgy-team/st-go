@@ -1,0 +1,35 @@
+00:00 +0: loading test/v1140_old_leak_probe_test.dart
+00:00 +0 -1: loading test/v1140_old_leak_probe_test.dart [E]
+  Failed to load "test/v1140_old_leak_probe_test.dart":
+  Couldn't resolve the package 'flutter_test' in 'package:flutter_test/flutter_test.dart'.
+  test/v1140_old_leak_probe_test.dart:1:8: Error: Not found: 'package:flutter_test/flutter_test.dart'
+  import 'package:flutter_test/flutter_test.dart';
+         ^
+  test/v1140_old_leak_probe_test.dart:13:31: Error: Method not found: 'contains'.
+      expect(result.text, isNot(contains('隐藏元信息')));
+                                ^^^^^^^^
+  test/v1140_old_leak_probe_test.dart:13:25: Error: Method not found: 'isNot'.
+      expect(result.text, isNot(contains('隐藏元信息')));
+                          ^^^^^
+  test/v1140_old_leak_probe_test.dart:13:5: Error: Method not found: 'expect'.
+      expect(result.text, isNot(contains('隐藏元信息')));
+      ^^^^^^
+  test/v1140_old_leak_probe_test.dart:14:25: Error: Method not found: 'contains'.
+      expect(result.text, contains('正文'));
+                          ^^^^^^^^
+  test/v1140_old_leak_probe_test.dart:14:5: Error: Method not found: 'expect'.
+      expect(result.text, contains('正文'));
+      ^^^^^^
+  test/v1140_old_leak_probe_test.dart:15:25: Error: Method not found: 'contains'.
+      expect(result.text, contains('结尾'));
+                          ^^^^^^^^
+  test/v1140_old_leak_probe_test.dart:15:5: Error: Method not found: 'expect'.
+      expect(result.text, contains('结尾'));
+      ^^^^^^
+  test/v1140_old_leak_probe_test.dart:5:3: Error: Method not found: 'test'.
+    test('旧码复现：自定义隐藏标签内容在默认阅读显示中泄漏', () {
+    ^^^^
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/v1140_old_leak_probe_test.dart: loading test/v1140_old_leak_probe_test.dart

@@ -758,5 +758,27 @@ void main() {
       }
       expect(html, isNot(contains('data-first')));
     });
+
+    test('选择器列表中的引号逗号不拆分属性值，隐藏与保留正文均正确', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '[data-state="hidden,a"] { display: none; }'
+        '[data-tag="x,y"], .listed-hidden { visibility: hidden; }'
+        '</style>'
+        '<div data-state="hidden,a">HIDE_COMMA_ATTR</div>'
+        '<p data-state="visible">SHOW_AFTER_COMMA</p>'
+        '<div data-tag="x,y">HIDE_COMMA_LIST</div>'
+        '<div class="listed-hidden">HIDE_LIST_SECOND</div>'
+        '<div data-tag="x">SHOW_TAG_PART</div>',
+      );
+      expect(html, contains('SHOW_AFTER_COMMA'));
+      expect(html, contains('SHOW_TAG_PART'));
+      expect(html, isNot(contains('HIDE_COMMA_ATTR')));
+      expect(html, isNot(contains('HIDE_COMMA_LIST')));
+      expect(html, isNot(contains('HIDE_LIST_SECOND')));
+      expect(html, isNot(contains('<style')));
+      expect(html, isNot(contains('data-state')));
+      expect(html, isNot(contains('data-tag')));
+    });
   });
 }

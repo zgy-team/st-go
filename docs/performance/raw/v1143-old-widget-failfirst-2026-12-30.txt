@@ -1,0 +1,43 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：选择器列表引号逗号不破坏属性隐藏
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not contains 'HIDE_COMMA_ATTR'
+  Actual: '**CSS_COMMA**\n'
+            '\n'
+            '\n'
+            '\n'
+            '<p>COMMA_BEFORE</p>\n'
+            '\n'
+            '<div>HIDE_COMMA_ATTR</div>\n'
+            '<p>SHOW_AFTER_COMMA</p>\n'
+            '<div>HIDE_COMMA_LIST</div>\n'
+            '\n'
+            '\n'
+            ''
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:2593:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 2593
+The test description was:
+  Issue #9 R3：选择器列表引号逗号不破坏属性隐藏
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: Issue #9 R3：选择器列表引号逗号不破坏属性隐藏 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：选择器列表引号逗号不破坏属性隐藏
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R3：选择器列表引号逗号不破坏属性隐藏

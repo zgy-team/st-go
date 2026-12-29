@@ -953,10 +953,13 @@ int _parseCssStyleSheetInto(String css, List<_CssRule> rules, int order) {
         cleaned.substring(open + 1, close),
       );
       if (declarations.isNotEmpty) {
-        for (final part in prelude.split(',')) {
-          final selector = _parseCssSelector(part);
-          if (selector != null) {
-            rules.add(_CssRule(selector, declarations, order++));
+        final selectorParts = _splitCssSelectorList(prelude);
+        if (selectorParts != null) {
+          for (final part in selectorParts) {
+            final selector = _parseCssSelector(part);
+            if (selector != null) {
+              rules.add(_CssRule(selector, declarations, order++));
+            }
           }
         }
       }
@@ -1025,6 +1028,50 @@ int _findCssBraceClose(String css, int open) {
     }
   }
   return -1;
+}
+
+/// 只在顶层逗号处拆分选择器列表；属性引号、转义、方括号和圆括号内的
+/// 逗号保持原样。括号不平衡时整条 prelude 保守跳过，不解析可能残缺的规则。
+List<String>? _splitCssSelectorList(String prelude) {
+  final parts = <String>[];
+  var start = 0;
+  var quote = 0;
+  var bracketDepth = 0;
+  var parenDepth = 0;
+  for (var i = 0; i < prelude.length; i++) {
+    final c = prelude.codeUnitAt(i);
+    if (quote != 0) {
+      if (c == 92) {
+        i++;
+        if (i >= prelude.length) return null;
+      } else if (c == quote) {
+        quote = 0;
+      }
+      continue;
+    }
+    if (c == 92) {
+      i++;
+      if (i >= prelude.length) return null;
+    } else if (c == 34 || c == 39) {
+      quote = c;
+    } else if (c == 91) {
+      bracketDepth++;
+    } else if (c == 93) {
+      if (bracketDepth == 0) return null;
+      bracketDepth--;
+    } else if (c == 40) {
+      parenDepth++;
+    } else if (c == 41) {
+      if (parenDepth == 0) return null;
+      parenDepth--;
+    } else if (c == 44 && bracketDepth == 0 && parenDepth == 0) {
+      parts.add(prelude.substring(start, i));
+      start = i + 1;
+    }
+  }
+  if (quote != 0 || bracketDepth != 0 || parenDepth != 0) return null;
+  parts.add(prelude.substring(start));
+  return parts;
 }
 
 List<_CssDeclaration> _parseCssDeclarations(String raw) {

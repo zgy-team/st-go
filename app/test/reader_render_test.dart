@@ -2534,4 +2534,82 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：选择器列表引号逗号不破坏属性隐藏', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_COMMA**\n\n'
+        '<style>'
+        '[data-state="hidden,a"] { display: none; }'
+        '[data-tag="x,y"], .listed-hidden { visibility: hidden; }'
+        '</style>\n\n'
+        '<p>COMMA_BEFORE</p>\n\n'
+        '<div data-state="hidden,a">HIDE_COMMA_ATTR</div>\n'
+        '<p data-state="visible">SHOW_AFTER_COMMA</p>\n'
+        '<div data-tag="x,y">HIDE_COMMA_LIST</div>\n'
+        '<div class="listed-hidden">HIDE_LIST_SECOND</div>\n</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-css-comma-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('COMMA_BEFORE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '逗号属性选择器隐藏正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('COMMA_BEFORE'));
+      expect(rendered.data, contains('SHOW_AFTER_COMMA'));
+      expect(rendered.data, isNot(contains('HIDE_COMMA_ATTR')));
+      expect(rendered.data, isNot(contains('HIDE_COMMA_LIST')));
+      expect(rendered.data, isNot(contains('HIDE_LIST_SECOND')));
+      expect(rendered.data, isNot(contains('data-state')));
+      expect(rendered.data, isNot(contains('data-tag')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('SHOW_AFTER_COMMA', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: '引号逗号选择器隐藏的正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

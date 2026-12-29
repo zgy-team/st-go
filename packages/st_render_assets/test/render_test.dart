@@ -313,11 +313,11 @@ void main() {
   });
 
   group('HTML sanitizer', () {
-    test('removes scripts, event handlers, styles and forms', () {
+    test('removes scripts, event handlers and forms while keeping safe inline presentation', () {
       const raw =
           '<p onclick="evil()">Hi <b style="color:red">bold</b><script>alert(1)</script><form><input value="x"></form><img src="http://evil/x.png"></p>';
       final clean = sanitizeHtml(raw);
-      expect(clean, '<p>Hi <b>bold</b></p>');
+      expect(clean, '<p>Hi <b style="color: red">bold</b></p>');
       expect(clean, isNot(contains('onclick')));
       expect(clean, isNot(contains('script')));
       expect(clean, isNot(contains('img')));

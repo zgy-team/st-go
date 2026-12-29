@@ -1,0 +1,103 @@
+00:00 +0: loading test/html_sanitizer_style_test.dart
+00:00 +0: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +0 -1: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距 [E]
+  Expected: '<div style="color: #fff; background-color: rgb(33, 52, 75); border-radius: 12px; font-weight: 700; padding: 8px 12px">状态</div>'
+    Actual: '<div>状态</div>'
+     Which: is different.
+            Expected: <div style="co ...
+              Actual: <div>状态</div>
+                          ^
+             Differ at offset 4
+  
+  package:matcher                           expect
+  test\html_sanitizer_style_test.dart 12:7  main.<fn>.<fn>
+  
+00:00 +0 -1: Issue #9 R2 安全呈现样式保真 同消息简单 class 样式规则转换到输出元素的受限样式
+00:00 +0 -2: Issue #9 R2 安全呈现样式保真 同消息简单 class 样式规则转换到输出元素的受限样式 [E]
+  Expected: '<div class="card" style="color: #eef; background-color: rgb(33, 52, 75); border-radius: 12px; padding: 16px"><strong>状态</strong></div>'
+    Actual: '<div class="card"><strong>状态</strong></div>'
+     Which: is different.
+            Expected: ... ass="card" style="co ...
+              Actual: ... ass="card"><strong>状 ...
+                                    ^
+             Differ at offset 17
+  
+  package:matcher                           expect
+  test\html_sanitizer_style_test.dart 28:7  main.<fn>.<fn>
+  
+00:00 +0 -2: Issue #9 R2 安全呈现样式保真 呈现样式遵循 important、选择器优先级与内联覆盖
+00:00 +0 -3: Issue #9 R2 安全呈现样式保真 呈现样式遵循 important、选择器优先级与内联覆盖 [E]
+  Expected: '<div class="card" style="background-color: red; border-radius: 4px; padding: 2px">X</div>'
+    Actual: '<div class="card">X</div>'
+     Which: is different.
+            Expected: ... ass="card" style="ba ...
+              Actual: ... ass="card">X</div>
+                                    ^
+             Differ at offset 17
+  
+  package:matcher                           expect
+  test\html_sanitizer_style_test.dart 48:7  main.<fn>.<fn>
+  
+00:00 +0 -3: Issue #9 R2 安全呈现样式保真 拒绝 URL、脚本、动态函数、固定定位与超限尺寸
+00:00 +0 -4: Issue #9 R2 安全呈现样式保真 拒绝 URL、脚本、动态函数、固定定位与超限尺寸 [E]
+  Expected: '<div style="border: 2px solid #abc; padding: 8px">SAFE</div>'
+    Actual: '<div>SAFE</div>'
+     Which: is different.
+            Expected: <div style="bo ...
+              Actual: <div>SAFE</div ...
+                          ^
+             Differ at offset 4
+  
+  package:matcher                           expect
+  test\html_sanitizer_style_test.dart 63:7  main.<fn>.<fn>
+  
+00:00 +0 -4: Issue #9 R2 安全呈现样式保真 样式表拒绝危险声明但保留安全渐变与颜色
+00:00 +0 -5: Issue #9 R2 安全呈现样式保真 样式表拒绝危险声明但保留安全渐变与颜色 [E]
+  Expected: '<div class="card" style="color: red; background: linear-gradient(135deg, #123 0%, #456 100%)">G</div>'
+    Actual: '<div class="card">G</div>'
+     Which: is different.
+            Expected: ... ass="card" style="co ...
+              Actual: ... ass="card">G</div>
+                                    ^
+             Differ at offset 17
+  
+  package:matcher                           expect
+  test\html_sanitizer_style_test.dart 81:7  main.<fn>.<fn>
+  
+00:00 +0 -5: Issue #9 R2 安全呈现样式保真 展示样式不削弱隐藏语义，隐藏元素样式不泄漏
+00:00 +0 -6: Issue #9 R2 安全呈现样式保真 展示样式不削弱隐藏语义，隐藏元素样式不泄漏 [E]
+  Expected: '<div class="ok" style="background-color: #123; border-radius: 6px">VISIBLE_OK</div>'
+    Actual: '<div class="ok">VISIBLE_OK</div>'
+     Which: is different.
+            Expected: ... class="ok" style="ba ...
+              Actual: ... class="ok">VISIBLE_O ...
+                                    ^
+             Differ at offset 15
+  
+  package:matcher                           expect
+  test\html_sanitizer_style_test.dart 99:7  main.<fn>.<fn>
+  
+00:00 +0 -6: Issue #9 R2 安全呈现样式保真 显示管线把受限样式带到最终安全文档
+00:00 +0 -7: Issue #9 R2 安全呈现样式保真 显示管线把受限样式带到最终安全文档 [E]
+  Expected: '<div style="color: #fff; background-color: rgb(33, 52, 75); border-radius: 12px">卡片</div>'
+    Actual: '<div>卡片</div>'
+     Which: is different.
+            Expected: <div style="co ...
+              Actual: <div>卡片</div>
+                          ^
+             Differ at offset 4
+  
+  package:matcher                            expect
+  test\html_sanitizer_style_test.dart 118:7  main.<fn>.<fn>
+  
+00:00 +0 -7: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+  test/html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 同消息简单 class 样式规则转换到输出元素的受限样式
+  test/html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 呈现样式遵循 important、选择器优先级与内联覆盖
+  test/html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 展示样式不削弱隐藏语义，隐藏元素样式不泄漏
+  ... and 3 more
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

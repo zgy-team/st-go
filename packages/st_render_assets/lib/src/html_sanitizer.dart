@@ -246,6 +246,26 @@ final RegExp _plainDocumentPattern = RegExp(
 final RegExp _cssCommentPattern = RegExp(r'/\*[\s\S]*?\*/');
 final RegExp _importantSuffixPattern = RegExp(r'!\s*important\s*$');
 final RegExp _cssWhitespacePattern = RegExp(r'\s+');
+final RegExp _cssHexColorPattern = RegExp(
+  r'^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$',
+);
+final RegExp _cssNamedColorPattern = RegExp(r'^[a-z]{3,20}$');
+final RegExp _cssFunctionColorPattern = RegExp(
+  r'^(?:rgb|rgba|hsl|hsla)\([0-9.,%+\-\s/]+\)$',
+);
+final RegExp _cssGradientPattern = RegExp(
+  r'^(?:linear|radial)-gradient\([a-z0-9#%.,()+\-/\s]+\)$',
+);
+final RegExp _cssLengthPattern = RegExp(
+  r'^(0|[1-9][0-9]{0,3}(?:\.[0-9]{1,3})?|[0-9]\.[0-9]{1,3})'
+  r'(px|em|rem|%|pt)?$',
+);
+final RegExp _cssLineHeightNumberPattern = RegExp(
+  r'^(?:0|[0-9](?:\.[0-9]{1,3})?)$',
+);
+final RegExp _cssFontWeightPattern = RegExp(
+  r'^(?:[1-9]|[1-9][0-9]{1,2}|1000)$',
+);
 final List<RegExp> _passiveBlockPatterns = [
   for (final tag in const [
     'script',
@@ -391,9 +411,15 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
       final bodyEnd = bounds.closeStart >= 0 ? bounds.closeStart : n;
       final summary = _leadingSummary(input, i, bodyEnd);
       if (summary.found) {
+        final detailsStyle = _resolveElementStyle('details', attrsRaw, sheet);
+        final summaryStyle = _resolveElementStyle(
+          'summary',
+          summary.attrsRaw,
+          sheet,
+        );
         out.write(
-          '<details${_sanitizeAttrs('details', attrsRaw)}>'
-          '<summary${_sanitizeAttrs('summary', summary.attrsRaw)}>'
+          '<details${_sanitizeAttrs('details', attrsRaw, presentationStyle: detailsStyle.presentationStyle)}>'
+          '<summary${_sanitizeAttrs('summary', summary.attrsRaw, presentationStyle: summaryStyle.presentationStyle)}>'
           '${_sanitizeHtmlWithSheet(summary.inner, sheet)}</summary></details>',
         );
       }
@@ -405,7 +431,11 @@ String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
       continue;
     }
 
-    final attrs = _sanitizeAttrs(name, attrsRaw);
+    final attrs = _sanitizeAttrs(
+      name,
+      attrsRaw,
+      presentationStyle: style.presentationStyle,
+    );
     out.write('<$name$attrs>');
     if (!selfClosing) {
       stack.add(name);
@@ -607,11 +637,51 @@ bool _isTagNameCodeUnit(int c) =>
     c == 58 ||
     c == 95;
 
+const List<String> _cssPresentationOrder = [
+  'color',
+  'background-color',
+  'background',
+  'border',
+  'border-top',
+  'border-right',
+  'border-bottom',
+  'border-left',
+  'border-width',
+  'border-style',
+  'border-color',
+  'border-radius',
+  'border-top-left-radius',
+  'border-top-right-radius',
+  'border-bottom-right-radius',
+  'border-bottom-left-radius',
+  'border-collapse',
+  'font-weight',
+  'font-style',
+  'font-size',
+  'line-height',
+  'letter-spacing',
+  'text-align',
+  'text-decoration',
+  'padding',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left',
+  'margin',
+  'margin-top',
+  'margin-right',
+  'margin-bottom',
+  'margin-left',
+  'width',
+  'max-width',
+];
+
 const Set<String> _cssTrackedProperties = {
   'display',
   'visibility',
   'content-visibility',
   'opacity',
+  ..._cssPresentationOrder,
 };
 
 class _CssDeclaration {
@@ -672,6 +742,7 @@ class _ElementStyle {
     this.contentVisibility,
     this.opacity,
     this.hidden,
+    this.presentationStyle,
   });
 
   static const empty = _ElementStyle();
@@ -681,6 +752,7 @@ class _ElementStyle {
   final String? contentVisibility;
   final String? opacity;
   final String? hidden;
+  final String? presentationStyle;
 }
 
 /// 只解析同消息 `<style>` 中的简单单段选择器；后代/子代/兄弟、属性、
@@ -1004,8 +1076,281 @@ _ElementStyle _resolveElementStyle(
     contentVisibility: winners['content-visibility']?.value,
     opacity: winners['opacity']?.value,
     hidden: hidden,
+    presentationStyle: _buildPresentationStyle(winners),
   );
 }
+
+String? _buildPresentationStyle(Map<String, _CssWinner> winners) {
+  if (winners.isEmpty) return null;
+  final parts = <String>[];
+  for (final property in _cssPresentationOrder) {
+    final winner = winners[property];
+    if (winner == null) continue;
+    final safe = _sanitizePresentationValue(property, winner.value);
+    if (safe != null) parts.add('$property: $safe');
+  }
+  return parts.isEmpty ? null : parts.join('; ');
+}
+
+bool _unsafeCssValue(String value) {
+  if (value.length > 180) return true;
+  const bad = [
+    'url(',
+    'expression(',
+    'var(',
+    'env(',
+    'attr(',
+    'image-set(',
+    'javascript:',
+    '@',
+    '\\',
+    '<',
+    '>',
+    '"',
+    "'",
+    '{',
+    '}',
+    ';',
+    '/*',
+    '*/',
+  ];
+  for (final fragment in bad) {
+    if (value.contains(fragment)) return true;
+  }
+  return false;
+}
+
+List<String> _splitCssTokens(String value) {
+  final result = <String>[];
+  var depth = 0;
+  var start = -1;
+  for (var i = 0; i < value.length; i++) {
+    final c = value.codeUnitAt(i);
+    if (c == 40) {
+      depth++;
+    } else if (c == 41 && depth > 0) {
+      depth--;
+    }
+    final space = c == 32 || c == 9 || c == 10 || c == 13;
+    if (space && depth == 0) {
+      if (start >= 0) {
+        result.add(value.substring(start, i));
+        start = -1;
+      }
+    } else if (start < 0) {
+      start = i;
+    }
+  }
+  if (start >= 0) result.add(value.substring(start));
+  return result;
+}
+
+String? _sanitizeCssLength(
+  String token, {
+  double maxPx = 512,
+  double maxEm = 32,
+  double maxPercent = 200,
+}) {
+  final t = token.trim();
+  if (t.isEmpty) return null;
+  if (t == '0') return '0';
+  final m = _cssLengthPattern.firstMatch(t);
+  if (m == null) return null;
+  final unit = m.group(2);
+  if (unit == null) return null;
+  final number = double.tryParse(m.group(1)!);
+  if (number == null) return null;
+  final limit = switch (unit) {
+    'px' || 'pt' => maxPx,
+    'em' || 'rem' => maxEm,
+    '%' => maxPercent,
+    _ => -1.0,
+  };
+  if (limit < 0 || number > limit) return null;
+  return t;
+}
+
+String? _sanitizeCssColor(String value) {
+  final v = value.trim();
+  if (v.isEmpty || _unsafeCssValue(v)) return null;
+  if (_cssHexColorPattern.hasMatch(v) ||
+      _cssNamedColorPattern.hasMatch(v) ||
+      _cssFunctionColorPattern.hasMatch(v)) {
+    return v;
+  }
+  return null;
+}
+
+String? _sanitizeCssGradient(String value) {
+  final v = value.trim();
+  if (v.isEmpty || _unsafeCssValue(v)) return null;
+  if (_cssGradientPattern.hasMatch(v)) return v;
+  return null;
+}
+
+String? _sanitizeCssBorderShorthand(String value) {
+  final v = value.trim();
+  if (v.isEmpty || _unsafeCssValue(v)) return null;
+  if (v == 'none' || v == '0') return v;
+  final tokens = _splitCssTokens(v);
+  if (tokens.isEmpty || tokens.length > 3) return null;
+  final out = <String>[];
+  for (final token in tokens) {
+    if (_cssBorderStyles.contains(token)) {
+      out.add(token);
+      continue;
+    }
+    final color = _sanitizeCssColor(token);
+    if (color != null) {
+      out.add(color);
+      continue;
+    }
+    final width = _sanitizeCssLength(token, maxPx: 32, maxEm: 2, maxPercent: 0);
+    if (width != null) {
+      out.add(width);
+      continue;
+    }
+    return null;
+  }
+  return out.join(' ');
+}
+
+List<String>? _sanitizeCssTokenList(
+  String value,
+  String? Function(String token) sanitize, {
+  int maxCount = 4,
+}) {
+  final v = value.trim();
+  if (v.isEmpty || _unsafeCssValue(v)) return null;
+  final tokens = _splitCssTokens(v);
+  if (tokens.isEmpty || tokens.length > maxCount) return null;
+  final out = <String>[];
+  for (final token in tokens) {
+    final safe = sanitize(token);
+    if (safe == null) return null;
+    out.add(safe);
+  }
+  return out;
+}
+
+String? _sanitizePresentationValue(String property, String value) {
+  final v = value.trim();
+  if (v.isEmpty || _unsafeCssValue(v)) return null;
+  switch (property) {
+    case 'color':
+    case 'background-color':
+      return _sanitizeCssColor(v);
+    case 'background':
+      if (v == 'none') return v;
+      return _sanitizeCssGradient(v) ?? _sanitizeCssColor(v);
+    case 'border':
+    case 'border-top':
+    case 'border-right':
+    case 'border-bottom':
+    case 'border-left':
+      return _sanitizeCssBorderShorthand(v);
+    case 'border-width':
+      final tokens = _sanitizeCssTokenList(v, (token) {
+        if (const {'thin', 'medium', 'thick'}.contains(token)) return token;
+        return _sanitizeCssLength(token, maxPx: 32, maxEm: 2, maxPercent: 0);
+      });
+      return tokens?.join(' ');
+    case 'border-style':
+      final tokens = _sanitizeCssTokenList(
+        v,
+        (token) => _cssBorderStyles.contains(token) ? token : null,
+      );
+      return tokens?.join(' ');
+    case 'border-color':
+      final tokens = _sanitizeCssTokenList(v, _sanitizeCssColor);
+      return tokens?.join(' ');
+    case 'border-radius':
+    case 'border-top-left-radius':
+    case 'border-top-right-radius':
+    case 'border-bottom-right-radius':
+    case 'border-bottom-left-radius':
+      final tokens = _sanitizeCssTokenList(v, (token) {
+        return _sanitizeCssLength(token, maxPx: 128, maxEm: 8, maxPercent: 50);
+      });
+      return tokens?.join(' ');
+    case 'border-collapse':
+      return v == 'collapse' || v == 'separate' ? v : null;
+    case 'font-weight':
+      if (const {'normal', 'bold', 'bolder', 'lighter'}.contains(v)) {
+        return v;
+      }
+      return _cssFontWeightPattern.hasMatch(v) ? v : null;
+    case 'font-style':
+      return const {'normal', 'italic', 'oblique'}.contains(v) ? v : null;
+    case 'font-size':
+      return _sanitizeCssLength(v, maxPx: 200, maxEm: 12, maxPercent: 400);
+    case 'line-height':
+      if (v == 'normal') return v;
+      if (_cssLineHeightNumberPattern.hasMatch(v)) {
+        final number = double.tryParse(v);
+        if (number != null && number <= 5) return v;
+      }
+      return _sanitizeCssLength(v, maxPx: 200, maxEm: 10, maxPercent: 500);
+    case 'letter-spacing':
+      if (v == 'normal') return v;
+      return _sanitizeCssLength(v, maxPx: 20, maxEm: 2, maxPercent: 50);
+    case 'text-align':
+      return const {
+            'left',
+            'right',
+            'center',
+            'justify',
+            'start',
+            'end',
+          }.contains(v)
+          ? v
+          : null;
+    case 'text-decoration':
+      return const {'none', 'underline', 'line-through', 'overline'}.contains(v)
+          ? v
+          : null;
+    case 'padding':
+    case 'padding-top':
+    case 'padding-right':
+    case 'padding-bottom':
+    case 'padding-left':
+      final tokens = _sanitizeCssTokenList(v, (token) {
+        return _sanitizeCssLength(token, maxPx: 128, maxEm: 8, maxPercent: 100);
+      }, maxCount: property == 'padding' ? 4 : 1);
+      return tokens?.join(' ');
+    case 'margin':
+    case 'margin-top':
+    case 'margin-right':
+    case 'margin-bottom':
+    case 'margin-left':
+      final tokens = _sanitizeCssTokenList(v, (token) {
+        if (token == 'auto') return token;
+        return _sanitizeCssLength(token, maxPx: 128, maxEm: 8, maxPercent: 100);
+      }, maxCount: property == 'margin' ? 4 : 1);
+      return tokens?.join(' ');
+    case 'width':
+      if (v == 'auto') return v;
+      return _sanitizeCssLength(v, maxPx: 1280, maxEm: 80, maxPercent: 100);
+    case 'max-width':
+      if (v == 'none' || v == 'auto') return v;
+      return _sanitizeCssLength(v, maxPx: 1280, maxEm: 80, maxPercent: 100);
+    default:
+      return null;
+  }
+}
+
+const Set<String> _cssBorderStyles = {
+  'none',
+  'hidden',
+  'dotted',
+  'dashed',
+  'solid',
+  'double',
+  'groove',
+  'ridge',
+  'inset',
+  'outset',
+};
 
 void _offerCss(
   Map<String, _CssWinner> winners,
@@ -1466,8 +1811,10 @@ String _visibleDescendants(String input, _CssSheet sheet) {
   return out.toString();
 }
 
-String _sanitizeAttrs(String tag, String raw) {
-  if (raw.isEmpty) return '';
+String _sanitizeAttrs(String tag, String raw, {String? presentationStyle}) {
+  final hasPresentation =
+      presentationStyle != null && presentationStyle.isNotEmpty;
+  if (raw.isEmpty && !hasPresentation) return '';
   final result = StringBuffer();
   for (final m in _attrPattern.allMatches(raw)) {
     final key = m.group(1)!.toLowerCase();
@@ -1493,6 +1840,9 @@ String _sanitizeAttrs(String tag, String raw) {
       if (value.length > 120) continue;
     }
     result.write(' $key="${_escapeAttr(value)}"');
+  }
+  if (hasPresentation) {
+    result.write(' style="${_escapeAttr(presentationStyle)}"');
   }
   return result.toString();
 }

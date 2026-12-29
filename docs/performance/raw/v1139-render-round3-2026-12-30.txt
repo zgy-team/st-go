@@ -1,0 +1,215 @@
+00:00 +0: loading test\display_pipeline_placement_test.dart
+00:00 +0: test\display_regex_cache_test.dart: 显示正则编译缓存 同一静态正则跨楼层复用编译结果，输出保持不变
+00:00 +1: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +2: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +3: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +4: test\display_regex_st119_golden_test.dart: ST 1.19 regexFromString 兼容 裸 pattern 按正则执行而不是被跳过
+00:00 +5: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +6: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +7: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +8: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +9: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +10: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +11: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +12: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +13: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +14: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +15: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +16: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +17: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +18: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +19: test\fnv64_test.dart: fnv1a64 原生 64 位实现 标准向量与旧无符号 BigInt 参考实现逐位一致
+00:00 +20: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +21: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +22: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +23: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +24: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +25: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +26: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +27: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +28: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +29: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +30: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +31: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +32: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +33: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +34: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +35: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +36: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +37: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +38: test\html_sanitizer_style_test.dart: Issue #9 R2 安全呈现样式保真 内联安全 CSS 状态卡保留背景、圆角、颜色与间距
+00:00 +39: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +40: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +41: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +42: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +43: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +44: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +45: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +46: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +47: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +48: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +49: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +50: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +51: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +52: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +53: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +54: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +55: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +56: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +57: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +58: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +59: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +60: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +61: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +62: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +63: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +64: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +65: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +66: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +67: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +68: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +69: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +70: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +71: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +72: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +73: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +74: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +75: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +76: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +77: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +78: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +79: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +80: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +81: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +82: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +83: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +84: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +85: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +86: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +87: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +88: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +89: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +90: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +91: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +92: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +93: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +94: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +95: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +96: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +97: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +98: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +99: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +100: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +101: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +102: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +103: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +104: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +105: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +106: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +107: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +108: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +109: test\reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +110: test\reader_tags_golden_test.dart: 金样记录固定的 st-remote 参考版本与来源文件
+00:00 +111: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 金样包含 9 个 Issue 场景与完整边界集
+00:00 +112: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:00 +113: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_inline_example
+00:00 +114: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_code_fence_example
+00:00 +115: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_escaped_example
+00:00 +116: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_long_fence_example
+00:00 +117: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_mixed_example_and_real
+00:00 +118: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_normal_nested
+00:00 +119: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_unclosed_body
+00:00 +120: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_hidden_example
+00:00 +121: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +122: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +123: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +124: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +125: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +126: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +127: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +128: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +129: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +130: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +131: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +132: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:00 +133: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +134: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +135: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +136: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +137: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +138: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +139: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +140: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +141: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +142: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +143: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +144: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +145: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +146: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +147: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +148: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +149: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +150: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +151: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +152: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +153: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +154: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +155: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +156: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:00 +157: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +158: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +159: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +160: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +161: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +162: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +163: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +164: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +165: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +166: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +167: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +168: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +169: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +170: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +170: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:00 +171: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 文档识别/围栏投影与配图提示替换不逐次编译静态正则
+00:00 +172: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +173: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +174: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +175: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +176: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +177: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:00 +178: test\render_test.dart: parseReaderTags rejects empty, dangerous and malformed names
+00:00 +179: test\render_test.dart: projectReaderText projects selected tags and drops thought blocks
+00:00 +180: test\render_test.dart: projectReaderText keeps scaffold only at top level for thought tags
+00:00 +181: test\render_test.dart: projectReaderText returns null when selected body is missing or empty
+00:00 +182: test\render_test.dart: projectReaderText ignores tags inside fenced code, inline code and comments
+00:00 +183: test\render_test.dart: projectReaderText supports nested selected tags and custom tags
+00:00 +184: test\render_test.dart: projectReaderText drops script/style/iframe raw content
+00:00 +185: test\render_test.dart: projectReaderText unwraps tags and separates adjacent selected tags
+00:00 +186: test\render_test.dart: projectReaderText handles unclosed selected tag at end of input
+00:00 +187: test\render_test.dart: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:00 +188: test\render_test.dart: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:00 +189: test\render_test.dart: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:00 +190: test\render_test.dart: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:00 +191: test\render_test.dart: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:00 +192: test\render_test.dart: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:00 +193: test\render_test.dart: DisplayRegexConfig invalid regex is skipped safely
+00:00 +194: test\render_test.dart: DisplayRegexConfig global flag controls single vs all replacement
+00:00 +195: test\render_test.dart: HTML sanitizer removes scripts, event handlers and forms while keeping safe inline presentation
+00:00 +196: test\render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:00 +197: test\render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:00 +198: test\render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:00 +199: test\render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:00 +200: test\render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:00 +201: test\render_test.dart: renderDisplay user messages are not body-projected
+00:00 +202: test\render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:00 +203: test\render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:00 +204: test\render_test.dart: renderDisplay renders HTML message safely and drops script
+00:00 +205: test\render_test.dart: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:00 +206: test\render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:00 +207: test\render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:00 +208: test\render_test.dart: renderDisplay computes depths only for non-system messages
+00:00 +209: test\render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:00 +210: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:00 +211: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:00 +212: All tests passed!

@@ -1,0 +1,33 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: contains 'color: rgb(255, 0, 0)'
+  Actual: '<div>STYLE_SAFE_CARD</div>'
+   Which: does not contain 'color: rgb(255, 0, 0)'
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:2362:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 2362
+The test description was:
+  Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除

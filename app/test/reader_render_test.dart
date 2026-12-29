@@ -2308,4 +2308,72 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除', (tester) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content><div style="color: rgb(255, 0, 0); '
+        'background-color: rgb(33, 52, 75); border-radius: 8px; '
+        'padding: 6px; position: fixed; '
+        'background-image: url(http://evil.invalid/leak.png)">'
+        'STYLE_SAFE_CARD</div></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-style-card-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('STYLE_SAFE_CARD', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'HTML 卡片样式渲染完成',
+      );
+
+      final html = tester
+          .widgetList<HtmlWidget>(find.byType(HtmlWidget))
+          .singleWhere((w) => w.html.contains('STYLE_SAFE_CARD'))
+          .html;
+      expect(html, contains('color: rgb(255, 0, 0)'));
+      expect(html, contains('background-color: rgb(33, 52, 75)'));
+      expect(html, contains('border-radius: 8px'));
+      expect(html, contains('padding: 6px'));
+      expect(html, isNot(contains('position: fixed')));
+      expect(html, isNot(contains('url(')));
+      expect(
+        find.textContaining('STYLE_SAFE_CARD', findRichText: true),
+        findsOneWidget,
+      );
+      expect(client.messages.single.mes, rawBody, reason: '仅改变显示渲染，不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

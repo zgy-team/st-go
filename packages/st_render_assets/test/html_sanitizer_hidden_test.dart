@@ -307,9 +307,7 @@ void main() {
       const tags = ['menu', 'dir', 'center', 'hgroup', 'legend', 'search'];
       final input = StringBuffer('BEFORE');
       for (final tag in tags) {
-        input.write(
-          '<$tag style="content-visibility:hidden">HIDE_$tag</$tag>',
-        );
+        input.write('<$tag style="content-visibility:hidden">HIDE_$tag</$tag>');
       }
       input.write('AFTER');
       final html = sanitizeHtml(input.toString());

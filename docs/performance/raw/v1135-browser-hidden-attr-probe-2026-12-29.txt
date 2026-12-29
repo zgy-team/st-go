@@ -1,0 +1,16 @@
+browser 159.0.8154.113
+block {"display":"block","visibility":"visible","contentVisibility":"visible","rects":1,"text":"LABEL_block"}
+important {"display":"flex","visibility":"visible","contentVisibility":"visible","rects":1,"text":"LABEL_important"}
+later {"display":"grid","visibility":"visible","contentVisibility":"visible","rects":1,"text":"LABEL_later"}
+initial {"display":"inline","visibility":"visible","contentVisibility":"visible","rects":1,"text":"LABEL_initial"}
+revert {"display":"block","visibility":"visible","contentVisibility":"visible","rects":1,"text":"LABEL_revert"}
+revertLayer {"display":"none","visibility":"visible","contentVisibility":"visible","rects":0,"text":"LABEL_revertLayer"}
+none {"display":"none","visibility":"visible","contentVisibility":"visible","rects":0,"text":"LABEL_none"}
+invalid {"display":"none","visibility":"visible","contentVisibility":"visible","rects":0,"text":"LABEL_invalid"}
+multi {"display":"inline-block","visibility":"visible","contentVisibility":"visible","rects":1,"text":"LABEL_multi"}
+visibility {"display":"block","visibility":"hidden","contentVisibility":"visible","rects":1,"text":"LABEL_visibility"}
+vis {"display":"block","visibility":"hidden","contentVisibility":"visible","rects":1,"text":"SHOW_VISIBLE_CHILD"}
+u0 {"display":"block","visibility":"visible","contentVisibility":"visible","rects":1,"text":"UF_CONTENT_VISIBLE"}
+u1 {"display":"block","visibility":"visible","contentVisibility":"auto","rects":1,"text":"UF_AUTO"}
+u2 {"display":"block","visibility":"visible","contentVisibility":"hidden","rects":1,"text":"UF_DEFAULT"}
+BODY_INNERTEXT "LABEL_block\nLABEL_important\nLABEL_later\nLABEL_initial\nLABEL_revert\nLABEL_multiSHOW_VISIBLE_CHILD\nUF_CONTENT_VISIBLE\nUF_AUTO"

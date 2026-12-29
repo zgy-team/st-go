@@ -337,5 +337,58 @@ void main() {
       expect(html, isNot(contains('HIDE_TAIL')));
       expect(html, isNot(contains('HIDE_DISPLAY')));
     });
+
+    test('hidden 属性可被显式 display 覆盖，且不绕过 !important', () {
+      final html = sanitizeHtml(
+        '<p>BEFORE</p>'
+        '<p hidden style="display:block">SHOW_BLOCK</p>'
+        '<p hidden style="display:flex !important">SHOW_FLEX_IMPORTANT</p>'
+        '<p hidden style="display:none;display:grid">SHOW_LAST_GRID</p>'
+        '<p hidden style="display:block!important;display:none">'
+        'SHOW_BLOCK_IMPORTANT</p>'
+        '<p hidden style="display:revert">SHOW_REVERT</p>'
+        '<p hidden style="display:none !important">HIDE_NONE</p>'
+        '<p hidden style="display:banana">HIDE_INVALID</p>'
+        '<p hidden>HIDE_PLAIN</p>'
+        '<p>AFTER</p>',
+      );
+      expect(html, contains('BEFORE'));
+      expect(html, contains('AFTER'));
+      expect(html, contains('SHOW_BLOCK'));
+      expect(html, contains('SHOW_FLEX_IMPORTANT'));
+      expect(html, contains('SHOW_LAST_GRID'));
+      expect(html, contains('SHOW_BLOCK_IMPORTANT'));
+      expect(html, contains('SHOW_REVERT'));
+      expect(html, isNot(contains('HIDE_NONE')));
+      expect(html, isNot(contains('HIDE_INVALID')));
+      expect(html, isNot(contains('HIDE_PLAIN')));
+    });
+
+    test('hidden 覆盖后的 visibility/content-visibility 与 until-found 保真', () {
+      final html = sanitizeHtml(
+        '<div hidden style="display:block;visibility:hidden">HIDE_PARENT'
+        '<span style="visibility:visible">SHOW_VISIBLE_CHILD</span></div>'
+        '<p hidden="until-found" style="content-visibility:visible">'
+        'SHOW_UNTIL_VISIBLE</p>'
+        '<p hidden="until-found" style="content-visibility:auto">'
+        'SHOW_UNTIL_AUTO</p>'
+        '<p hidden="until-found" style="display:block">'
+        'HIDE_UNTIL_DEFAULT</p>'
+        '<p hidden="until-found" '
+        'style="display:block;content-visibility:hidden">'
+        'HIDE_UNTIL_HIDDEN</p>'
+        '<p hidden style="display:block;content-visibility:hidden">'
+        'HIDE_CV_OVERRIDE</p>'
+        '<p>AFTER</p>',
+      );
+      expect(html, contains('SHOW_VISIBLE_CHILD'));
+      expect(html, contains('SHOW_UNTIL_VISIBLE'));
+      expect(html, contains('SHOW_UNTIL_AUTO'));
+      expect(html, contains('AFTER'));
+      expect(html, isNot(contains('HIDE_PARENT')));
+      expect(html, isNot(contains('HIDE_UNTIL_DEFAULT')));
+      expect(html, isNot(contains('HIDE_UNTIL_HIDDEN')));
+      expect(html, isNot(contains('HIDE_CV_OVERRIDE')));
+    });
   });
 }

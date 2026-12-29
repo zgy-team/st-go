@@ -245,6 +245,7 @@ final RegExp _plainDocumentPattern = RegExp(
 );
 final RegExp _cssCommentPattern = RegExp(r'/\*[\s\S]*?\*/');
 final RegExp _importantSuffixPattern = RegExp(r'!\s*important\s*$');
+final RegExp _cssWhitespacePattern = RegExp(r'\s+');
 final List<RegExp> _passiveBlockPatterns = [
   for (final tag in const [
     'script',
@@ -602,14 +603,19 @@ bool _isTagNameCodeUnit(int c) =>
 
 bool _hidesContent(String tag, String attrsRaw) {
   if (attrsRaw.isEmpty) return false;
+  String? hiddenValue;
   for (final m in _attrPattern.allMatches(attrsRaw)) {
     final key = m.group(1)!.toLowerCase();
-    if (key == 'hidden') return true;
-    if (key != 'style') continue;
     final value = m.group(2) ?? m.group(3) ?? m.group(4);
-    if (value != null && _styleHidesContent(value, tag)) return true;
+    if (key == 'hidden') {
+      hiddenValue = value ?? '';
+    } else if (key == 'style' &&
+        value != null &&
+        _styleHidesContent(value, tag)) {
+      return true;
+    }
   }
-  return false;
+  return hiddenValue != null && _hiddenValueHides(tag, attrsRaw, hiddenValue);
 }
 
 /// 只识别可直接判断的隐藏声明；样式表中的复杂 class/继承规则保持可见。
@@ -681,11 +687,100 @@ String? _effectiveStyleValue(String attrsRaw, String wanted) {
   return value;
 }
 
-bool _hasHiddenAttribute(String attrsRaw) {
+String? _hiddenAttributeValue(String attrsRaw) {
+  var found = false;
+  var value = '';
   for (final m in _attrPattern.allMatches(attrsRaw)) {
-    if (m.group(1)!.toLowerCase() == 'hidden') return true;
+    if (m.group(1)!.toLowerCase() != 'hidden') continue;
+    found = true;
+    value = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
   }
-  return false;
+  return found ? value : null;
+}
+
+bool _displayOverridesHidden(String? display) {
+  if (display == null || display == 'none' || display == 'revert-layer') {
+    return false;
+  }
+  const single = {
+    'block',
+    'inline',
+    'inline-block',
+    'flex',
+    'inline-flex',
+    'grid',
+    'inline-grid',
+    'table',
+    'inline-table',
+    'table-row',
+    'table-cell',
+    'table-caption',
+    'table-column',
+    'table-column-group',
+    'table-header-group',
+    'table-footer-group',
+    'table-row-group',
+    'list-item',
+    'flow-root',
+    'contents',
+    'ruby',
+    'ruby-base',
+    'ruby-text',
+    'ruby-base-container',
+    'ruby-text-container',
+    'run-in',
+    'math',
+    'inline-list-item',
+    'initial',
+    'inherit',
+    'unset',
+    'revert',
+  };
+  if (single.contains(display)) return true;
+  const tokens = {
+    'block',
+    'inline',
+    'run-in',
+    'flow',
+    'flow-root',
+    'table',
+    'flex',
+    'grid',
+    'ruby',
+    'math',
+    'list-item',
+  };
+  final parts = display.split(_cssWhitespacePattern);
+  return parts.length >= 2 && parts.every(tokens.contains);
+}
+
+/// hidden 属性对应 UA 的 display:none，但作者显式 display 可覆盖它。
+/// hidden="until-found" 则通过 content-visibility:hidden 隐藏，需显式可见
+/// content-visibility 才能恢复；语义以 Chrome 探针为准。
+bool _hiddenAttributeHides(String tag, String attrsRaw) {
+  final hidden = _hiddenAttributeValue(attrsRaw);
+  if (hidden == null) return false;
+  return _hiddenValueHides(tag, attrsRaw, hidden);
+}
+
+bool _hiddenValueHides(String tag, String attrsRaw, String hidden) {
+  final display = _effectiveStyleValue(attrsRaw, 'display');
+  if (display == 'none') return true;
+  if (hidden.trim().toLowerCase() == 'until-found') {
+    if (display != null && !_displayOverridesHidden(display)) return true;
+    final contentVisibility = _effectiveStyleValue(
+      attrsRaw,
+      'content-visibility',
+    );
+    return contentVisibility == null ||
+        !const {
+          'visible',
+          'auto',
+          'initial',
+          'unset',
+        }.contains(contentVisibility);
+  }
+  return !_displayOverridesHidden(display);
 }
 
 bool _contentVisibilityHides(String tag, String attrsRaw, String? display) {
@@ -698,7 +793,7 @@ bool _contentVisibilityHides(String tag, String attrsRaw, String? display) {
 }
 
 bool _visibilityOnlyHidden(String tag, String attrsRaw) {
-  if (_hasHiddenAttribute(attrsRaw)) return false;
+  if (_hiddenAttributeHides(tag, attrsRaw)) return false;
   final display = _effectiveStyleValue(attrsRaw, 'display');
   if (display == 'none') return false;
   if (_contentVisibilityHides(tag, attrsRaw, display)) return false;
@@ -707,7 +802,7 @@ bool _visibilityOnlyHidden(String tag, String attrsRaw) {
 }
 
 bool _explicitlyVisible(String tag, String attrsRaw) {
-  if (_hasHiddenAttribute(attrsRaw)) return false;
+  if (_hiddenAttributeHides(tag, attrsRaw)) return false;
   final display = _effectiveStyleValue(attrsRaw, 'display');
   if (display == 'none') return false;
   if (_contentVisibilityHides(tag, attrsRaw, display)) return false;

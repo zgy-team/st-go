@@ -2080,4 +2080,86 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：hidden 属性被显式 display 覆盖后的正文在阅读器可见', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**hidden 覆盖**\n\n'
+        '<p hidden style="display:block">WIDGET_HIDDEN_BLOCK</p>\n\n'
+        '<div hidden style="display:flex;visibility:hidden">'
+        '<span style="visibility:visible">WIDGET_HIDDEN_VISIBLE_CHILD</span>'
+        '</div>\n\n'
+        '<p hidden="until-found" style="content-visibility:visible">'
+        'WIDGET_UNTIL_VISIBLE</p>\n\n'
+        '<p hidden>WIDGET_HIDE_PLAIN</p>\n\n'
+        '<p hidden="until-found">WIDGET_HIDE_UNTIL</p></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-hidden-attr-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('WIDGET_UNTIL_VISIBLE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'hidden 覆盖内容完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('WIDGET_UNTIL_VISIBLE'));
+      expect(rendered.data, contains('WIDGET_HIDDEN_BLOCK'));
+      expect(rendered.data, contains('WIDGET_HIDDEN_VISIBLE_CHILD'));
+      expect(rendered.data, contains('WIDGET_UNTIL_VISIBLE'));
+      expect(rendered.data, isNot(contains('WIDGET_HIDE_PLAIN')));
+      expect(rendered.data, isNot(contains('WIDGET_HIDE_UNTIL')));
+      expect(
+        find.textContaining('WIDGET_HIDDEN_BLOCK', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('WIDGET_HIDDEN_VISIBLE_CHILD', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('WIDGET_UNTIL_VISIBLE', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('WIDGET_HIDE_', findRichText: true),
+        findsNothing,
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

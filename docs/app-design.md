@@ -13,7 +13,7 @@
 - **电脑是可选增强**：用户主动选择「电脑生成」或对指定楼选择柏宝绘 Tag/生图时才要求电脑在线；同一 requestId 固定执行端，已受理/未知时绝不自动换端重发。
 - **不重写酒馆**：不在 Dart 重新组装完整提示词/世界书/预设/宏；直接调用模型代理不等价原生生成。ST 仍是唯一聊天事实源，手机 SQLite 仅缓存、派生阅读状态、草稿和待定请求。
 - **一致性分级**：MVP 明确托管写者串行及其外部写者限制；专业部署须通过权威写入闸门覆盖真实 save/编辑/删除/swipe/迟到媒体边界。不宣称数学上的 exactly-once 或全局强一致，沿用已确认终态/unknown 保护。
-- **既有与规划分开**：当前可运行 App 仍是原生阅读器 + 既有 st-remote 电脑协同；v1.121.0+126 新增主机侧 `runner/` Cloud Runner S1 PoC（仅本机回环、单预置账号、仅 `send`，非手机入口/非正式云服务）。Flutter 任务/聊天对接、持久协调器、权威写入闸门、兼容 WebView 适配器及独立云端聊天 UI 尚未实现/发布，S1–S4 逐阶段门禁见 §13/ADR。
+- **既有与规划分开**：当前可运行 App 仍是原生阅读器 + 既有 st-remote 电脑协同；v1.121.0+126 新增主机侧 `runner/` Cloud Runner S1 PoC（仅本机回环、单预置账号、仅 `send`，非手机入口/非正式云服务），v1.137.0+142 新增纯 Dart `CloudRunnerClient` 客户端基础库（无 UI/任务调度/Android 接入）。Flutter 任务/聊天 UI 对接、持久协调器、权威写入闸门、兼容 WebView 适配器及独立云端聊天 UI 尚未实现/发布，S1–S4 逐阶段门禁见 §13/ADR。
 - **性能第一约束不变**：§8 发布硬预算继续有效；消息列表原生渲染、正文投影/解析逐步离 UI isolate，M0.5/M1.5/M2/M3 真机与真实酒馆欠账不清零。
 
 ## 1. 产品范围与实现取舍
@@ -158,7 +158,7 @@ DI 用 Riverpod provider；不引入服务定位器。l10n 用 `flutter gen-l10n
 - **可选电脑协同**：保留 st-remote 0.1.22/0.1.23 精确回执路径与 0.1.24 架构实验结论；用户主动选择电脑文本、柏宝绘 Tag 或手动图时才需要电脑在线。已受理或 unknown 时同一 requestId 固定执行端，绝不自动改投。
 - **任务/事实源分离**：先持久化 requestId/目标/动作/执行端/参数再派发；任务持续到明确终态，快照与迟到图独立刷新。JSON/错误不因执行端变化改变阅读投影。
 - **写入边界**：原版 `saveChat` 全量提交会互相覆盖（E3 3/3），MVP 仅承诺同一 Coordinator 托管写者的串行与外部写者限制；专业发布须权威写入闸门覆盖实际写入口/迟到媒体/外部写者，未覆盖者明确标注，不宣传全局强一致。
-- **现状声明**：仓库当前仍以原生阅读器与既有电脑遥控生成路径为 App 用户能力；v1.121.0+126 只新增主机侧 Cloud Runner S1 PoC（L1 + 隔离真实 ST L3，非 Android/真机验收）。独立云端聊天 UI、持久协调、权威写入门禁、WebView 兼容需按 §13 S1–S4 逐项实现并验收，文档/ADR 不替代功能与真机验收。
+- **现状声明**：仓库当前仍以原生阅读器与既有电脑遥控生成路径为 App 用户能力；v1.121.0+126 新增主机侧 Cloud Runner S1 PoC（L1 + 隔离真实 ST L3，非 Android/真机验收），v1.137.0+142 仅新增纯 Dart `CloudRunnerClient` 基础库与跨语言协议冒烟，没有独立聊天界面、任务协调器或 Android 接入。独立云端聊天 UI、持久协调、权威写入门禁、WebView 兼容需按 §13 S1–S4 逐项实现并验收，文档/ADR 不替代功能与真机验收。
 
 ## 5. 页面与导航
 
@@ -622,3 +622,5 @@ Dart 实现按 32 位溢出语义（`& 0xFFFFFFFF`）逐位复刻；从现有扩
 > `html_sanitizer.dart` 已解析数字、百分比、calc/min/max/clamp 常量及 NaN，常量为 0 或负值、NaN 隐藏，infinity 按 clamp 可见，未知名与非法值保持可见；`!important` 级联优先级保持，祖先 opacity:0 不能由子级 opacity:1 恢复，`visibility`/`content-visibility` 交互保持。`rendererVersion` 升 `m1.20.0` 使旧缓存失效，FNV 请求/渲染 key 金样更新为 `16724405275ba4f4` / `0b68a66e4d13acdd`，版本 1.136.0+141，原始 `mes`、服务器聊天、DTO/协议、schema v7、依赖锁、st-remote 与生成路径不变。
 > Chrome 探针 `v1136-browser-opacity-probe-2026-12-29.txt`；旧码 fail-first：unit `+27 -2`、真实 `ReaderPage` Widget `+0 -1`（`v1136-old-sanitizer-failfirst-2026-12-29.txt`、`v1136-old-reader-opacity-failfirst-2026-12-29.txt`）；新码隐藏 unit 29×3、Widget 1×3（`v1136-target-3rounds-2026-12-29.txt`），pre/post 全量 protocol 24×3、client 40×3、render 200×3、app 437、runner 17×3，四包 analyze 0、format 166 files 0 changed、tooling 10、version/CI 契约 14 与 lock 无 diff。首跑 pre 因运行期间修改代码导致 format 失败已保留 `v1136-validation-pre-attempt1-format-after-live-edit-2026-12-29.txt`，复跑通过 `v1136-validation-pre-2026-12-29.txt`；post `v1136-validation-post-0864c18-2026-12-29.txt`。
 > 主机 2000 楼微基准三轮中位 v1.135→v1.136：cold_all 558.2→484.4ms（-13.2%）、window_misses 411.9→372.9ms（-9.5%）、long_body 10.5→9.7ms（-7.6%），处于主机 JIT/CPU 波动内，非真机结论。代码提交 `0864c1880938fb7e0a8380bd792b798c94c0618f`，CI `52536710168` Ubuntu/Windows success；post 全量通过。Issue #9 保持 OPEN；未跑 Android 真机/模拟器、真实 SillyTavern 1.19 + 插件 L3、2000 楼真机性能/PSS/省电；回滚 `git revert 0864c18`。详见 M3 第 95 节与 `docs/performance/raw/v1136-*`。
+
+> S1/Issue #10 Cloud Runner Flutter/Dart 客户端基础（2026-12-29，v1.137.0+142，主机 L1/L2；真机与真实云部署未验收）：`packages/st_client` 新增纯 Dart `CloudRunnerClient`，覆盖 HTTPS/本机回环 HTTP 与目标/文本/令牌校验、Bearer 鉴权、不跟随重定向、1 MiB 响应上限、超时与受控错误、稳定 `send` 幂等提交/查询/列表与最小安全任务投影；`packages/st_protocol` 补云执行端错误文案。不改 runner 线协议、SQLite schema v7、st-remote、App 生成路径或界面。新增客户端测试 12 项与 Node gateway/journal 跨语言冒烟；pre/post 全量 protocol 24×3、client 52×3、render 200、app 437、runner 17×3、四包 analyze 0、format 168 files 0 changed、tooling 10、version/CI 契约 14 与 lock 无 diff；代码提交 `baa17e4959c50c83a8b6688b7498f416a3a6b6f1`，CI `52547388295` Ubuntu/Windows success；仍缺独立聊天 UI/任务协调器/登录隔离/WebView 兼容/云部署与 Android 真机 G-A，S1 阶段未通过，详见 [S1 记录](performance/S1-v2.0.md)。

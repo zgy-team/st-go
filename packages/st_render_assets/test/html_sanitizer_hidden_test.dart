@@ -780,5 +780,41 @@ void main() {
       expect(html, isNot(contains('data-state')));
       expect(html, isNot(contains('data-tag')));
     });
+
+    test('visibility hidden 祖先内不能借可见后代恢复嵌套硬隐藏子树', () {
+      final html = sanitizeHtml(
+        'A<div style="visibility:hidden">HIDE_PARENT'
+        '<div style="display:none"><span style="visibility:visible">'
+        'HIDE_DISPLAY</span></div>'
+        '<div hidden><span style="visibility:visible">HIDE_HIDDEN_ATTR</span>'
+        '</div>'
+        '<div style="opacity:0"><span style="visibility:visible">'
+        'HIDE_OPACITY</span></div>'
+        '<div style="content-visibility:hidden">'
+        '<span style="visibility:visible">HIDE_CONTENT_VIS</span></div>'
+        '<dialog><span style="visibility:visible">HIDE_DIALOG</span></dialog>'
+        '<template><span style="visibility:visible">HIDE_TEMPLATE</span>'
+        '</template>'
+        '<script><span style="visibility:visible">HIDE_SCRIPT</span></script>'
+        '<span style="visibility:visible">SHOW_CHILD</span>'
+        'HIDE_TAIL</div>B',
+      );
+      expect(html, contains('A'));
+      expect(html, contains('B'));
+      expect(html, contains('SHOW_CHILD'));
+      for (final marker in [
+        'HIDE_PARENT',
+        'HIDE_DISPLAY',
+        'HIDE_HIDDEN_ATTR',
+        'HIDE_OPACITY',
+        'HIDE_CONTENT_VIS',
+        'HIDE_DIALOG',
+        'HIDE_TEMPLATE',
+        'HIDE_SCRIPT',
+        'HIDE_TAIL',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+    });
   });
 }

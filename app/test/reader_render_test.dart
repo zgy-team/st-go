@@ -2612,4 +2612,74 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：可见后代不能恢复嵌套硬隐藏子树', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_NEST**\n\n'
+        '<style>.vis { visibility: hidden; }</style>\n\n'
+        '<div class="vis">HIDE_VIS_PARENT'
+        '<div style="display:none"><span style="visibility:visible">'
+        'HIDE_NESTED_DISPLAY</span></div>'
+        '<span style="visibility:visible">SHOW_NEST_VISIBLE</span></div>'
+        '</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-vis-nest-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_NEST_VISIBLE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'visibility 恢复与嵌套硬隐藏子树过滤完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_NEST_VISIBLE'));
+      expect(rendered.data, contains('SHOW_NEST_VISIBLE'));
+      expect(rendered.data, isNot(contains('HIDE_VIS_PARENT')));
+      expect(rendered.data, isNot(contains('HIDE_NESTED_DISPLAY')));
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('display:none')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: '嵌套硬隐藏子树内的正文不得由可见后代恢复',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

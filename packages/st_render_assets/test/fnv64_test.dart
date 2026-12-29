@@ -71,10 +71,11 @@ void main() {
       // v1.140 Issue #9 R0 额外隐藏标签进入投影/缓存 key，升至 m1.23.0，
       // v1.141 后代/子代选择器隐藏语义升至 m1.24.0，
       // v1.142 属性选择器隐藏语义升至 m1.25.0；
-      // v1.143 选择器列表引号逗号不拆分属性值升至 m1.26.0，
+      // v1.143 选择器列表引号逗号不拆分属性值升至 m1.26.0；
+      // v1.144 visibility hidden 祖先内硬隐藏子树不再因 visible 后代恢复，升至 m1.27.0，
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), '6893028865aa6b7f');
-      expect(result.cacheKey, '643e6eb6024b1f80');
+      expect(computeRequestKey(request), 'f60fece767742294');
+      expect(result.cacheKey, 'f2a1ba3041341b3d');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

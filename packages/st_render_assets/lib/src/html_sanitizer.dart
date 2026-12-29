@@ -2273,6 +2273,35 @@ String _visibleDescendants(
     final name = open.group(1)!.toLowerCase();
     final attrs = open.group(2) ?? '';
     final style = _resolveElementStyle(name, attrs, sheet, ancestry());
+    final selfClosing =
+        _htmlVoidTags.contains(name) && attrs.trimRight().endsWith('/');
+    if (_removeWithContent.contains(name) ||
+        _rawTextTags.contains(name) ||
+        _foreignContentTags.contains(name)) {
+      if (!selfClosing && !_htmlVoidTags.contains(name)) {
+        i = _skipElement(input, gt + 1, name);
+      } else {
+        i = gt + 1;
+      }
+      continue;
+    }
+    if (name == 'dialog' &&
+        !selfClosing &&
+        !_htmlVoidTags.contains(name) &&
+        !_hasOpenAttribute(attrs)) {
+      i = _skipElement(input, gt + 1, name);
+      continue;
+    }
+    if (_isHiddenWithStyle(name, style) &&
+        !_isVisibilityOnlyHidden(name, style) &&
+        !_htmlVoidTags.contains(name)) {
+      if (!selfClosing) {
+        i = _skipElement(input, gt + 1, name);
+      } else {
+        i = gt + 1;
+      }
+      continue;
+    }
     if (_isExplicitlyVisible(name, style)) {
       if (_htmlVoidTags.contains(name)) {
         out.write(_sanitizeHtmlWithSheet(raw, sheet, ancestors: ancestry()));
@@ -2290,8 +2319,6 @@ String _visibleDescendants(
       i = bounds.end;
       continue;
     }
-    final selfClosing =
-        _htmlVoidTags.contains(name) && attrs.trimRight().endsWith('/');
     if (!selfClosing && !_htmlVoidTags.contains(name)) {
       elementStack.add(_cssElementIdentity(name, attrs));
     }

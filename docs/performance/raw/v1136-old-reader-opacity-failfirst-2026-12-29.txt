@@ -1,0 +1,42 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not contains 'OPACITY_HIDE_'
+  Actual: '**opacity**\n'
+            '\n'
+            '<p>OPACITY_BEFORE</p>\n'
+            '\n'
+            '<div><p>OPACITY_HIDE_ZERO</p><p>OPACITY_HIDE_CHILD</p></div>\n'
+            '\n'
+            '<p>OPACITY_HIDE_CALC</p>\n'
+            '\n'
+            '<p>OPACITY_SHOW_TINY</p>\n'
+            '\n'
+            '<p>OPACITY_SHOW_OVERRIDE</p>'
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:2220:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 2220
+The test description was:
+  Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +0 -1: Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留
+  
+00:03 +0 -1: (tearDownAll)
+00:03 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留

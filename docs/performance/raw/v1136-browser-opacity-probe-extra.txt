@@ -1,0 +1,8 @@
+calc(0 / 0) => {"inline":"calc(NaN)","computed":"0"}
+calc(0 * (1 / 0)) => {"inline":"calc(NaN)","computed":"0"}
+calc(0 / -0) => {"inline":"calc(NaN)","computed":"0"}
+calc(0 / 1e-999) => {"inline":"calc(NaN)","computed":"0"}
+calc(10% / 0) => {"inline":"calc(infinity * 1%)","computed":"1"}
+calc(0% / 0) => {"inline":"calc(NaN * 1%)","computed":"0"}
+calc(0% * 5) => {"inline":"calc(0%)","computed":"0"}
+calc(10% / 2) => {"inline":"calc(5%)","computed":"0.05"}

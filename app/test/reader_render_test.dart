@@ -2233,4 +2233,79 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：同消息样式表 class 隐藏不在阅读器泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS**\n\n'
+        '<style>'
+        '.hidden { display: none; }'
+        '.secret { visibility: hidden; }'
+        '.show { visibility: visible; }'
+        '</style>\n\n'
+        '<p>CSS_BEFORE</p>\n\n'
+        '<div class="hidden"><span>CSS_HIDE_CLASS</span></div>\n\n'
+        '<div class="secret">CSS_HIDE_PARENT'
+        '<span class="show">CSS_SHOW_CHILD</span></div></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-css-sheet-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('CSS_BEFORE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '样式表隐藏正文完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('CSS_BEFORE'));
+      expect(rendered.data, contains('CSS_BEFORE'));
+      expect(rendered.data, contains('CSS_SHOW_CHILD'));
+      expect(rendered.data, isNot(contains('CSS_HIDE_')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('CSS_SHOW_CHILD', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('CSS_HIDE_', findRichText: true),
+        findsNothing,
+        reason: '样式表隐藏的 class 正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

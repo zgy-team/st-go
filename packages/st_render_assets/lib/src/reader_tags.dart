@@ -1129,6 +1129,7 @@ bool _containsBuriedTag(String source, List<String> candidates) {
 ReaderTextInspection inspectReaderText(
   String raw, {
   List<String> tags = defaultReaderTags,
+  bool preserveStyles = false,
 }) {
   final source = raw;
   final allowed = tags.map((e) => e.toLowerCase()).toSet();
@@ -1183,7 +1184,7 @@ ReaderTextInspection inspectReaderText(
           selected.isNotEmpty &&
           token.kind != _ReaderTokenKind.comment &&
           token.kind != _ReaderTokenKind.hidden &&
-          token.kind != _ReaderTokenKind.style) {
+          (token.kind != _ReaderTokenKind.style || preserveStyles)) {
         final rawToken = source.substring(token.start, token.end);
         appendPart(rawToken);
         visible.write(rawToken);

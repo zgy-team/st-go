@@ -1,0 +1,43 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +1: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +2: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +3: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +4: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +5: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:00 +5: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 仅隐藏可明确判断的声明，普通样式仍只去属性不丢可见内容
+00:00 +6: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:00 +7: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:00 +8: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:00 +9: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:00 +10: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:00 +11: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 未闭合的未展开 details 隐藏到结尾，不泄漏后续内容
+00:00 +12: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 文档识别/围栏投影与配图提示替换不逐次编译静态正则
+00:00 +13: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 文档识别/围栏投影与配图提示替换不逐次编译静态正则
+00:00 +14: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 非 void 的自闭合隐藏/危险容器按 HTML 开始标签隐藏后代
+00:00 +15: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +16: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +17: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +18: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +19: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +20: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +21: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:00 +22: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 自闭合或未闭合的 noembed/noframes 仍按原始文本容器隐藏
+00:00 +23: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 正文标签投影与 unwrap 热路径不在函数体内构造 RegExp
+00:00 +24: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 正文标签投影与 unwrap 热路径不在函数体内构造 RegExp
+00:00 +25: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 未闭合的 datalist/progress fallback 容器隐藏到结尾
+00:00 +26: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 危险容器跳过、被动正文剥离与围栏关闭不逐次构造 RegExp
+00:00 +27: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 content-visibility hidden 只隐藏可建立布局包含的容器
+00:00 +28: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 围栏关闭识别保持 0-3 空格缩进、长度、空白与 CRLF 语义
+00:00 +29: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 围栏关闭识别保持 0-3 空格缩进、长度、空白与 CRLF 语义
+00:00 +30: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 围栏关闭识别保持 0-3 空格缩进、长度、空白与 CRLF 语义
+00:00 +31: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 围栏关闭识别保持 0-3 空格缩进、长度、空白与 CRLF 语义
+00:00 +32: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 hidden 覆盖后的 visibility/content-visibility 与 until-found 保真
+00:00 +33: test/render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 被动正文剥离与嵌套危险容器跳过多轮保持一致
+00:00 +34: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 opacity 为零时隐藏整棵子树，并遵守声明优先级与可见值
+00:00 +35: test/html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 未闭合的 opacity:0 容器隐藏到结尾，不泄漏后续正文
+00:00 +36: test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 简单 class/tag/选择器列表隐藏匹配元素且不输出 style 标签
+00:00 +37: test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 样式表级联遵守 specificity、顺序、!important 与 hidden 覆盖
+00:00 +38: test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 样式表 visibility hidden 与 visible 后代仍按可见根恢复
+00:00 +39: test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 复杂选择器、@media、注释与 template 内样式不误隐藏正文
+00:00 +40: All tests passed!

@@ -267,6 +267,11 @@ final List<RegExp> _passiveBlockPatterns = [
 /// - 标签未闭合时自动补齐闭合，避免污染后续楼层。
 String sanitizeHtml(String input) {
   if (input.isEmpty) return '';
+  return _sanitizeHtmlWithSheet(input, _extractCssSheet(input));
+}
+
+String _sanitizeHtmlWithSheet(String input, _CssSheet sheet) {
+  if (input.isEmpty) return '';
   final out = StringBuffer();
   final stack = <String>[];
   var i = 0;
@@ -350,14 +355,15 @@ String sanitizeHtml(String input) {
     // `<dialog/>正文</dialog>` 后代降级成可见正文。
     final selfClosing =
         _htmlVoidTags.contains(name) && attrsRaw.trimRight().endsWith('/');
-    final hidden = _hidesContent(name, attrsRaw);
+    final style = _resolveElementStyle(name, attrsRaw, sheet);
+    final hidden = _isHiddenWithStyle(name, style);
 
     if (hidden && !_voidTags.contains(name)) {
       if (!selfClosing && !_htmlVoidTags.contains(name)) {
-        if (_visibilityOnlyHidden(name, attrsRaw)) {
+        if (_isVisibilityOnlyHidden(name, style)) {
           final bounds = _elementBounds(input, i, name);
           final bodyEnd = bounds.closeStart >= 0 ? bounds.closeStart : n;
-          out.write(_visibleDescendants(input.substring(i, bodyEnd)));
+          out.write(_visibleDescendants(input.substring(i, bodyEnd), sheet));
           i = bounds.end;
         } else {
           i = _skipElement(input, i, name);
@@ -388,7 +394,7 @@ String sanitizeHtml(String input) {
         out.write(
           '<details${_sanitizeAttrs('details', attrsRaw)}>'
           '<summary${_sanitizeAttrs('summary', summary.attrsRaw)}>'
-          '${sanitizeHtml(summary.inner)}</summary></details>',
+          '${_sanitizeHtmlWithSheet(summary.inner, sheet)}</summary></details>',
         );
       }
       i = bounds.end;
@@ -601,75 +607,456 @@ bool _isTagNameCodeUnit(int c) =>
     c == 58 ||
     c == 95;
 
-bool _hidesContent(String tag, String attrsRaw) {
-  if (attrsRaw.isEmpty) return false;
-  String? hiddenValue;
-  for (final m in _attrPattern.allMatches(attrsRaw)) {
-    final key = m.group(1)!.toLowerCase();
-    final value = m.group(2) ?? m.group(3) ?? m.group(4);
-    if (key == 'hidden') {
-      hiddenValue = value ?? '';
-    } else if (key == 'style' &&
-        value != null &&
-        _styleHidesContent(value, tag)) {
-      return true;
-    }
-  }
-  return hiddenValue != null && _hiddenValueHides(tag, attrsRaw, hiddenValue);
+const Set<String> _cssTrackedProperties = {
+  'display',
+  'visibility',
+  'content-visibility',
+  'opacity',
+};
+
+class _CssDeclaration {
+  const _CssDeclaration(this.property, this.value, this.important);
+
+  final String property;
+  final String value;
+  final bool important;
 }
 
-/// 只识别可直接判断的隐藏声明；样式表中的复杂 class/继承规则保持可见。
-bool _styleHidesContent(String style, String tag) {
-  final cleaned = style.replaceAll(_cssCommentPattern, '').toLowerCase();
-  String? display;
-  var displayImportant = false;
-  String? visibility;
-  var visibilityImportant = false;
-  String? contentVisibility;
-  var contentVisibilityImportant = false;
-  String? opacity;
-  var opacityImportant = false;
+class _CssSelector {
+  const _CssSelector({this.tag, this.id, this.classes = const []});
+
+  final String? tag;
+  final String? id;
+  final List<String> classes;
+
+  int get specificity =>
+      (id == null ? 0 : 100) + classes.length * 10 + (tag == null ? 0 : 1);
+}
+
+class _CssRule {
+  const _CssRule(this.selector, this.declarations, this.order);
+
+  final _CssSelector selector;
+  final List<_CssDeclaration> declarations;
+  final int order;
+}
+
+class _CssSheet {
+  const _CssSheet(this.rules);
+
+  static const empty = _CssSheet([]);
+
+  final List<_CssRule> rules;
+}
+
+class _CssWinner {
+  const _CssWinner(
+    this.value,
+    this.important,
+    this.specificity,
+    this.ruleOrder,
+    this.declarationIndex,
+  );
+
+  final String value;
+  final bool important;
+  final int specificity;
+  final int ruleOrder;
+  final int declarationIndex;
+}
+
+class _ElementStyle {
+  const _ElementStyle({
+    this.display,
+    this.visibility,
+    this.contentVisibility,
+    this.opacity,
+    this.hidden,
+  });
+
+  static const empty = _ElementStyle();
+
+  final String? display;
+  final String? visibility;
+  final String? contentVisibility;
+  final String? opacity;
+  final String? hidden;
+}
+
+/// 只解析同消息 `<style>` 中的简单单段选择器；后代/子代/兄弟、属性、
+/// 伪类与 @ 规则整条忽略，避免把不受支持的规则误套到后代或全局。
+_CssSheet _extractCssSheet(String input) {
+  if (!_hasStyleTagOpen(input)) {
+    return _CssSheet.empty;
+  }
+  final rules = <_CssRule>[];
+  var order = 0;
+  final n = input.length;
+  var i = 0;
+  while (i < n) {
+    final lt = input.indexOf('<', i);
+    if (lt < 0) break;
+    if (input.startsWith('<!--', lt)) {
+      final end = input.indexOf('-->', lt + 4);
+      i = end < 0 ? n : end + 3;
+      continue;
+    }
+    if (input.startsWith('<![CDATA[', lt)) {
+      final end = input.indexOf(']]>', lt + 9);
+      i = end < 0 ? n : end + 3;
+      continue;
+    }
+    if (input.startsWith('<!', lt) || input.startsWith('<?', lt)) {
+      final end = input.indexOf('>', lt + 2);
+      i = end < 0 ? n : end + 1;
+      continue;
+    }
+    final gt = _findTagEnd(input, lt);
+    if (gt < 0) break;
+    final raw = input.substring(lt, gt + 1);
+    i = gt + 1;
+    final open = _openTagPattern.firstMatch(raw);
+    if (open == null) continue;
+    final name = open.group(1)!.toLowerCase();
+    if (_rawTextTags.contains(name) || _foreignContentTags.contains(name)) {
+      final bounds = _elementBounds(input, i, name);
+      if (name == 'style') {
+        final contentEnd = bounds.closeStart >= 0
+            ? bounds.closeStart
+            : bounds.end;
+        order = _parseCssStyleSheetInto(
+          input.substring(i, contentEnd),
+          rules,
+          order,
+        );
+      }
+      i = bounds.end;
+      continue;
+    }
+    if (name == 'template') {
+      i = _elementBounds(input, i, name).end;
+    }
+  }
+  return rules.isEmpty ? _CssSheet.empty : _CssSheet(rules);
+}
+
+bool _hasStyleTagOpen(String input) {
+  final tag = '<style'.codeUnits;
+  var index = input.indexOf('<');
+  while (index >= 0) {
+    final end = index + tag.length;
+    if (end <= input.length) {
+      var matches = true;
+      for (var offset = 0; offset < tag.length; offset++) {
+        var code = input.codeUnitAt(index + offset);
+        if (code >= 65 && code <= 90) code += 32;
+        if (code != tag[offset]) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) return true;
+    }
+    index = input.indexOf('<', index + 1);
+  }
+  return false;
+}
+
+int _parseCssStyleSheetInto(String css, List<_CssRule> rules, int order) {
+  final cleaned = css.replaceAll(_cssCommentPattern, '');
+  var pos = 0;
+  while (pos < cleaned.length) {
+    while (pos < cleaned.length) {
+      final c = cleaned.codeUnitAt(pos);
+      if (c == 59 || c == 32 || c == 9 || c == 10 || c == 13) {
+        pos++;
+        continue;
+      }
+      break;
+    }
+    if (pos >= cleaned.length) break;
+    if (cleaned.codeUnitAt(pos) == 64) {
+      final boundary = _findCssAtRuleBoundary(cleaned, pos);
+      if (boundary < 0) break;
+      if (cleaned.codeUnitAt(boundary) == 59) {
+        pos = boundary + 1;
+        continue;
+      }
+      final end = _findCssBraceClose(cleaned, boundary);
+      if (end < 0) break;
+      pos = end + 1;
+      continue;
+    }
+    final open = _findCssBraceOpen(cleaned, pos);
+    if (open < 0) break;
+    final close = _findCssBraceClose(cleaned, open);
+    if (close < 0) break;
+    final prelude = cleaned.substring(pos, open).trim();
+    if (prelude.isNotEmpty) {
+      final declarations = _parseCssDeclarations(
+        cleaned.substring(open + 1, close),
+      );
+      if (declarations.isNotEmpty) {
+        for (final part in prelude.split(',')) {
+          final selector = _parseCssSelector(part);
+          if (selector != null) {
+            rules.add(_CssRule(selector, declarations, order++));
+          }
+        }
+      }
+    }
+    pos = close + 1;
+  }
+  return order;
+}
+
+int _findCssAtRuleBoundary(String css, int start) {
+  var quote = 0;
+  for (var i = start; i < css.length; i++) {
+    final c = css.codeUnitAt(i);
+    if (quote != 0) {
+      if (c == 92) {
+        i++;
+      } else if (c == quote) {
+        quote = 0;
+      }
+    } else if (c == 34 || c == 39) {
+      quote = c;
+    } else if (c == 59 || c == 123) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+int _findCssBraceOpen(String css, int start) {
+  var quote = 0;
+  for (var i = start; i < css.length; i++) {
+    final c = css.codeUnitAt(i);
+    if (quote != 0) {
+      if (c == 92) {
+        i++;
+      } else if (c == quote) {
+        quote = 0;
+      }
+    } else if (c == 34 || c == 39) {
+      quote = c;
+    } else if (c == 123) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+int _findCssBraceClose(String css, int open) {
+  var depth = 1;
+  var quote = 0;
+  for (var i = open + 1; i < css.length; i++) {
+    final c = css.codeUnitAt(i);
+    if (quote != 0) {
+      if (c == 92) {
+        i++;
+      } else if (c == quote) {
+        quote = 0;
+      }
+    } else if (c == 34 || c == 39) {
+      quote = c;
+    } else if (c == 123) {
+      depth++;
+    } else if (c == 125) {
+      depth--;
+      if (depth == 0) return i;
+    }
+  }
+  return -1;
+}
+
+List<_CssDeclaration> _parseCssDeclarations(String raw) {
+  final cleaned = raw.replaceAll(_cssCommentPattern, '').toLowerCase();
+  final result = <_CssDeclaration>[];
   for (final part in cleaned.split(';')) {
     final colon = part.indexOf(':');
     if (colon < 0) continue;
     final property = part.substring(0, colon).trim();
+    if (!_cssTrackedProperties.contains(property)) continue;
     var value = part.substring(colon + 1).trim();
     final importantMatch = _importantSuffixPattern.firstMatch(value);
     final important = importantMatch != null;
     if (importantMatch != null) {
       value = value.substring(0, importantMatch.start).trim();
     }
-    if (property == 'display') {
-      if (displayImportant && !important) continue;
-      display = value;
-      displayImportant = important;
-    } else if (property == 'visibility') {
-      if (visibilityImportant && !important) continue;
-      visibility = value;
-      visibilityImportant = important;
-    } else if (property == 'content-visibility') {
-      if (contentVisibilityImportant && !important) continue;
-      contentVisibility = value;
-      contentVisibilityImportant = important;
-    } else if (property == 'opacity') {
-      if (opacityImportant && !important) continue;
-      opacity = value;
-      opacityImportant = important;
+    if (value.isEmpty) continue;
+    result.add(_CssDeclaration(property, value, important));
+  }
+  return result;
+}
+
+bool _isCssNameStart(int c) =>
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c == 45;
+
+bool _isCssNameCode(int c) => _isCssNameStart(c) || (c >= 48 && c <= 57);
+
+_CssSelector? _parseCssSelector(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return null;
+  var i = 0;
+  String? tag;
+  String? id;
+  var classes = const <String>[];
+  if (s.codeUnitAt(i) == 42) {
+    i++;
+  } else if (_isCssNameStart(s.codeUnitAt(i))) {
+    final start = i;
+    i++;
+    while (i < s.length && _isCssNameCode(s.codeUnitAt(i))) {
+      i++;
+    }
+    tag = s.substring(start, i).toLowerCase();
+  } else if (s.codeUnitAt(i) != 46 && s.codeUnitAt(i) != 35) {
+    return null;
+  }
+  while (i < s.length) {
+    final marker = s.codeUnitAt(i);
+    if (marker != 46 && marker != 35) return null;
+    i++;
+    if (i >= s.length || !_isCssNameStart(s.codeUnitAt(i))) return null;
+    final start = i;
+    i++;
+    while (i < s.length && _isCssNameCode(s.codeUnitAt(i))) {
+      i++;
+    }
+    final name = s.substring(start, i);
+    if (marker == 35) {
+      if (id != null) return null;
+      id = name;
+    } else {
+      if (classes.isEmpty) classes = <String>[];
+      classes.add(name);
     }
   }
-  if (display == 'none' ||
-      visibility == 'hidden' ||
-      visibility == 'collapse' ||
-      (opacity != null && _opacityHides(opacity))) {
-    return true;
+  if (tag == null && id == null && classes.isEmpty && s != '*') return null;
+  return _CssSelector(tag: tag, id: id, classes: classes);
+}
+
+bool _selectorMatches(
+  _CssSelector selector,
+  String tag,
+  String? id,
+  List<String> classes,
+) {
+  if (selector.tag != null && selector.tag != tag) return false;
+  if (selector.id != null && selector.id != id) return false;
+  for (final name in selector.classes) {
+    if (!classes.contains(name)) return false;
   }
-  if (contentVisibility != 'hidden') return false;
-  // 显式 display 决定是否可应用布局包含；纯 inline/contents 上浏览器忽略
-  // content-visibility，保持与浏览器一致的可见性。
-  if (display != null) {
-    return _contentVisibilityLayoutDisplays.contains(display);
+  return true;
+}
+
+_ElementStyle _resolveElementStyle(
+  String tag,
+  String attrsRaw,
+  _CssSheet sheet,
+) {
+  if (attrsRaw.isEmpty && sheet.rules.isEmpty) return _ElementStyle.empty;
+  String? id;
+  String? hidden;
+  var classes = const <String>[];
+  var seenClass = false;
+  final inlineStyles = <String>[];
+  if (attrsRaw.isNotEmpty) {
+    for (final m in _attrPattern.allMatches(attrsRaw)) {
+      final key = m.group(1)!.toLowerCase();
+      final value = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
+      if (key == 'class' && !seenClass) {
+        seenClass = true;
+        final trimmed = value.trim();
+        if (trimmed.isNotEmpty) classes = trimmed.split(_cssWhitespacePattern);
+      } else if (key == 'id' && id == null) {
+        id = value;
+      } else if (key == 'style') {
+        if (value.isNotEmpty) inlineStyles.add(value);
+      } else if (key == 'hidden') {
+        hidden = value;
+      }
+    }
   }
-  return _contentVisibilityBlockTags.contains(tag);
+  if (sheet.rules.isEmpty && inlineStyles.isEmpty) {
+    return hidden == null ? _ElementStyle.empty : _ElementStyle(hidden: hidden);
+  }
+  final winners = <String, _CssWinner>{};
+  for (final rule in sheet.rules) {
+    if (!_selectorMatches(rule.selector, tag, id, classes)) continue;
+    final specificity = rule.selector.specificity;
+    for (var i = 0; i < rule.declarations.length; i++) {
+      _offerCss(winners, rule.declarations[i], specificity, rule.order, i);
+    }
+  }
+  if (inlineStyles.isNotEmpty) {
+    final declarations = _parseCssDeclarations(inlineStyles.join(';'));
+    for (var i = 0; i < declarations.length; i++) {
+      _offerCss(winners, declarations[i], 1000, 1 << 30, i);
+    }
+  }
+  if (winners.isEmpty && hidden == null) return _ElementStyle.empty;
+  return _ElementStyle(
+    display: winners['display']?.value,
+    visibility: winners['visibility']?.value,
+    contentVisibility: winners['content-visibility']?.value,
+    opacity: winners['opacity']?.value,
+    hidden: hidden,
+  );
+}
+
+void _offerCss(
+  Map<String, _CssWinner> winners,
+  _CssDeclaration declaration,
+  int specificity,
+  int order,
+  int declarationIndex,
+) {
+  final current = winners[declaration.property];
+  if (current != null &&
+      !_cssWins(
+        declaration.important,
+        specificity,
+        order,
+        declarationIndex,
+        current,
+      )) {
+    return;
+  }
+  winners[declaration.property] = _CssWinner(
+    declaration.value,
+    declaration.important,
+    specificity,
+    order,
+    declarationIndex,
+  );
+}
+
+bool _cssWins(
+  bool important,
+  int specificity,
+  int order,
+  int declarationIndex,
+  _CssWinner current,
+) {
+  if (important != current.important) return important;
+  if (specificity != current.specificity) {
+    return specificity > current.specificity;
+  }
+  if (order != current.ruleOrder) return order > current.ruleOrder;
+  return declarationIndex >= current.declarationIndex;
+}
+
+bool _isHiddenWithStyle(String tag, _ElementStyle style) {
+  final hidden = style.hidden;
+  if (hidden != null && _hiddenValueHides(tag, hidden, style)) return true;
+  if (style.display == 'none') return true;
+  if (_contentVisibilityHides(tag, style)) return true;
+  final opacity = style.opacity;
+  if (opacity != null && _opacityHides(opacity)) return true;
+  return style.visibility == 'hidden' || style.visibility == 'collapse';
 }
 
 class _CssQuantity {
@@ -922,41 +1309,6 @@ class _CssMathParser {
       c == 32 || c == 9 || c == 10 || c == 13;
 }
 
-String? _effectiveStyleValue(String attrsRaw, String wanted) {
-  String? value;
-  var important = false;
-  for (final m in _attrPattern.allMatches(attrsRaw)) {
-    if (m.group(1)!.toLowerCase() != 'style') continue;
-    final raw = m.group(2) ?? m.group(3) ?? m.group(4);
-    if (raw == null) continue;
-    final cleaned = raw.replaceAll(_cssCommentPattern, '').toLowerCase();
-    for (final part in cleaned.split(';')) {
-      final colon = part.indexOf(':');
-      if (colon < 0) continue;
-      if (part.substring(0, colon).trim() != wanted) continue;
-      var next = part.substring(colon + 1).trim();
-      final importantMatch = _importantSuffixPattern.firstMatch(next);
-      final nextImportant = importantMatch != null;
-      if (nextImportant) next = next.substring(0, importantMatch.start).trim();
-      if (important && !nextImportant) continue;
-      value = next;
-      important = nextImportant;
-    }
-  }
-  return value;
-}
-
-String? _hiddenAttributeValue(String attrsRaw) {
-  var found = false;
-  var value = '';
-  for (final m in _attrPattern.allMatches(attrsRaw)) {
-    if (m.group(1)!.toLowerCase() != 'hidden') continue;
-    found = true;
-    value = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
-  }
-  return found ? value : null;
-}
-
 bool _displayOverridesHidden(String? display) {
   if (display == null || display == 'none' || display == 'revert-layer') {
     return false;
@@ -1013,24 +1365,15 @@ bool _displayOverridesHidden(String? display) {
   return parts.length >= 2 && parts.every(tokens.contains);
 }
 
-/// hidden 属性对应 UA 的 display:none，但作者显式 display 可覆盖它。
-/// hidden="until-found" 则通过 content-visibility:hidden 隐藏，需显式可见
-/// content-visibility 才能恢复；语义以 Chrome 探针为准。
-bool _hiddenAttributeHides(String tag, String attrsRaw) {
-  final hidden = _hiddenAttributeValue(attrsRaw);
-  if (hidden == null) return false;
-  return _hiddenValueHides(tag, attrsRaw, hidden);
-}
-
-bool _hiddenValueHides(String tag, String attrsRaw, String hidden) {
-  final display = _effectiveStyleValue(attrsRaw, 'display');
+/// hidden 属性对应 UA 的 display:none，但作者显式 display（内联或样式表）
+/// 可覆盖它。hidden="until-found" 则通过 content-visibility:hidden 隐藏，
+/// 需显式可见 content-visibility 才能恢复；语义以 Chrome 探针为准。
+bool _hiddenValueHides(String tag, String hidden, _ElementStyle style) {
+  final display = style.display;
   if (display == 'none') return true;
   if (hidden.trim().toLowerCase() == 'until-found') {
     if (display != null && !_displayOverridesHidden(display)) return true;
-    final contentVisibility = _effectiveStyleValue(
-      attrsRaw,
-      'content-visibility',
-    );
+    final contentVisibility = style.contentVisibility;
     return contentVisibility == null ||
         !const {
           'visible',
@@ -1042,39 +1385,40 @@ bool _hiddenValueHides(String tag, String attrsRaw, String hidden) {
   return !_displayOverridesHidden(display);
 }
 
-bool _contentVisibilityHides(String tag, String attrsRaw, String? display) {
-  if (_effectiveStyleValue(attrsRaw, 'content-visibility') != 'hidden') {
-    return false;
-  }
+bool _contentVisibilityHides(String tag, _ElementStyle style) {
+  if (style.contentVisibility != 'hidden') return false;
+  final display = style.display;
   return display != null
       ? _contentVisibilityLayoutDisplays.contains(display)
       : _contentVisibilityBlockTags.contains(tag);
 }
 
-bool _visibilityOnlyHidden(String tag, String attrsRaw) {
-  if (_hiddenAttributeHides(tag, attrsRaw)) return false;
-  final display = _effectiveStyleValue(attrsRaw, 'display');
+bool _isVisibilityOnlyHidden(String tag, _ElementStyle style) {
+  final hidden = style.hidden;
+  if (hidden != null && _hiddenValueHides(tag, hidden, style)) return false;
+  final display = style.display;
   if (display == 'none') return false;
-  if (_contentVisibilityHides(tag, attrsRaw, display)) return false;
-  final opacity = _effectiveStyleValue(attrsRaw, 'opacity');
+  if (_contentVisibilityHides(tag, style)) return false;
+  final opacity = style.opacity;
   if (opacity != null && _opacityHides(opacity)) return false;
-  final visibility = _effectiveStyleValue(attrsRaw, 'visibility');
+  final visibility = style.visibility;
   return visibility == 'hidden' || visibility == 'collapse';
 }
 
-bool _explicitlyVisible(String tag, String attrsRaw) {
-  if (_hiddenAttributeHides(tag, attrsRaw)) return false;
-  final display = _effectiveStyleValue(attrsRaw, 'display');
+bool _isExplicitlyVisible(String tag, _ElementStyle style) {
+  final hidden = style.hidden;
+  if (hidden != null && _hiddenValueHides(tag, hidden, style)) return false;
+  final display = style.display;
   if (display == 'none') return false;
-  if (_contentVisibilityHides(tag, attrsRaw, display)) return false;
-  final opacity = _effectiveStyleValue(attrsRaw, 'opacity');
+  if (_contentVisibilityHides(tag, style)) return false;
+  final opacity = style.opacity;
   if (opacity != null && _opacityHides(opacity)) return false;
-  return _effectiveStyleValue(attrsRaw, 'visibility') == 'visible';
+  return style.visibility == 'visible';
 }
 
 /// visibility:hidden 只隐藏继承该值的后代；显式 visibility:visible 的子树
 /// 在浏览器中会重新可见。按文档顺序找出这些可见根，再交给正常清洗。
-String _visibleDescendants(String input) {
+String _visibleDescendants(String input, _CssSheet sheet) {
   final out = StringBuffer();
   var i = 0;
   final n = input.length;
@@ -1105,14 +1449,15 @@ String _visibleDescendants(String input) {
     }
     final name = open.group(1)!.toLowerCase();
     final attrs = open.group(2) ?? '';
-    if (_explicitlyVisible(name, attrs)) {
+    final style = _resolveElementStyle(name, attrs, sheet);
+    if (_isExplicitlyVisible(name, style)) {
       if (_htmlVoidTags.contains(name)) {
-        out.write(sanitizeHtml(raw));
+        out.write(_sanitizeHtmlWithSheet(raw, sheet));
         i = gt + 1;
         continue;
       }
       final bounds = _elementBounds(input, gt + 1, name);
-      out.write(sanitizeHtml(input.substring(lt, bounds.end)));
+      out.write(_sanitizeHtmlWithSheet(input.substring(lt, bounds.end), sheet));
       i = bounds.end;
       continue;
     }

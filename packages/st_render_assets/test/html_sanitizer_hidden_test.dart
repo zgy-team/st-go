@@ -469,4 +469,124 @@ void main() {
       expect(html, isNot(contains('HIDE_OPACITY')));
     });
   });
+
+  group('sanitizeHtml 同消息样式表简单选择器', () {
+    test('简单 class/tag/选择器列表隐藏匹配元素且不输出 style 标签', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.hidden { display: none; }'
+        '.drop-one, .drop-two { visibility: collapse; }'
+        'span.secret { opacity: 0; }'
+        '</style>'
+        '<p>BEFORE</p>'
+        '<div class="hidden">HIDE_CLASS<span>HIDE_NESTED</span></div>'
+        '<p class="drop-two">HIDE_LIST</p>'
+        '<span class="secret">HIDE_SPAN</span>'
+        '<div class="secret">SHOW_OTHER_TAG</div>'
+        '<p>AFTER</p>',
+      );
+      expect(html, contains('<p>BEFORE</p>'));
+      expect(html, contains('<div class="secret">SHOW_OTHER_TAG</div>'));
+      expect(html, contains('<p>AFTER</p>'));
+      expect(html, isNot(contains('HIDE_CLASS')));
+      expect(html, isNot(contains('HIDE_NESTED')));
+      expect(html, isNot(contains('HIDE_LIST')));
+      expect(html, isNot(contains('HIDE_SPAN')));
+      expect(html, isNot(contains('<style')));
+      expect(html, isNot(contains('style=')));
+      expect(html, isNot(contains('display')));
+    });
+
+    test('样式表标签名大小写不敏感且扫描快路径保留隐藏语义', () {
+      final html = sanitizeHtml(
+        '<STYLE TYPE="text/css">'
+        '.case-hide { display: none; }'
+        '</STYLE>'
+        '<p>SHOW_AFTER_UPPERCASE_STYLE</p>'
+        '<p class="case-hide">HIDE_UPPERCASE_STYLE</p>',
+      );
+      expect(html, contains('SHOW_AFTER_UPPERCASE_STYLE'));
+      expect(html, isNot(contains('HIDE_UPPERCASE_STYLE')));
+      expect(html, isNot(contains('<style')));
+      expect(html, isNot(contains('<STYLE')));
+    });
+
+    test('样式表级联遵守 specificity、顺序、!important 与 hidden 覆盖', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.card { display: none; }'
+        '.card.open { display: block; }'
+        '.order { display: none; }'
+        '.order { display: block; }'
+        '.locked { display: none !important; }'
+        '.inline-win { display: none; }'
+        '.attr-show { display: block; }'
+        '</style>'
+        '<p class="card">HIDE_CARD</p>'
+        '<p class="card open">SHOW_MORE_SPECIFIC</p>'
+        '<p class="order">SHOW_LATER_RULE</p>'
+        '<p class="locked" style="display:block">HIDE_IMPORTANT_RULE</p>'
+        '<p class="inline-win" style="display:block">SHOW_INLINE</p>'
+        '<p class="attr-show" hidden>SHOW_HIDDEN_ATTR</p>',
+      );
+      expect(html, contains('SHOW_MORE_SPECIFIC'));
+      expect(html, contains('SHOW_LATER_RULE'));
+      expect(html, contains('SHOW_INLINE'));
+      expect(html, contains('SHOW_HIDDEN_ATTR'));
+      expect(html, isNot(contains('HIDE_CARD')));
+      expect(html, isNot(contains('HIDE_IMPORTANT_RULE')));
+    });
+
+    test('样式表 visibility hidden 与 visible 后代仍按可见根恢复', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.secret { visibility: hidden; }'
+        '.show { visibility: visible; }'
+        '</style>'
+        'A<div class="secret">HIDE_PARENT'
+        '<span class="show">SHOW_CHILD <b>SHOW_BOLD</b>'
+        '<span class="secret">HIDE_NESTED'
+        '<span class="show">SHOW_NESTED</span></span></span>'
+        'HIDE_TAIL</div>B',
+      );
+      expect(html, contains('SHOW_CHILD'));
+      expect(html, contains('<b>SHOW_BOLD</b>'));
+      expect(html, contains('SHOW_NESTED'));
+      expect(html, isNot(contains('HIDE_PARENT')));
+      expect(html, isNot(contains('HIDE_NESTED')));
+      expect(html, isNot(contains('HIDE_TAIL')));
+    });
+
+    test('复杂选择器、@media、注释与 template 内样式不误隐藏正文', () {
+      final html = sanitizeHtml(
+        '<!-- <style>.commented { display:none }</style> -->'
+        '<template><style>.templated { display:none }</style></template>'
+        '<style>'
+        '.outer .inner { display: none; }'
+        '.media-only:hover { display: none; }'
+        '@media (min-width: 1px) { .responsive { display: none; } }'
+        '@import url("https://example.invalid/ignored.css");'
+        '.after-import { display: none; }'
+        '</style>'
+        '<div class="inner">SHOW_PLAIN_INNER</div>'
+        '<div class="media-only">SHOW_PSEUDO</div>'
+        '<div class="responsive">SHOW_MEDIA</div>'
+        '<div class="after-import">HIDE_AFTER_IMPORT</div>'
+        '<div class="commented">SHOW_COMMENTED</div>'
+        '<div class="templated">SHOW_TEMPLATED</div>',
+      );
+      for (final marker in [
+        'SHOW_PLAIN_INNER',
+        'SHOW_PSEUDO',
+        'SHOW_MEDIA',
+        'SHOW_COMMENTED',
+        'SHOW_TEMPLATED',
+      ]) {
+        expect(html, contains(marker));
+      }
+      expect(html, isNot(contains('HIDE_AFTER_IMPORT')));
+      expect(html, isNot(contains('<style')));
+      expect(html, isNot(contains('display:none')));
+    });
+  });
 }

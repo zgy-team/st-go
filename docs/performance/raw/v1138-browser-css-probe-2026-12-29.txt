@@ -1,0 +1,11 @@
+SIMPLE_BASE||VISIBLE_CLASS|SPEC_BASE||SHOW_SPEC|ORDER_BASE||SHOW_ORDER|IMPORTANT_BASE||INLINE_BASE||SHOW_INLINE|ATTR_BASE||SHOW_ATTR|VIS_BASE||SHOW_CHILD|DESC_BASE||COMMENT_BASE||SHOW_COMMENTED_STYLE|TEMPLATE_BASE||SHOW_TEMPLATE_STYLE
+.hidden false
+.a.b true
+.order true
+.imp false
+.inl true
+.attrshow true
+.secret false
+.inner false
+.commented true
+.templated true

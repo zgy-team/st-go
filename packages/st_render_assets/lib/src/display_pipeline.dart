@@ -10,7 +10,7 @@ import 'reader_tags.dart';
 import 'display_regex.dart';
 
 /// 渲染器版本进入缓存 key；规则语义变化时必须递增。
-const String rendererVersion = 'm1.20.0';
+const String rendererVersion = 'm1.21.0';
 
 const String missingBodyHint = '这楼没有完整的 <content> 标签。点顶部「正文」可更换标签。';
 
@@ -165,7 +165,11 @@ DisplayResult renderDisplay(DisplayRequest request) {
     source = raw;
   } else {
     // 先让结构投影器识别正文与配图块边界；残块不会在正文解析前被抹平。
-    final inspection = inspectReaderText(raw, tags: request.readerTags);
+    final inspection = inspectReaderText(
+      raw,
+      tags: request.readerTags,
+      preserveStyles: true,
+    );
     final projected = inspection.text;
     if (projected == null) {
       source = missingBodyHintFor(

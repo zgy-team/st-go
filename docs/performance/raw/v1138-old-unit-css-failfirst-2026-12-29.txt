@@ -1,0 +1,36 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: sanitizeHtml 同消息样式表简单选择器 简单 class/tag/选择器列表隐藏匹配元素且不输出 style 标签
+00:00 +0 -1: sanitizeHtml 同消息样式表简单选择器 简单 class/tag/选择器列表隐藏匹配元素且不输出 style 标签 [E]
+  Expected: not contains 'HIDE_CLASS'
+    Actual: '<p>BEFORE</p><div class="hidden">HIDE_CLASS<span>HIDE_NESTED</span></div><p class="drop-two">HIDE_LIST</p><span class="secret">HIDE_SPAN</span><div class="secret">SHOW_OTHER_TAG</div><p>AFTER</p>'
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 491:7  main.<fn>.<fn>
+  
+00:00 +0 -1: sanitizeHtml 同消息样式表简单选择器 样式表级联遵守 specificity、顺序、!important 与 hidden 覆盖
+00:00 +0 -2: sanitizeHtml 同消息样式表简单选择器 样式表级联遵守 specificity、顺序、!important 与 hidden 覆盖 [E]
+  Expected: contains 'SHOW_HIDDEN_ATTR'
+    Actual: '<p class="card">HIDE_CARD</p><p class="card open">SHOW_MORE_SPECIFIC</p><p class="order">SHOW_LATER_RULE</p><p class="locked">HIDE_IMPORTANT_RULE</p><p class="inline-win">SHOW_INLINE</p>'
+     Which: does not contain 'SHOW_HIDDEN_ATTR'
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 521:7  main.<fn>.<fn>
+  
+00:00 +0 -2: sanitizeHtml 同消息样式表简单选择器 样式表 visibility hidden 与 visible 后代仍按可见根恢复
+00:00 +0 -3: sanitizeHtml 同消息样式表简单选择器 样式表 visibility hidden 与 visible 后代仍按可见根恢复 [E]
+  Expected: not contains 'HIDE_PARENT'
+    Actual: 'A<div class="secret">HIDE_PARENT<span class="show">SHOW_CHILD <b>SHOW_BOLD</b><span class="secret">HIDE_NESTED<span class="show">SHOW_NESTED</span></span></span>HIDE_TAIL</div>B'
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 541:7  main.<fn>.<fn>
+  
+00:00 +0 -3: sanitizeHtml 同消息样式表简单选择器 复杂选择器、@media、注释与 template 内样式不误隐藏正文
+00:00 +1 -3: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 样式表 visibility hidden 与 visible 后代仍按可见根恢复
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 样式表级联遵守 specificity、顺序、!important 与 hidden 覆盖
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 简单 class/tag/选择器列表隐藏匹配元素且不输出 style 标签
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

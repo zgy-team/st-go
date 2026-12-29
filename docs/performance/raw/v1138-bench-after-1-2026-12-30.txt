@@ -1,0 +1,13 @@
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.21.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=804.9ms p50=0.316ms p95=1.001ms p99=1.539ms max=43.108ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=552.2ms p50=0.237ms p95=0.670ms p99=1.142ms max=6.623ms
+window_hits: n=1984 total=22.2ms p50=0.007ms p95=0.032ms p99=0.052ms max=0.265ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=44.3ms p50=0.008ms p95=0.034ms p99=0.053ms max=0.181ms hits=4000 misses=20
+append_shift_updates(12floors x10): n=10 total=5.1ms p50=0.505ms p95=0.699ms p99=0.699ms max=0.699ms
+append_shift_total: misses=22 hits=110 retained=12
+long_body(16025chars): n=20 total=16.3ms p50=0.929ms p95=1.003ms p99=1.018ms max=1.018ms
+request_key_all: n=2000 total=24.6ms p50=0.010ms p95=0.042ms p99=0.051ms max=0.510ms

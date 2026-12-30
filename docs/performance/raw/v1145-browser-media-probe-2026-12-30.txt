@@ -1,0 +1,10 @@
+userAgent Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+innerText "SHOW_PRINT\nSHOW_NESTED_PRINT\nHIDE_NESTED_ALL\nSHOW_PRINT_SCREEN"
+screen-hidden checkVisibility=false display=none visibility=visible opacity=1
+all-hidden checkVisibility=false display=block visibility=hidden opacity=1
+print-visible checkVisibility=true display=block visibility=visible opacity=1
+list-screen checkVisibility=false display=none visibility=visible opacity=1
+nested-print checkVisibility=true display=block visibility=visible opacity=1
+nested-all checkVisibility=false display=block visibility=visible opacity=0
+print-screen checkVisibility=true display=block visibility=visible opacity=1
+feature checkVisibility=false display=none visibility=visible opacity=1

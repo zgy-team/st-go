@@ -1,0 +1,28 @@
+===== OLD CODE RENDER UNIT FAIL-FIRST v1.145 =====
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: sanitizeHtml 同消息样式表简单选择器 同消息样式表屏幕媒体查询隐藏正文不泄漏，打印媒体不误隐藏
+00:00 +0 -1: sanitizeHtml 同消息样式表简单选择器 同消息样式表屏幕媒体查询隐藏正文不泄漏，打印媒体不误隐藏 [E]
+  Expected: not contains 'HIDE_SCREEN'
+    Actual: '<div class="screen-hidden">HIDE_SCREEN</div><div class="all-hidden">HIDE_ALL</div><div class="print-visible">SHOW_PRINT</div><div class="not-print">HIDE_NOT_PRINT</div><div class="list-screen">HIDE_LIST_SCREEN</div><div class="upper-screen">HIDE_UPPER_SCREEN</div>'
+  HIDE_SCREEN
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 845:9  main.<fn>.<fn>
+  
+00:00 +0 -1: sanitizeHtml 同消息样式表简单选择器 嵌套媒体查询按有效屏幕分支递归，被打印块丢弃的内层不生效
+00:00 +0 -2: sanitizeHtml 同消息样式表简单选择器 嵌套媒体查询按有效屏幕分支递归，被打印块丢弃的内层不生效 [E]
+  Expected: not contains 'HIDE_NESTED_ALL'
+    Actual: '<div class="nested-print">SHOW_NESTED_PRINT</div><div class="nested-all">HIDE_NESTED_ALL</div><div class="print-screen">SHOW_PRINT_SCREEN</div><div class="print-only">SHOW_PRINT_ONLY</div>'
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 875:7  main.<fn>.<fn>
+  
+00:00 +0 -2: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息样式表屏幕媒体查询隐藏正文不泄漏，打印媒体不误隐藏
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 嵌套媒体查询按有效屏幕分支递归，被打印块丢弃的内层不生效
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.
+RENDER_EXIT=1

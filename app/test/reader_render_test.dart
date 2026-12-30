@@ -2682,4 +2682,76 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：同消息屏幕媒体查询隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_MEDIA**\n\n'
+        '<style>'
+        '@media screen { .screen-hidden { display: none; } }'
+        '@media print { .print-visible { display: none; } }'
+        '@media screen { @media print { .nested-print { display: none; } } }'
+        '</style>\n\n'
+        '<div class="screen-hidden">HIDE_SCREEN_MEDIA</div>'
+        '<div class="print-visible">SHOW_PRINT_MEDIA</div>'
+        '<div class="nested-print">SHOW_NESTED_PRINT_MEDIA</div>'
+        '</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-media-hide-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_PRINT_MEDIA', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '屏幕媒体查询隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_PRINT_MEDIA'));
+      expect(rendered.data, contains('SHOW_PRINT_MEDIA'));
+      expect(rendered.data, isNot(contains('HIDE_SCREEN_MEDIA')));
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('display:none')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: '屏幕媒体查询隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

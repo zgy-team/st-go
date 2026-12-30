@@ -940,6 +940,15 @@ int _parseCssStyleSheetInto(String css, List<_CssRule> rules, int order) {
       }
       final end = _findCssBraceClose(cleaned, boundary);
       if (end < 0) break;
+      final prelude = cleaned.substring(pos, boundary).trim();
+      if (cleaned.codeUnitAt(boundary) == 123 &&
+          _cssMediaBlockApplies(prelude)) {
+        order = _parseCssStyleSheetInto(
+          cleaned.substring(boundary + 1, end),
+          rules,
+          order,
+        );
+      }
       pos = end + 1;
       continue;
     }
@@ -967,6 +976,56 @@ int _parseCssStyleSheetInto(String css, List<_CssRule> rules, int order) {
     pos = close + 1;
   }
   return order;
+}
+
+bool _cssMediaBlockApplies(String prelude) {
+  if (prelude.length <= 6) return false;
+  const keyword = 'media';
+  for (var i = 0; i < keyword.length; i++) {
+    var code = prelude.codeUnitAt(i + 1);
+    if (code >= 65 && code <= 90) code += 32;
+    if (code != keyword.codeUnitAt(i)) return false;
+  }
+  final after = prelude.codeUnitAt(6);
+  if (after != 32 && after != 9 && after != 10 && after != 13) return false;
+  final queries = _splitCssSelectorList(prelude.substring(6).trim());
+  if (queries == null) return false;
+  for (final query in queries) {
+    final tokens = <String>[];
+    var start = 0;
+    var hasFeature = false;
+    for (var i = 0; i <= query.length; i++) {
+      final atEnd = i == query.length;
+      final code = atEnd ? 32 : query.codeUnitAt(i);
+      if (code == 40 || code == 41) hasFeature = true;
+      if (code == 32 || code == 9 || code == 10 || code == 13) {
+        if (i > start) tokens.add(query.substring(start, i));
+        start = i + 1;
+      }
+    }
+    if (hasFeature || tokens.isEmpty) continue;
+    var negated = false;
+    var typeIndex = 0;
+    final first = tokens[0].toLowerCase();
+    if (tokens.length == 2 && (first == 'only' || first == 'not')) {
+      negated = first == 'not';
+      typeIndex = 1;
+    } else if (tokens.length != 1) {
+      continue;
+    }
+    final type = tokens[typeIndex].toLowerCase();
+    bool active;
+    if (type == 'screen' || type == 'all') {
+      active = true;
+    } else if (type == 'print' || type == 'speech') {
+      active = false;
+    } else {
+      continue;
+    }
+    if (negated) active = !active;
+    if (active) return true;
+  }
+  return false;
 }
 
 int _findCssAtRuleBoundary(String css, int start) {

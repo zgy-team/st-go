@@ -816,5 +816,64 @@ void main() {
         expect(html, isNot(contains(marker)), reason: marker);
       }
     });
+
+    test('同消息样式表屏幕媒体查询隐藏正文不泄漏，打印媒体不误隐藏', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '@media screen { .screen-hidden { display: none; } }'
+        '@media all { .all-hidden { visibility: hidden; } }'
+        '@media print { .print-visible { display: none; } }'
+        '@media not print { .not-print { opacity: 0; } }'
+        '@media print, screen { .list-screen { display: none; } }'
+        '@MEDIA ONLY SCREEN { .upper-screen { visibility: hidden; } }'
+        '</style>'
+        '<div class="screen-hidden">HIDE_SCREEN</div>'
+        '<div class="all-hidden">HIDE_ALL</div>'
+        '<div class="print-visible">SHOW_PRINT</div>'
+        '<div class="not-print">HIDE_NOT_PRINT</div>'
+        '<div class="list-screen">HIDE_LIST_SCREEN</div>'
+        '<div class="upper-screen">HIDE_UPPER_SCREEN</div>',
+      );
+      expect(html, contains('SHOW_PRINT'));
+      for (final marker in [
+        'HIDE_SCREEN',
+        'HIDE_ALL',
+        'HIDE_NOT_PRINT',
+        'HIDE_LIST_SCREEN',
+        'HIDE_UPPER_SCREEN',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+    });
+
+    test('嵌套媒体查询按有效屏幕分支递归，被打印块丢弃的内层不生效', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '@media screen {'
+        '  @media print { .nested-print { display: none; } }'
+        '  @media all { .nested-all { opacity: 0; } }'
+        '}'
+        '@media print {'
+        '  @media screen { .print-screen { display: none; } }'
+        '}'
+        '@media print { .print-only { display: none; } }'
+        '.after { display: none; }'
+        '</style>'
+        '<div class="nested-print">SHOW_NESTED_PRINT</div>'
+        '<div class="nested-all">HIDE_NESTED_ALL</div>'
+        '<div class="print-screen">SHOW_PRINT_SCREEN</div>'
+        '<div class="print-only">SHOW_PRINT_ONLY</div>'
+        '<div class="after">HIDE_AFTER</div>',
+      );
+      for (final marker in [
+        'SHOW_NESTED_PRINT',
+        'SHOW_PRINT_SCREEN',
+        'SHOW_PRINT_ONLY',
+      ]) {
+        expect(html, contains(marker));
+      }
+      expect(html, isNot(contains('HIDE_NESTED_ALL')));
+      expect(html, isNot(contains('HIDE_AFTER')));
+    });
   });
 }

@@ -1,0 +1,7 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go-wt-v1151/app/test/render_worker_test.dart
+00:00 +0: 测试环境默认同步适配器；显式 isolate 执行器为异步
+00:00 +1: isolate 渲染成功且同 key 并发请求去重
+00:00 +2: 慢正则超时销毁 worker，后续请求重建后仍可渲染
+00:00 +3: 渲染队列有界并拒绝超载任务
+00:00 +4: cancelAll 取消当前代次并丢弃迟到结果
+00:00 +5: All tests passed!

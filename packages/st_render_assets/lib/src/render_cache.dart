@@ -33,21 +33,34 @@ class RenderCache {
   /// `computeRequestKey(request)`）；输入变化时由调用方负责生成新 key，
   /// 避免同一未变化楼层在输入、滚动和列表重建时重复对整段正文做 FNV。
   DisplayResult renderWithKey(DisplayRequest request, String requestKey) {
-    final key = requestKey;
-    final existing = _entries.remove(key);
+    final existing = lookup(requestKey);
+    if (existing != null) return existing;
+    final result = renderDisplay(request);
+    storeComputed(requestKey, result);
+    return result;
+  }
+
+  /// 只读取并刷新 LRU；未命中计的 [misses] 由调用方决定是否异步渲染。
+  DisplayResult? lookup(String requestKey) {
+    final existing = _entries.remove(requestKey);
     if (existing != null) {
       // 重新插入到尾部，最近使用。
-      _entries[key] = existing;
+      _entries[requestKey] = existing;
       _hits++;
       return existing;
     }
     _misses++;
-    final result = renderDisplay(request);
-    _entries[key] = result;
+    return null;
+  }
+
+  /// 写入异步渲染或调用方计算出的结果；已存在的条目保持不动。
+  bool storeComputed(String requestKey, DisplayResult result) {
+    if (_entries.containsKey(requestKey)) return false;
+    _entries[requestKey] = result;
     while (_entries.length > capacity) {
       _entries.remove(_entries.keys.first);
     }
-    return result;
+    return true;
   }
 
   DisplayResult? peek(String requestKey) => _entries[requestKey];

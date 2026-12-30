@@ -238,5 +238,39 @@ void main() {
       );
       expect(cache.misses, 2);
     });
+
+    test('lookup 刷新 LRU 且只统计命中，不重新渲染未命中项', () {
+      final first = request('<content>FIRST</content>');
+      final second = request('<content>SECOND</content>');
+      final cache = RenderCache(capacity: 2);
+      final firstKey = computeRequestKey(first);
+      final secondKey = computeRequestKey(second);
+
+      final firstResult = renderDisplay(first);
+      expect(cache.lookup(firstKey), isNull);
+      expect(cache.misses, 1);
+      expect(cache.storeComputed(firstKey, firstResult), isTrue);
+      expect(cache.lookup(firstKey), same(firstResult));
+      expect(cache.hits, 1);
+
+      cache.seed(secondKey, renderDisplay(second));
+      expect(cache.lookup(firstKey), same(firstResult));
+      expect(cache.keys.toList(), [secondKey, firstKey]);
+      expect(cache.misses, 1);
+      expect(cache.hits, 2);
+    });
+
+    test('storeComputed 不覆盖已经命中或注入的结果', () {
+      final sample = request('<content>SAME_KEY</content>');
+      final key = computeRequestKey(sample);
+      final seeded = renderDisplay(sample);
+      final late = renderDisplay(request('<content>LATE_DIFFERENT</content>'));
+      final cache = RenderCache(capacity: 2);
+
+      expect(cache.storeComputed(key, seeded), isTrue);
+      expect(cache.storeComputed(key, late), isFalse);
+      expect(cache.peek(key), same(seeded));
+      expect(cache.length, 1);
+    });
   });
 }

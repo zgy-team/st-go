@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +11,7 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:st_client/st_client.dart';
 import 'package:st_go/core/app_db.dart';
 import 'package:st_go/core/device_profile.dart';
+import 'package:st_go/core/render_worker.dart';
 import 'package:st_go/core/repository.dart';
 import 'package:st_go/core/safe_markdown.dart';
 import 'package:st_go/core/session_store.dart';
@@ -18,6 +20,73 @@ import 'package:st_go/features/reader/reader_page.dart';
 import 'package:st_go/features/reader/chat_image.dart';
 import 'package:st_go/state/providers.dart';
 import 'package:st_protocol/st_protocol.dart';
+import 'package:st_render_assets/st_render_assets.dart';
+
+/// 首次异步渲染失败，重试成功后交给真实投影管线；用于验证中性错误与手动重试。
+class _FailOnceRenderer implements DisplayRenderer {
+  int calls = 0;
+
+  @override
+  bool get isSynchronous => false;
+
+  @override
+  DisplayResult? renderSync(DisplayRequest request) => null;
+
+  @override
+  Future<DisplayResult> render({
+    required String requestKey,
+    required DisplayRequest request,
+  }) async {
+    calls++;
+    if (calls == 1) throw const RenderJobTimeout('fixture');
+    return renderDisplay(request);
+  }
+
+  @override
+  void cancelAll() {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// 首个请求保持挂起，用于验证隐藏标签变化会 cancelAll 并开启新代次。
+class _CancelTrackingRenderer implements DisplayRenderer {
+  final List<Completer<DisplayResult>> _pending = [];
+  int calls = 0;
+  int cancelCalls = 0;
+
+  @override
+  bool get isSynchronous => false;
+
+  @override
+  DisplayResult? renderSync(DisplayRequest request) => null;
+
+  @override
+  Future<DisplayResult> render({
+    required String requestKey,
+    required DisplayRequest request,
+  }) {
+    calls++;
+    if (calls == 1) {
+      final completer = Completer<DisplayResult>();
+      _pending.add(completer);
+      return completer.future;
+    }
+    return Future<DisplayResult>.value(renderDisplay(request));
+  }
+
+  @override
+  void cancelAll() {
+    cancelCalls++;
+    for (final pending in _pending) {
+      if (!pending.isCompleted) pending.completeError(const RenderCancelled());
+    }
+    _pending.clear();
+  }
+
+  @override
+  Future<void> dispose() async => cancelAll();
+}
 
 class _RenderFakeClient extends SillyTavernClient {
   _RenderFakeClient({super.baseUrl = 'https://st.test'});
@@ -94,6 +163,22 @@ Future<void> _pumpUntil(
   fail('等待超时：$reason');
 }
 
+Future<void> _pumpUntilRealAsync(
+  WidgetTester tester,
+  bool Function() condition, {
+  String reason = 'condition',
+  int maxPumps = 400,
+}) async {
+  for (var i = 0; i < maxPumps; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 15)),
+    );
+    await tester.pump();
+    if (condition()) return;
+  }
+  fail('等待超时：$reason');
+}
+
 String _previewTextFor(WidgetTester tester, String prefix) {
   final matches = <String>[];
   for (final element in find.byType(RichText).evaluate()) {
@@ -127,6 +212,7 @@ Future<Widget> _scope({
   required SyncCoordinator coordinator,
   ReaderCacheBudget? budget,
   ChatImageCache? imageCache,
+  DisplayRenderer? renderer,
   Key? key,
   String avatar = 'alice.png',
   String baseUrl = 'https://st.test',
@@ -150,7 +236,7 @@ Future<Widget> _scope({
       ),
     ],
     child: MaterialApp(
-      home: ReaderPage(avatar: avatar, chat: 'chat1'),
+      home: ReaderPage(avatar: avatar, chat: 'chat1', renderer: renderer),
     ),
   );
 }
@@ -3160,6 +3246,223 @@ void main() {
       );
       expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
     } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Issue #5：真实 ReaderPage 接入 isolate 渲染并显示清洗后正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**ISOLATE_PAGE_OK**</content><div style="display:none">ISOLATE_HIDDEN_LEAK</div>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-isolate-page-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final renderer = IsolateDisplayRenderer(
+      jobTimeout: const Duration(seconds: 5),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+          renderer: renderer,
+        ),
+      );
+      await _pumpUntilRealAsync(
+        tester,
+        () => find
+            .textContaining('ISOLATE_PAGE_OK', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'isolate 渲染完成并显示正文',
+      );
+      expect(
+        find.textContaining('ISOLATE_HIDDEN_LEAK', findRichText: true),
+        findsNothing,
+        reason: '隔离渲染结果仍经过安全清洗，不能泄漏隐藏正文',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      await renderer.dispose();
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Issue #5：异步渲染失败显示中性错误并可手动重试，不泄漏原始正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody = '<content>**RETRY_SECRET_OK**</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-retry-page-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final renderer = _FailOnceRenderer();
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+          renderer: renderer,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find.textContaining('渲染超时').evaluate().isNotEmpty,
+        reason: '异步渲染超时显示中性错误',
+      );
+      expect(
+        find.textContaining('RETRY_SECRET_OK', findRichText: true),
+        findsNothing,
+        reason: '失败时不能把未经清洗的原始正文回退给界面',
+      );
+      expect(
+        find.byKey(const ValueKey('reader-render-error-0')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('reader-render-retry-0')));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('RETRY_SECRET_OK', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '手动重试后显示清洗正文',
+      );
+      expect(renderer.calls, 2);
+      expect(
+        find.textContaining('RETRY_SECRET_OK', findRichText: true),
+        findsOneWidget,
+      );
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
+  testWidgets('Issue #5：隐藏标签变化会取消挂起的旧代渲染并重新渲染', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**HIDDEN_TAG_UPDATE_OK**<secret>TAG_SECRET</secret></content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-render-cancel-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+    final renderer = _CancelTrackingRenderer();
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+          renderer: renderer,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            renderer.calls >= 1 &&
+            find
+                .byKey(const ValueKey('reader-render-pending-0'))
+                .evaluate()
+                .isNotEmpty,
+        reason: '首代异步渲染进入挂起状态',
+      );
+      expect(
+        find.textContaining('TAG_SECRET', findRichText: true),
+        findsNothing,
+        reason: '旧代渲染挂起时不能显示未清洗的原始正文',
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ReaderPage)),
+      );
+      await tester.runAsync(
+        () =>
+            container.read(readerHiddenTagsProvider.notifier).setTags('secret'),
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            renderer.calls >= 2 &&
+            find
+                .textContaining('HIDDEN_TAG_UPDATE_OK', findRichText: true)
+                .evaluate()
+                .isNotEmpty,
+        reason: '隐藏标签变化后新代渲染完成',
+      );
+      expect(
+        renderer.cancelCalls,
+        greaterThanOrEqualTo(1),
+        reason: '隐藏标签变化必须 cancelAll 旧代请求',
+      );
+      expect(
+        find.textContaining('TAG_SECRET', findRichText: true),
+        findsNothing,
+        reason: '新额外隐藏标签必须隐藏 secret 正文',
+      );
+      expect(
+        find.textContaining('HIDDEN_TAG_UPDATE_OK', findRichText: true),
+        findsOneWidget,
+      );
+    } finally {
+      await renderer.dispose();
       coordinator.dispose();
       await db.close();
       tempDir.deleteSync(recursive: true);

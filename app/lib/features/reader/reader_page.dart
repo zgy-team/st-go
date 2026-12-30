@@ -12,6 +12,7 @@ import '../../core/format.dart';
 import '../../core/app_db.dart';
 import '../../core/bookmarks.dart';
 import '../../core/reading_progress.dart';
+import '../../core/render_worker.dart';
 import '../../core/repository.dart';
 import '../../core/safe_markdown.dart';
 import '../../core/sync_coordinator.dart';
@@ -87,10 +88,14 @@ class ReaderPage extends ConsumerStatefulWidget {
     this.focusFloor,
     this.latest = false,
     this.focusBookmarkId,
+    this.renderer,
   });
 
   final String avatar;
   final String chat;
+
+  /// 测试可注入确定性渲染器或真实 isolate；生产默认见 [defaultDisplayRenderer]。
+  final DisplayRenderer? renderer;
 
   /// 深链要定位的楼层下标（0 = 第一楼）；null 表示不跳。
   final int? focusFloor;
@@ -127,6 +132,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   final Map<int, _RequestCacheEntry> _requestCache = {};
   int _requestKeyComputations = 0;
   late final int _cachePageSize;
+  late final DisplayRenderer _displayRenderer;
+  int _renderEpoch = 0;
+  final Set<String> _requestedRenderKeys = <String>{};
+  final Map<String, String> _renderFailures = <String, String>{};
+  DisplayRegexConfig _displayRenderRegex = const DisplayRegexConfig();
+  List<String> _displayRenderHiddenTags = const <String>[];
+  bool _disposed = false;
   DisplayRegexConfig _regex = const DisplayRegexConfig();
   String? _regexScope;
   List<String> _hiddenTags = const <String>[];
@@ -238,6 +250,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final capacity = ref.read(readerCacheBudgetProvider).renderCacheCapacity;
     _cachePageSize = capacity;
     _renderCache = RenderCache(capacity: capacity);
+    _displayRenderer = widget.renderer ?? defaultDisplayRenderer();
     _input.addListener(_onInputChanged);
     _itemPositions.itemPositions.addListener(_onVisiblePositionsChanged);
   }
@@ -270,6 +283,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _flushPendingRenderCache();
     _renderHydration = null;
     _itemPositions.itemPositions.removeListener(_onVisiblePositionsChanged);
+    _disposed = true;
+    _invalidateRenderJobs();
+    unawaited(_displayRenderer.dispose());
     _renderCache.clear();
     _tileCache.clear();
     _depthByIndex = const {};
@@ -504,6 +520,53 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     } on Object {
       // 持久化派生缓存失败不影响阅读；下次重新渲染可以再写入。
     }
+  }
+
+  /// 取消当前代次的全部隔离渲染请求并清空错误态；迟到的结果按 epoch 丢弃。
+  void _invalidateRenderJobs() {
+    _renderEpoch++;
+    _requestedRenderKeys.clear();
+    _renderFailures.clear();
+    _displayRenderer.cancelAll();
+  }
+
+  void _ensureAsyncRender(_RequestCacheEntry entry) {
+    if (_disposed || !_requestedRenderKeys.add(entry.key)) return;
+    unawaited(_runAsyncRender(entry));
+  }
+
+  Future<void> _runAsyncRender(_RequestCacheEntry entry) async {
+    final epoch = _renderEpoch;
+    try {
+      final result = await _displayRenderer.render(
+        requestKey: entry.key,
+        request: entry.request,
+      );
+      if (_disposed || !mounted || epoch != _renderEpoch) return;
+      final inserted = _renderCache.storeComputed(entry.key, result);
+      if (inserted) _queueRenderCachePersist(entry.key, result);
+      _requestedRenderKeys.remove(entry.key);
+      _renderFailures.remove(entry.key);
+      setState(() {});
+    } on RenderCancelled {
+      if (epoch == _renderEpoch) _requestedRenderKeys.remove(entry.key);
+    } on Object catch (error) {
+      if (_disposed || !mounted || epoch != _renderEpoch) return;
+      _requestedRenderKeys.remove(entry.key);
+      _renderFailures[entry.key] = error is RenderJobTimeout
+          ? '渲染超时，已终止本次排版'
+          : '正文渲染失败，请重试';
+      setState(() {});
+    }
+  }
+
+  void _retryRender(_RequestCacheEntry entry) {
+    if (!mounted) return;
+    setState(() {
+      _renderFailures.remove(entry.key);
+      _requestedRenderKeys.remove(entry.key);
+    });
+    _ensureAsyncRender(entry);
   }
 
   static bool _sameTags(List<String> a, List<String> b) {
@@ -1528,6 +1591,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _persistedRenderCacheEntries = 0;
     _messages = null;
     _depthByIndex = const {};
+    _invalidateRenderJobs();
     _renderCache.clear();
     _tileCache.clear();
     _requestCache.clear();
@@ -3066,6 +3130,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   Widget build(BuildContext context) {
     // 系统低内存时清空正文投影/渲染缓存；不重建数据、不打断当前阅读位置。
     ref.listen<int>(memoryPressureProvider, (_, _) {
+      _invalidateRenderJobs();
       _renderCache.clear();
       _tileCache.clear();
       _requestCache.clear();
@@ -3081,7 +3146,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     final globalTags = ref.watch(readerTagsProvider);
     final characterTags = ref.watch(readerCharacterTagsProvider(widget.avatar));
     final tags = characterTags ?? globalTags;
-    _hiddenTags = ref.watch(readerHiddenTagsProvider);
+    final hiddenTags = ref.watch(readerHiddenTagsProvider);
+    if (!_sameTags(_displayRenderHiddenTags, hiddenTags)) {
+      _displayRenderHiddenTags = List<String>.of(hiddenTags);
+      _invalidateRenderJobs();
+      _renderCache.clear();
+      _tileCache.clear();
+      _requestCache.clear();
+      _clearSearchMemo();
+    }
+    _hiddenTags = hiddenTags;
     final regexAsync = ref.watch(displayRegexProvider);
     final session = ref.watch(sessionProvider);
     if (!identical(session, _imageGuardSession)) {
@@ -3103,6 +3177,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     if (scope != _regexScope) {
       _regexScope = scope;
       _regex = const DisplayRegexConfig();
+      _displayRenderRegex = _regex;
+      _invalidateRenderJobs();
       _renderCache.clear();
       _tileCache.clear();
       _requestCache.clear();
@@ -3112,6 +3188,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     // 成功返回时，hasValue 仍为真，绝不能把上一账号的显示正则套到当前正文。
     if (regexAsync is AsyncData<DisplayRegexConfig>) {
       _regex = regexAsync.requireValue;
+    }
+    if (!identical(_displayRenderRegex, _regex)) {
+      _displayRenderRegex = _regex;
+      _invalidateRenderJobs();
+      _renderCache.clear();
+      _tileCache.clear();
+      _requestCache.clear();
+      _clearSearchMemo();
     }
     final regex = _regex;
     final immersive = _immersive && messages != null;
@@ -3296,24 +3380,70 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                           tags,
                                           regex,
                                         );
-                                        // 始终通过 renderWithKey 取结果：命中时它负责
-                                        // 刷新 LRU 与命中计数；peek 只用来判断是否为
-                                        // 新渲染，决定是否需要排队落盘。
-                                        final hadCached =
-                                            _renderCache.peek(
-                                              requestEntry.key,
-                                            ) !=
-                                            null;
-                                        final result = _renderCache
-                                            .renderWithKey(
-                                              requestEntry.request,
-                                              requestEntry.key,
-                                            );
-                                        if (!hadCached) {
-                                          _queueRenderCachePersist(
+                                        final DisplayResult result;
+                                        if (_displayRenderer.isSynchronous) {
+                                          // 主机测试同步别名：命中时刷新 LRU 与命中
+                                          // 计数，未命中时落盘。
+                                          final hadCached =
+                                              _renderCache.peek(
+                                                requestEntry.key,
+                                              ) !=
+                                              null;
+                                          result = _renderCache.renderWithKey(
+                                            requestEntry.request,
                                             requestEntry.key,
-                                            result,
                                           );
+                                          if (!hadCached) {
+                                            _queueRenderCachePersist(
+                                              requestEntry.key,
+                                              result,
+                                            );
+                                          }
+                                        } else {
+                                          final cached = _renderCache.peek(
+                                            requestEntry.key,
+                                          );
+                                          if (cached != null) {
+                                            result = _renderCache.lookup(
+                                              requestEntry.key,
+                                            )!;
+                                          } else {
+                                            final failure =
+                                                _renderFailures[requestEntry
+                                                    .key];
+                                            if (failure != null) {
+                                              return _RenderStateTile(
+                                                key: ValueKey(
+                                                  'reader-render-error-${m.index}',
+                                                ),
+                                                title: m.name,
+                                                message: failure,
+                                                retryKey: ValueKey(
+                                                  'reader-render-retry-${m.index}',
+                                                ),
+                                                onRetry: () =>
+                                                    _retryRender(requestEntry),
+                                              );
+                                            }
+                                            if (!_requestedRenderKeys.contains(
+                                              requestEntry.key,
+                                            )) {
+                                              // 首次真正未命中才计数；等待与重绘
+                                              // 不重复增加 misses，也不重复派发。
+                                              _renderCache.lookup(
+                                                requestEntry.key,
+                                              );
+                                              _ensureAsyncRender(requestEntry);
+                                            }
+                                            return _RenderStateTile(
+                                              key: ValueKey(
+                                                'reader-render-pending-${m.index}',
+                                              ),
+                                              title: m.name,
+                                              message: '正在排版…',
+                                              loading: true,
+                                            );
+                                          }
                                         }
                                         final imageSlots = result.missingBody
                                             ? const <String?>[]
@@ -3386,6 +3516,73 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                       _buildComposer(),
                   ],
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 隔离渲染尚未完成或失败时的中性占位：绝不展示未经清洗的原文。
+class _RenderStateTile extends StatelessWidget {
+  const _RenderStateTile({
+    super.key,
+    required this.title,
+    required this.message,
+    this.loading = false,
+    this.retryKey,
+    this.onRetry,
+  });
+
+  final String title;
+  final String message;
+  final bool loading;
+  final Key? retryKey;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (loading)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              Icon(Icons.text_snippet_outlined, color: scheme.outline),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    message,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            if (onRetry != null)
+              TextButton(
+                key: retryKey,
+                onPressed: onRetry,
+                child: const Text('重试'),
+              ),
+          ],
         ),
       ),
     );

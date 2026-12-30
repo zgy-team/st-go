@@ -1,0 +1,7 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go-wt-v1151/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #5：真实 ReaderPage 接入 isolate 渲染并显示清洗后正文
+00:01 +1: Issue #5：异步渲染失败显示中性错误并可手动重试，不泄漏原始正文
+00:01 +2: Issue #5：隐藏标签变化会取消挂起的旧代渲染并重新渲染
+00:01 +3: (tearDownAll)
+00:01 +3: All tests passed!

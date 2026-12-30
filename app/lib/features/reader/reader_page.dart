@@ -23,6 +23,7 @@ import 'chat_image.dart';
 import 'export_sheet.dart';
 import 'floor_actions.dart';
 import 'search.dart';
+import 'search_worker.dart';
 import 'swipe.dart';
 
 /// 供回归测试确认快照更新时只重建受影响楼层（仅 debug/测试断言内累加）。
@@ -89,6 +90,7 @@ class ReaderPage extends ConsumerStatefulWidget {
     this.latest = false,
     this.focusBookmarkId,
     this.renderer,
+    this.searchExecutor,
   });
 
   final String avatar;
@@ -96,6 +98,9 @@ class ReaderPage extends ConsumerStatefulWidget {
 
   /// 测试可注入确定性渲染器或真实 isolate；生产默认见 [defaultDisplayRenderer]。
   final DisplayRenderer? renderer;
+
+  /// 测试可注入确定性搜索执行器或真实 isolate；生产默认见 [defaultReaderSearchExecutor]。
+  final ReaderSearchExecutor? searchExecutor;
 
   /// 深链要定位的楼层下标（0 = 第一楼）；null 表示不跳。
   final int? focusFloor;
@@ -133,6 +138,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   int _requestKeyComputations = 0;
   late final int _cachePageSize;
   late final DisplayRenderer _displayRenderer;
+  late final ReaderSearchExecutor _searchExecutor;
   int _renderEpoch = 0;
   final Set<String> _requestedRenderKeys = <String>{};
   final Map<String, String> _renderFailures = <String, String>{};
@@ -156,14 +162,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   bool _jumpToFloorDialogOpen = false;
   final Map<int, int> _swipeView = {};
 
-  /// 搜索显示文本按楼层缓存：显示正则投影/清洗只在消息列表、标签、正则或
-  /// swipe 视图变化后重算一次，同一快照里改查询词只重新搜索与截取摘要。
-  List<ChatMessage>? _searchMemoMessages;
-  List<String>? _searchMemoTags;
-  List<String>? _searchMemoHiddenTags;
-  DisplayRegexConfig? _searchMemoRegex;
-  Map<int, int> _searchMemoSwipes = const {};
-  final Map<int, String> _searchMemo = {};
+  /// Issue #5：搜索投影与匹配在后台 isolate 或测试同步适配器中执行。
+  /// 以下只是输入/结果快照，UI build 不再调用同步 renderDisplay。
+  List<ChatMessage>? _searchInputMessages;
+  List<String>? _searchInputTags;
+  List<String>? _searchInputHiddenTags;
+  DisplayRegexConfig? _searchInputRegex;
+  Map<int, int> _searchInputSwipes = const {};
+  Map<int, int>? _searchInputDepthByIndex;
+  String _searchInputQuery = '';
+  String _searchInputChatKey = '';
+  String _searchInputCharacterName = '';
+  int _searchGeneration = 0;
+  List<MessageMatch>? _searchResults;
+  bool _searchFailed = false;
 
   /// 缓存窗口：只常驻最新一页，[_windowStart] 指向最旧已加载楼层的下标。
   /// 在线快照仍全量替换；旧楼层只在用户向上滚动、搜索、导出或深链时按需补齐。
@@ -251,6 +263,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _cachePageSize = capacity;
     _renderCache = RenderCache(capacity: capacity);
     _displayRenderer = widget.renderer ?? defaultDisplayRenderer();
+    _searchExecutor = widget.searchExecutor ?? defaultReaderSearchExecutor();
     _input.addListener(_onInputChanged);
     _itemPositions.itemPositions.addListener(_onVisiblePositionsChanged);
   }
@@ -286,6 +299,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _disposed = true;
     _invalidateRenderJobs();
     unawaited(_displayRenderer.dispose());
+    _clearSearchMemo();
+    unawaited(_searchExecutor.dispose());
     _renderCache.clear();
     _tileCache.clear();
     _depthByIndex = const {};
@@ -2836,56 +2851,138 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _scheduleReadingProgressSave(force: true);
   }
 
-  static final RegExp _searchHtmlTag = RegExp(r'<[^>]*>');
-
   void _clearSearchMemo() {
-    _searchMemoMessages = null;
-    _searchMemoTags = null;
-    _searchMemoHiddenTags = null;
-    _searchMemoRegex = null;
-    _searchMemoSwipes = const {};
-    _searchMemo.clear();
+    _searchGeneration++;
+    _searchExecutor.cancel();
+    _searchInputMessages = null;
+    _searchInputTags = null;
+    _searchInputHiddenTags = null;
+    _searchInputRegex = null;
+    _searchInputSwipes = const {};
+    _searchInputDepthByIndex = null;
+    _searchInputQuery = '';
+    _searchInputChatKey = '';
+    _searchInputCharacterName = '';
+    _searchResults = null;
+    _searchFailed = false;
   }
 
-  bool _searchMemoMatches(
+  bool _searchInputsMatch(
     List<ChatMessage> messages,
     List<String> tags,
-    DisplayRegexConfig regex,
-  ) {
-    if (!identical(_searchMemoMessages, messages) ||
-        !identical(_searchMemoTags, tags) ||
-        !identical(_searchMemoHiddenTags, _hiddenTags) ||
-        !identical(_searchMemoRegex, regex) ||
-        _searchMemoSwipes.length != _swipeView.length) {
+    DisplayRegexConfig regex, {
+    required String query,
+    required String chatKey,
+    required String characterName,
+  }) {
+    if (_searchInputQuery != query ||
+        _searchInputChatKey != chatKey ||
+        _searchInputCharacterName != characterName ||
+        !identical(_searchInputMessages, messages) ||
+        !identical(_searchInputTags, tags) ||
+        !identical(_searchInputHiddenTags, _hiddenTags) ||
+        !identical(_searchInputRegex, regex) ||
+        !identical(_searchInputDepthByIndex, _depthByIndex) ||
+        _searchInputSwipes.length != _swipeView.length) {
       return false;
     }
-    for (final entry in _searchMemoSwipes.entries) {
+    for (final entry in _searchInputSwipes.entries) {
       if (_swipeView[entry.key] != entry.value) return false;
+    }
+    for (final entry in _swipeView.entries) {
+      if (_searchInputSwipes[entry.key] != entry.value) return false;
     }
     return true;
   }
 
-  /// 搜索只读取当前楼层、当前 swipe、当前标签与显示正则生成的显示文本。
-  /// 缺失正文返回空串：显示提示语不是聊楼内容，不能被搜索命中。
-  String _searchDisplayText(
-    ChatMessage m,
+  ReaderSearchRequest _searchRequestFor(
+    List<ChatMessage> messages,
+    List<String> tags,
+    DisplayRegexConfig regex,
+    String query,
+  ) {
+    return ReaderSearchRequest(
+      messages: messages,
+      query: query,
+      swipeView: Map<int, int>.of(_swipeView),
+      tags: tags,
+      hiddenTags: _hiddenTags,
+      regex: regex,
+      characterName: _characterName,
+      depthByIndex: _depthByIndex,
+      chatKey: '${widget.avatar}|${widget.chat}',
+    );
+  }
+
+  /// 返回当前查询的命中；同步测试适配器立即给出，生产 isolate 未完成时返回 null。
+  /// 输入或查询变化会取消旧代次，迟到结果不能覆盖当前视图。
+  List<MessageMatch>? _ensureSearch(
+    List<ChatMessage> messages,
     List<String> tags,
     DisplayRegexConfig regex,
   ) {
-    final shown = _swipeView[m.index] ?? initialSwipeIndex(m);
-    final result = renderDisplay(_requestFor(m, shown, tags, regex));
-    if (result.missingBody) return '';
-    var text = result.text.replaceAll('<div data-bbi-slot=""></div>', ' ');
-    if (result.mode == DisplayRenderMode.html) {
-      text = text.replaceAll(_searchHtmlTag, ' ');
+    final query = _search.text.trim();
+    final chatKey = '${widget.avatar}|${widget.chat}';
+    if (_searchInputsMatch(
+      messages,
+      tags,
+      regex,
+      query: query,
+      chatKey: chatKey,
+      characterName: _characterName,
+    )) {
+      return _searchResults;
     }
-    return text
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&amp;', '&');
+    _searchGeneration++;
+    final generation = _searchGeneration;
+    _searchExecutor.cancel();
+    _searchInputMessages = messages;
+    _searchInputTags = tags;
+    _searchInputHiddenTags = _hiddenTags;
+    _searchInputRegex = regex;
+    _searchInputSwipes = Map<int, int>.of(_swipeView);
+    _searchInputDepthByIndex = _depthByIndex;
+    _searchInputQuery = query;
+    _searchInputChatKey = chatKey;
+    _searchInputCharacterName = _characterName;
+    _searchResults = null;
+    _searchFailed = false;
+    final request = _searchRequestFor(messages, tags, regex, query);
+    if (_searchExecutor.isSynchronous) {
+      try {
+        final sync = _searchExecutor.searchSync(request);
+        if (sync != null) {
+          if (!mounted || generation != _searchGeneration) return null;
+          _searchResults = sync;
+          return sync;
+        }
+      } on Object {
+        if (!mounted || generation != _searchGeneration) return null;
+        _searchFailed = true;
+        return null;
+      }
+    }
+    unawaited(_runSearch(request, generation));
+    return null;
+  }
+
+  Future<void> _runSearch(ReaderSearchRequest request, int generation) async {
+    try {
+      final results = await _searchExecutor.search(request);
+      if (!mounted || _disposed || generation != _searchGeneration) return;
+      setState(() {
+        _searchResults = results;
+        _searchFailed = false;
+      });
+    } on ReaderSearchCancelled {
+      // 用户继续输入、关闭搜索或离页时旧代次被取消，忽略即可。
+    } on Object {
+      if (!mounted || _disposed || generation != _searchGeneration) return;
+      setState(() {
+        _searchResults = null;
+        _searchFailed = true;
+      });
+    }
   }
 
   Widget _buildSearchResults(
@@ -2893,25 +2990,30 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     List<String> tags,
     DisplayRegexConfig regex,
   ) {
-    if (!_searchMemoMatches(messages, tags, regex)) {
-      _searchMemoMessages = messages;
-      _searchMemoTags = tags;
-      _searchMemoHiddenTags = _hiddenTags;
-      _searchMemoRegex = regex;
-      _searchMemoSwipes = Map<int, int>.of(_swipeView);
-      _searchMemo.clear();
+    final results = _ensureSearch(messages, tags, regex);
+    if (_searchFailed) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const EmptyHint('搜索失败，请重试'),
+            TextButton(
+              key: const ValueKey('reader-search-retry'),
+              onPressed: () => setState(_clearSearchMemo),
+              child: const Text('重试'),
+            ),
+          ],
+        ),
+      );
     }
-    final matches = searchMessages(
-      messages,
-      _search.text,
-      displayText: (m) {
-        final cached = _searchMemo[m.index];
-        if (cached != null) return cached;
-        final text = _searchDisplayText(m, tags, regex);
-        _searchMemo[m.index] = text;
-        return text;
-      },
-    );
+    if (results == null) {
+      return const Center(
+        child: CircularProgressIndicator(
+          key: ValueKey('reader-search-loading'),
+        ),
+      );
+    }
+    final matches = results;
     if (matches.isEmpty) {
       return const EmptyHint('本地快照里没有找到这个词');
     }
@@ -3305,10 +3407,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                 : IconButton(
                                     tooltip: '清除',
                                     icon: const Icon(Icons.clear),
-                                    onPressed: () => setState(_search.clear),
+                                    onPressed: () {
+                                      _clearSearchMemo();
+                                      setState(_search.clear);
+                                    },
                                   ),
                           ),
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (value) {
+                            if (value.trim().isEmpty) _clearSearchMemo();
+                            setState(() {});
+                          },
                         ),
                       ),
                     Expanded(

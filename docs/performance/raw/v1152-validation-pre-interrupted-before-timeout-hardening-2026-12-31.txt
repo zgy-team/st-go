@@ -1,0 +1,39 @@
+===== st_protocol pub get
+===== st_protocol analyze
+Analyzing st_protocol...
+No issues found!
+===== st_protocol test round 1
+00:00 +24: All tests passed!
+===== st_protocol test round 2
+00:00 +24: All tests passed!
+===== st_protocol test round 3
+00:00 +24: All tests passed!
+===== st_client pub get
+===== st_client analyze
+Analyzing st_client...
+No issues found!
+===== st_client test round 1
+00:02 +52: All tests passed!
+===== st_client test round 2
+00:02 +52: All tests passed!
+===== st_client test round 3
+00:02 +52: All tests passed!
+===== st_render_assets pub get
+===== st_render_assets analyze
+Analyzing st_render_assets...
+No issues found!
+===== st_render_assets test round 1
+00:00 +239: All tests passed!
+===== st_render_assets test round 2
+00:00 +239: All tests passed!
+===== st_render_assets test round 3
+00:00 +239: All tests passed!
+===== app flutter pub get
+===== app flutter analyze
+Analyzing app...                                                
+No issues found! (ran in 4.6s)
+===== app flutter test round 1
+02:23 +469: All tests passed!
+===== app flutter test round 2
+02:16 +469: All tests passed!
+===== app flutter test round 3

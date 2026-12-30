@@ -1,0 +1,35 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart
+00:00 +0: searchReaderMessages 只匹配当前显示正文并按楼层顺序返回摘要
+00:00 +0 -1: searchReaderMessages 只匹配当前显示正文并按楼层顺序返回摘要 [E]
+  Bad state: No element
+  dart:core                           List.single
+  test\search_worker_test.dart 59:22  main.<fn>
+  
+00:00 +0 -1: searchReaderMessages 与同步 searchMessages 回调语义一致
+00:00 +1 -1: 真实 isolate 搜索：返回可见命中且不依赖 UI isolate 同步结果
+00:00 +2 -1: 取消搜索：旧请求以 ReaderSearchCancelled 结束，迟到结果不回调
+00:00 +2 -2: 取消搜索：旧请求以 ReaderSearchCancelled 结束，迟到结果不回调 [E]
+  Expected: <200>
+    Actual: <0>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\search_worker_test.dart 121:5                  main.<fn>
+  
+00:00 +2 -2: 新查询替换旧查询：旧任务取消，新任务返回自己的结果
+00:00 +2 -3: 新查询替换旧查询：旧任务取消，新任务返回自己的结果 [E]
+  Expected: [140]
+    Actual: MappedListIterable<MessageMatch, int>:[]
+     Which: at location [0] is MappedListIterable<MessageMatch, int>:[] which shorter than expected
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\search_worker_test.dart 139:5                  main.<fn>
+  
+00:00 +2 -3: dispose 后拒绝新搜索并取消活动任务
+00:00 +3 -3: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: searchReaderMessages 只匹配当前显示正文并按楼层顺序返回摘要
+  T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: 取消搜索：旧请求以 ReaderSearchCancelled 结束，迟到结果不回调
+  T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: 新查询替换旧查询：旧任务取消，新任务返回自己的结果

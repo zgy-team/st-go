@@ -1,0 +1,8 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart
+00:00 +0: searchReaderMessages 只匹配当前显示正文并按楼层顺序返回摘要
+00:00 +1: searchReaderMessages 与同步 searchMessages 回调语义一致
+00:00 +2: 真实 isolate 搜索：返回可见命中且不依赖 UI isolate 同步结果
+00:00 +3: 取消搜索：旧请求以 ReaderSearchCancelled 结束，迟到结果不回调
+00:00 +4: 新查询替换旧查询：旧任务取消，新任务返回自己的结果
+00:00 +5: dispose 后拒绝新搜索并取消活动任务
+00:00 +6: All tests passed!

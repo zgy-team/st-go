@@ -1,0 +1,14 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart
+00:00 +0: T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: searchReaderMessages 只匹配当前显示正文并按楼层顺序返回摘要
+00:00 +1: T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: searchReaderMessages 与同步 searchMessages 回调语义一致
+00:00 +2: T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: 真实 isolate 搜索：返回可见命中且不依赖 UI isolate 同步结果
+00:00 +3: T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: 真实 isolate 搜索超时显式失败，不挂起 UI 调用方
+00:00 +4: T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: 取消搜索：旧请求以 ReaderSearchCancelled 结束，迟到结果不回调
+00:00 +5: T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: 新查询替换旧查询：旧任务取消，新任务返回自己的结果
+00:00 +6: T:/Github/SillyTavern/APP/st-go/app/test/search_worker_test.dart: dispose 后拒绝新搜索并取消活动任务
+00:01 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_search_worker_test.dart: (setUpAll)
+00:02 +7: T:/Github/SillyTavern/APP/st-go/app/test/reader_search_worker_test.dart: 真实 ReaderPage：异步搜索先显示加载，结果返回后展示摘要
+00:03 +8: T:/Github/SillyTavern/APP/st-go/app/test/reader_search_worker_test.dart: 真实 ReaderPage：新查询取消旧任务，迟到旧结果不能覆盖当前结果
+00:03 +9: T:/Github/SillyTavern/APP/st-go/app/test/reader_search_worker_test.dart: 真实 ReaderPage：搜索失败显示中性错误并可手动重试
+00:04 +10: T:/Github/SillyTavern/APP/st-go/app/test/reader_search_worker_test.dart: (tearDownAll)
+00:04 +10: All tests passed!

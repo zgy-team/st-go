@@ -1,0 +1,4 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/v1152_bench_test.dart
+00:00 +0: v1152 search worker host benchmark
+BENCH v1152 sync_ms=[92.425, 72.638, 71.079] isolate_total_ms=[81.671, 70.688, 67.965] isolate_max_eventloop_gap_ms=[12.443, 11.167, 11.423]
+00:00 +1: All tests passed!

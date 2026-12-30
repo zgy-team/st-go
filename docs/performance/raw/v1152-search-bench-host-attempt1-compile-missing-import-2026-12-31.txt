@@ -1,0 +1,27 @@
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dio 5.11.1 (5.12.0 available)
+  dio_web_adapter 2.2.2 (2.2.3 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  petitparser 7.3.0 (7.4.0 available)
+  test_api 0.7.14 (0.7.16 available)
+  xml 7.2.0 (7.4.0 available)
+Got dependencies!
+8 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/v1152_bench_test.dart
+test/v1152_bench_test.dart:26:16: Error: Couldn't find constructor 'DisplayRegexConfig'.
+  regex: const DisplayRegexConfig(),
+               ^^^^^^^^^^^^^^^^^^
+00:00 +0 -1: loading T:/Github/SillyTavern/APP/st-go/app/test/v1152_bench_test.dart [E]
+  Failed to load "T:/Github/SillyTavern/APP/st-go/app/test/v1152_bench_test.dart":
+  Compilation failed for testPath=T:/Github/SillyTavern/APP/st-go/app/test/v1152_bench_test.dart: test/v1152_bench_test.dart:26:16: Error: Couldn't find constructor 'DisplayRegexConfig'.
+    regex: const DisplayRegexConfig(),
+                 ^^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/v1152_bench_test.dart: loading T:/Github/SillyTavern/APP/st-go/app/test/v1152_bench_test.dart

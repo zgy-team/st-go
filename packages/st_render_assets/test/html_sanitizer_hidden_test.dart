@@ -1018,5 +1018,126 @@ void main() {
       expect(html, contains('SHOW_SIBLING'));
       expect(html, isNot(contains('HIDE_AFTER')));
     });
+
+    test('同消息结构伪类选择器隐藏正文不泄漏，nth 计数忽略文本节点', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.fl > li:first-child { display: none; }'
+        '.ol > li:nth-child(odd) { display: none; }'
+        '.mx > p:first-of-type { display: none; }'
+        '.mx > p:nth-of-type(2) { display: none; }'
+        '.mx > span:nth-of-type(2) { visibility: hidden; }'
+        '.neg > i:nth-child(-n + 2) { display: none; }'
+        '.three > i:nth-child(3n - 1) { display: none; }'
+        '.ev > i:nth-child(EVEN) { display: none; }'
+        '.nz > i:nth-child(0) { display: none; }'
+        '.one > i:nth-child(1n+0) { display: none; }'
+        '.nf > li:not(:first-child) { display: none; }'
+        '.spec > li:first-child { display: none; }'
+        '.spec > li.keep { display: block; }'
+        '</style>'
+        '<ul class="fl"><li>HIDE_FL1</li><li>SHOW_FL2</li>'
+        '<li>SHOW_FL3</li></ul>'
+        '<ul class="ol"><li>HIDE_OL1</li>text<!-- note -->'
+        '<li>SHOW_OL2</li><li>HIDE_OL3</li><li>SHOW_OL4</li>'
+        '<li>HIDE_OL5</li></ul>'
+        '<div class="mx"><span>SHOW_MX_S1</span><p>HIDE_MX_P1</p>'
+        '<span>HIDE_MX_S2</span><p>HIDE_MX_P2</p>'
+        '<p>SHOW_MX_P3</p></div>'
+        '<div class="neg"><i>HIDE_NEG1</i><i>HIDE_NEG2</i>'
+        '<i>SHOW_NEG3</i><i>SHOW_NEG4</i></div>'
+        '<div class="three"><i>SHOW_TH1</i><i>HIDE_TH2</i>'
+        '<i>SHOW_TH3</i><i>SHOW_TH4</i><i>HIDE_TH5</i>'
+        '<i>SHOW_TH6</i></div>'
+        '<div class="ev"><i>SHOW_EV1</i><i>HIDE_EV2</i>'
+        '<i>SHOW_EV3</i><i>HIDE_EV4</i></div>'
+        '<div class="nz"><i>SHOW_NZ1</i><i>SHOW_NZ2</i></div>'
+        '<div class="one"><i>HIDE_ONE1</i><i>HIDE_ONE2</i></div>'
+        '<ul class="nf"><li>SHOW_NF1</li><li>HIDE_NF2</li>'
+        '<li>HIDE_NF3</li></ul>'
+        '<ul class="spec"><li class="keep">SHOW_SPEC_KEEP</li>'
+        '<li>SHOW_SPEC2</li></ul>',
+      );
+      for (final marker in [
+        'SHOW_FL2',
+        'SHOW_FL3',
+        'SHOW_OL2',
+        'SHOW_OL4',
+        'SHOW_MX_S1',
+        'SHOW_MX_P3',
+        'SHOW_NEG3',
+        'SHOW_NEG4',
+        'SHOW_TH1',
+        'SHOW_TH3',
+        'SHOW_TH4',
+        'SHOW_TH6',
+        'SHOW_EV1',
+        'SHOW_EV3',
+        'SHOW_NZ1',
+        'SHOW_NZ2',
+        'SHOW_NF1',
+        'SHOW_SPEC_KEEP',
+        'SHOW_SPEC2',
+      ]) {
+        expect(html, contains(marker), reason: marker);
+      }
+      for (final marker in [
+        'HIDE_FL1',
+        'HIDE_OL1',
+        'HIDE_OL3',
+        'HIDE_OL5',
+        'HIDE_MX_P1',
+        'HIDE_MX_S2',
+        'HIDE_MX_P2',
+        'HIDE_NEG1',
+        'HIDE_NEG2',
+        'HIDE_TH2',
+        'HIDE_TH5',
+        'HIDE_EV2',
+        'HIDE_EV4',
+        'HIDE_ONE1',
+        'HIDE_ONE2',
+        'HIDE_NF2',
+        'HIDE_NF3',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+      expect(html, isNot(contains('<style')));
+    });
+
+    test('逆向/过滤结构伪类、动态伪类与畸形 nth 参数保守跳过，不误隐藏', () {
+      final html = sanitizeHtml(
+        '<style>'
+        'li:last-child { display: none; }'
+        'li:only-child { display: none; }'
+        'i:nth-last-child(1) { display: none; }'
+        'i:nth-last-of-type(1) { display: none; }'
+        'div:nth-child(2n+1 of .x) { display: none; }'
+        'p:nth-child(2n++1) { display: none; }'
+        'b:empty { display: none; }'
+        'b:hover:first-child { display: none; }'
+        '</style>'
+        '<ul><li>SHOW_LAST1</li><li>SHOW_LAST2</li></ul>'
+        '<div><i>SHOW_NLAST1</i><i>SHOW_NLAST2</i></div>'
+        '<div><div class="x">SHOW_OF1</div><div>SHOW_OF2</div></div>'
+        '<div><p>SHOW_BAD1</p><p>SHOW_BAD2</p></div>'
+        '<div><b>SHOW_EMPTY</b><b>SHOW_HOVER</b></div>',
+      );
+      for (final marker in [
+        'SHOW_LAST1',
+        'SHOW_LAST2',
+        'SHOW_NLAST1',
+        'SHOW_NLAST2',
+        'SHOW_OF1',
+        'SHOW_OF2',
+        'SHOW_BAD1',
+        'SHOW_BAD2',
+        'SHOW_EMPTY',
+        'SHOW_HOVER',
+      ]) {
+        expect(html, contains(marker), reason: marker);
+      }
+      expect(html, isNot(contains('<style')));
+    });
   });
 }

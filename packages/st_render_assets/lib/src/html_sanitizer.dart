@@ -764,16 +764,28 @@ class _CssAttributeSelector {
   final bool ignoreCase;
 }
 
-enum _CssPseudoKind { isKind, whereKind, notKind }
+enum _CssPseudoKind { isKind, whereKind, notKind, structuralKind }
+
+enum _CssStructuralPseudo { firstChild, firstOfType, nthChild, nthOfType }
 
 class _CssPseudoClass {
-  const _CssPseudoClass(this.kind, this.selectors);
+  const _CssPseudoClass(
+    this.kind,
+    this.selectors, {
+    this.structural,
+    this.step = 0,
+    this.offset = 0,
+  });
 
   final _CssPseudoKind kind;
   final List<_CssComplexSelector> selectors;
+  final _CssStructuralPseudo? structural;
+  final int step;
+  final int offset;
 
   int get specificity {
     if (kind == _CssPseudoKind.whereKind) return 0;
+    if (kind == _CssPseudoKind.structuralKind) return 10;
     var max = 0;
     for (final selector in selectors) {
       final value = selector.specificity;
@@ -1242,7 +1254,7 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
   while (i < s.length) {
     final marker = s.codeUnitAt(i);
     if (marker == 58) {
-      final parsed = _parseCssFunctionalPseudo(s, i + 1, depth);
+      final parsed = _parseCssPseudo(s, i + 1, depth);
       if (parsed == null) return null;
       pseudos.add(parsed.$1);
       i = parsed.$2;
@@ -1289,11 +1301,7 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
   );
 }
 
-(_CssPseudoClass, int)? _parseCssFunctionalPseudo(
-  String s,
-  int start,
-  int depth,
-) {
+(_CssPseudoClass, int)? _parseCssPseudo(String s, int start, int depth) {
   if (start >= s.length || s.codeUnitAt(start) == 58) return null;
   if (!_isCssNameStart(s.codeUnitAt(start))) return null;
   var i = start + 1;
@@ -1301,6 +1309,42 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
     i++;
   }
   final name = s.substring(start, i).toLowerCase();
+  final structural = switch (name) {
+    'first-child' => _CssStructuralPseudo.firstChild,
+    'first-of-type' => _CssStructuralPseudo.firstOfType,
+    'nth-child' => _CssStructuralPseudo.nthChild,
+    'nth-of-type' => _CssStructuralPseudo.nthOfType,
+    _ => null,
+  };
+  if (structural != null) {
+    if (structural == _CssStructuralPseudo.firstChild ||
+        structural == _CssStructuralPseudo.firstOfType) {
+      if (i < s.length && s.codeUnitAt(i) == 40) return null;
+      return (
+        _CssPseudoClass(
+          _CssPseudoKind.structuralKind,
+          const [],
+          structural: structural,
+        ),
+        i,
+      );
+    }
+    if (i >= s.length || s.codeUnitAt(i) != 40) return null;
+    final close = _findCssParenClose(s, i);
+    if (close < 0) return null;
+    final formula = _parseCssAnPlusB(s.substring(i + 1, close));
+    if (formula == null) return null;
+    return (
+      _CssPseudoClass(
+        _CssPseudoKind.structuralKind,
+        const [],
+        structural: structural,
+        step: formula.$1,
+        offset: formula.$2,
+      ),
+      close + 1,
+    );
+  }
   final kind = switch (name) {
     'is' => _CssPseudoKind.isKind,
     'where' => _CssPseudoKind.whereKind,
@@ -1322,6 +1366,83 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
     selectors.add(selector);
   }
   return (_CssPseudoClass(kind, selectors), close + 1);
+}
+
+// 解析 An+B（odd/even/纯整数/An+B）；拒绝 of 过滤子句、畸形符号或空白。
+// 正向结构伪类只需已处理的兄弟，流式清洗无需回扫未来元素。
+(int, int)? _parseCssAnPlusB(String raw) {
+  final s = raw.trim().toLowerCase();
+  if (s.isEmpty) return null;
+  if (s == 'odd') return (2, 1);
+  if (s == 'even') return (2, 0);
+  var i = 0;
+  var sign = 1;
+  final first = s.codeUnitAt(0);
+  if (first == 43 || first == 45) {
+    if (first == 45) sign = -1;
+    i++;
+  }
+  final digitsStart = i;
+  while (i < s.length) {
+    final c = s.codeUnitAt(i);
+    if (c < 48 || c > 57) break;
+    i++;
+  }
+  final hasDigits = i > digitsStart;
+  if (i >= s.length) {
+    if (!hasDigits) return null;
+    final value = int.tryParse(s.substring(0, i));
+    return value == null ? null : (0, value);
+  }
+  if (s.codeUnitAt(i) != 110) return null;
+  var a = sign;
+  if (hasDigits) {
+    final coefficient = int.tryParse(s.substring(digitsStart, i));
+    if (coefficient == null) return null;
+    a = sign * coefficient;
+  }
+  i++;
+  while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+    i++;
+  }
+  if (i == s.length) return (a, 0);
+  final signCode = s.codeUnitAt(i);
+  if (signCode != 43 && signCode != 45) return null;
+  final bSign = signCode == 45 ? -1 : 1;
+  i++;
+  while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+    i++;
+  }
+  final bStart = i;
+  while (i < s.length) {
+    final c = s.codeUnitAt(i);
+    if (c < 48 || c > 57) break;
+    i++;
+  }
+  if (i == bStart || i != s.length) return null;
+  final magnitude = int.tryParse(s.substring(bStart, i));
+  return magnitude == null ? null : (a, bSign * magnitude);
+}
+
+bool _matchesCssAnPlusB(int a, int b, int position) {
+  if (position < 1) return false;
+  if (a == 0) return position == b;
+  if (a > 0) {
+    return position >= b && (position - b) % a == 0;
+  }
+  return position <= b && (b - position) % (-a) == 0;
+}
+
+int _cssTypePosition(_CssElement element) {
+  final siblings = element.siblings;
+  final end = element.siblingIndex < siblings.length
+      ? element.siblingIndex
+      : siblings.length;
+  var position = 1;
+  for (var i = 0; i < end; i++) {
+    if (siblings[i].tag == element.tag) position++;
+  }
+  return position;
 }
 
 int _findCssParenClose(String s, int openIndex) {
@@ -1586,6 +1707,25 @@ bool _compoundSelectorMatches(
   }
   if (selector.pseudos.isNotEmpty) {
     for (final pseudo in selector.pseudos) {
+      if (pseudo.kind == _CssPseudoKind.structuralKind) {
+        final position = element.siblingIndex + 1;
+        final matched = switch (pseudo.structural!) {
+          _CssStructuralPseudo.firstChild => position == 1,
+          _CssStructuralPseudo.firstOfType => _cssTypePosition(element) == 1,
+          _CssStructuralPseudo.nthChild => _matchesCssAnPlusB(
+            pseudo.step,
+            pseudo.offset,
+            position,
+          ),
+          _CssStructuralPseudo.nthOfType => _matchesCssAnPlusB(
+            pseudo.step,
+            pseudo.offset,
+            _cssTypePosition(element),
+          ),
+        };
+        if (!matched) return false;
+        continue;
+      }
       var matched = false;
       for (final argument in pseudo.selectors) {
         if (_complexSelectorMatches(

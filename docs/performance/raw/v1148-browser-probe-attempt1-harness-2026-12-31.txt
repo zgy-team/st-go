@@ -1,0 +1,53 @@
+{
+  "total": 40,
+  "mismatches": [
+    [
+      "SHOW_OF1",
+      true
+    ],
+    [
+      "SHOW_OF2",
+      true
+    ]
+  ],
+  "result": {
+    "HIDE_FL1": false,
+    "SHOW_FL2": true,
+    "SHOW_FL3": true,
+    "HIDE_OL1": false,
+    "SHOW_OL2": true,
+    "HIDE_OL3": false,
+    "SHOW_OL4": true,
+    "HIDE_OL5": false,
+    "SHOW_MX_S1": true,
+    "HIDE_MX_P1": false,
+    "HIDE_MX_S2": false,
+    "HIDE_MX_P2": false,
+    "SHOW_MX_P3": true,
+    "HIDE_NEG1": false,
+    "HIDE_NEG2": false,
+    "SHOW_NEG3": true,
+    "SHOW_NEG4": true,
+    "SHOW_TH1": true,
+    "HIDE_TH2": false,
+    "SHOW_TH3": true,
+    "SHOW_TH4": true,
+    "HIDE_TH5": false,
+    "SHOW_TH6": true,
+    "SHOW_EV1": true,
+    "HIDE_EV2": false,
+    "SHOW_EV3": true,
+    "HIDE_EV4": false,
+    "SHOW_NZ1": true,
+    "SHOW_NZ2": true,
+    "HIDE_ONE1": false,
+    "HIDE_ONE2": false,
+    "SHOW_NF1": true,
+    "HIDE_NF2": false,
+    "HIDE_NF3": false,
+    "SHOW_SPEC_KEEP": true,
+    "SHOW_SPEC2": true,
+    "SHOW_LAST1": true,
+    "SHOW_LAST2": true
+  }
+}

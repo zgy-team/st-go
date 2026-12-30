@@ -2919,4 +2919,90 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：同消息结构伪类选择器隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_STRUCTURAL**\n\n'
+        '<style>'
+        '.rows > li:first-child { display: none; }'
+        '.rows > li:nth-child(odd) { display: none; }'
+        '.mixed > p:nth-of-type(2) { display: none; }'
+        '.mixed > span:first-of-type { display: none; }'
+        '.not-first > li:not(:first-child) { display: none; }'
+        '</style>\n\n'
+        '<ul class="rows"><li>HIDE_ROW1</li><li>SHOW_ROW2</li>'
+        '<li>HIDE_ROW3</li><li>SHOW_ROW4</li></ul>\n\n'
+        '<div class="mixed"><span>HIDE_SPAN1</span><p>SHOW_P1</p>'
+        '<span>SHOW_SPAN2</span><p>HIDE_P2</p>'
+        '<p>SHOW_P3</p></div>\n\n'
+        '<ul class="not-first"><li>SHOW_NOT_FIRST1</li>'
+        '<li>HIDE_NOT_FIRST2</li><li>HIDE_NOT_FIRST3</li></ul></content>';
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-structural-hide-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_ROW4', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '结构伪类隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_ROW4'));
+      for (final marker in [
+        'SHOW_ROW2',
+        'SHOW_ROW4',
+        'SHOW_P1',
+        'SHOW_SPAN2',
+        'SHOW_P3',
+        'SHOW_NOT_FIRST1',
+      ]) {
+        expect(rendered.data, contains(marker), reason: marker);
+      }
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: '结构伪类隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

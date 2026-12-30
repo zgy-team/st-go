@@ -939,6 +939,69 @@ void main() {
       expect(html, isNot(contains('HIDE_NOT_SPEC')));
     });
 
+    test('同消息相邻与通用兄弟组合符隐藏正文不泄漏，跨节点只比较元素兄弟', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.lead + .adjacent { display: none; }'
+        '.lead + .miss { display: none; }'
+        '.lead ~ .following { visibility: hidden; }'
+        '.sep ~ .later { display: none; }'
+        '.wrap > .first + .second .nested { display: none; }'
+        '.branch-a + .branch-b { opacity: 0; }'
+        'br + .after-br { display: none; }'
+        ':is(.lead + .pseudo-adjacent) { display: none; }'
+        '.quoted[data-x="a+b~c"] + .after-attr { display: none; }'
+        '.vis ~ .vis-target { visibility: hidden; }'
+        '.restore + .restore-sibling { display: none; }'
+        '</style>'
+        '<div class="lead">LEAD</div>'
+        '<div class="adjacent">HIDE_ADJACENT</div>'
+        '<div class="miss">SHOW_NOT_ADJACENT</div>'
+        '<div class="following">HIDE_FOLLOWING</div>'
+        '<div class="sep"><span>SEP</span></div>'
+        '<div class="later">HIDE_LATER</div>'
+        '<div class="wrap"><div class="first">FIRST</div>'
+        '<div class="second"><span class="nested">HIDE_NESTED</span></div>'
+        '</div>'
+        '<div class="branch-a">BRANCH_A</div>'
+        '<div class="branch-b">HIDE_BRANCH_B</div>'
+        'text between elements'
+        '<br><div class="after-br">HIDE_AFTER_BR</div>'
+        '<div class="lead">LEAD2</div>'
+        '<div class="pseudo-adjacent">HIDE_PSEUDO_ADJ</div>'
+        '<div class="quoted" data-x="a+b~c">Q</div>'
+        '<div class="after-attr">HIDE_AFTER_ATTR</div>'
+        '<div class="vis">VIS</div>'
+        '<div class="vis-target">VIS_PARENT'
+        '<span class="restore" style="visibility:visible">SHOW_RESTORE</span> '
+        '<span class="restore-sibling">HIDE_RESTORE_SIBLING</span>'
+        '</div>',
+      );
+      for (final marker in [
+        'LEAD',
+        'SHOW_NOT_ADJACENT',
+        'BRANCH_A',
+        'Q',
+        'SHOW_RESTORE',
+      ]) {
+        expect(html, contains(marker), reason: marker);
+      }
+      for (final marker in [
+        'HIDE_ADJACENT',
+        'HIDE_FOLLOWING',
+        'HIDE_LATER',
+        'HIDE_NESTED',
+        'HIDE_BRANCH_B',
+        'HIDE_AFTER_BR',
+        'HIDE_PSEUDO_ADJ',
+        'HIDE_AFTER_ATTR',
+        'VIS_PARENT',
+        'HIDE_RESTORE_SIBLING',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+    });
+
     test('不支持的动态伪类与残缺逻辑伪类保守跳过，不误隐藏正文', () {
       final html = sanitizeHtml(
         '<style>'

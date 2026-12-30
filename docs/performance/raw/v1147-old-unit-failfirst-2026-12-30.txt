@@ -1,0 +1,17 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: sanitizeHtml 同消息样式表简单选择器 同消息相邻与通用兄弟组合符隐藏正文不泄漏，跨节点只比较元素兄弟
+00:00 +0 -1: sanitizeHtml 同消息样式表简单选择器 同消息相邻与通用兄弟组合符隐藏正文不泄漏，跨节点只比较元素兄弟 [E]
+  Expected: not contains 'HIDE_ADJACENT'
+    Actual: '<div class="lead">LEAD</div><div class="adjacent">HIDE_ADJACENT</div><div class="miss">SHOW_NOT_ADJACENT</div><div class="following">HIDE_FOLLOWING</div><div class="sep"><span>SEP</span></div><div class="later">HIDE_LATER</div><div class="wrap"><div class="first">FIRST</div><div class="second"><span class="nested">HIDE_NESTED</span></div></div><div class="branch-a">BRANCH_A</div><div class="branch-b">HIDE_BRANCH_B</div>text between elements<br><div class="after-br">HIDE_AFTER_BR</div><div class="lead">LEAD2</div><div class="pseudo-adjacent">HIDE_PSEUDO_ADJ</div><div class="quoted">Q</div><div class="after-attr">HIDE_AFTER_ATTR</div><div class="vis">VIS</div><div class="vis-target">VIS_PARENT<span class="restore">SHOW_RESTORE</span> <span class="restore-sibling">HIDE_RESTORE_SIBLING</span></div>'
+  HIDE_ADJACENT
+  
+  package:matcher                              expect
+  test\html_sanitizer_hidden_test.dart 1001:9  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息相邻与通用兄弟组合符隐藏正文不泄漏，跨节点只比较元素兄弟
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

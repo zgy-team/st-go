@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8">
+<style>
+.lead + .miss { display: none; }
+.lead ~ .tail { visibility: hidden; }
+.lead + .tail { color: red; }
+.lead ~ .after-br { display: none; }
+.wrap .first + .second { display: none; }
+.branch-a ~ .branch-b { display: none; }
+</style>
+<div class="lead">LEAD</div>text between<div class="miss">MISS</div>
+<div class="lead2">LEAD2</div><div class="tail">TAIL</div>
+<div class="lead3">LEAD3</div>text between<br><div class="after-br">AFTER_BR</div>
+<div class="wrap"><div class="first">FIRST</div>text<div class="second">SECOND</div></div>
+<div class="branch-a">BRANCH_A</div><section><div class="branch-b">BRANCH_B</div></section>
+<pre id="result"></pre>
+<script>
+const checks = ['.miss', '.tail', '.after-br', '.second', '.branch-b'];
+const r = checks.map(s => { const el=document.querySelector(s); const cs=getComputedStyle(el); return s+':'+cs.display+'/'+cs.visibility; }).join('|');
+document.getElementById('result').textContent = r + '||innerText=' + document.body.innerText.replace(/\s+/g,' ').trim();
+</script>

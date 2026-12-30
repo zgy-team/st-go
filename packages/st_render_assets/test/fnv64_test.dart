@@ -75,9 +75,10 @@ void main() {
       // v1.144 visibility hidden 祖先内硬隐藏子树不再因 visible 后代恢复，升至 m1.27.0，
       // v1.145 屏幕媒体查询隐藏语义升至 m1.28.0，
       // v1.146 :is()/:where()/:not() 逻辑伪类隐藏语义升至 m1.29.0，
+      // v1.147 同消息兄弟组合符（+ / ~）隐藏语义升至 m1.30.0，
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), 'b0fcbc498de88d3e');
-      expect(result.cacheKey, '0db9941c46ab56ff');
+      expect(computeRequestKey(request), '7251f0ae3a7a6788');
+      expect(result.cacheKey, '04f8380861e53411');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

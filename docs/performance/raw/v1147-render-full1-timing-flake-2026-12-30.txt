@@ -1,0 +1,251 @@
+00:00 +0: loading test\display_pipeline_placement_test.dart
+00:00 +0: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +1: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +2: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +3: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +4: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +5: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +6: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +7: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +8: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +9: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +10: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +11: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +12: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +13: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +14: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +15: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +16: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +17: test\display_pipeline_placement_test.dart: DisplayRequest placement override explicit placement selects matching regex scripts for AI messages
+00:00 +18: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +19: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +20: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +21: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +22: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 移除内联 display:none 元素及其后代，只保留可见正文
+00:00 +23: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +24: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +25: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +26: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +27: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +28: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +29: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +30: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +31: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +32: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +33: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +34: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +35: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +36: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +37: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +38: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +39: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +40: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +41: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +42: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +43: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +44: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +45: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +46: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +47: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +48: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +49: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +50: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +51: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +52: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +53: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +54: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+00:00 +54 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +55 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 残缺块跨过正文闭合标签也不泄漏 prompt
+00:00 +56 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 opacity 为零时隐藏整棵子树，并遵守声明优先级与可见值
+00:00 +57 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 隐藏元素保真 opacity 为零时隐藏整棵子树，并遵守声明优先级与可见值
+00:00 +58 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文
+00:00 +59 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文
+00:00 +60 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文
+00:00 +60 -1: test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt [E]
+  Expected: a value less than <0.25>
+    Actual: <0.28172>
+     Which: is not a value less than <0.25>
+  fnv1a64(10k) 平均 0.282ms
+  
+  package:matcher             expect
+  test\fnv64_test.dart 112:7  main.<fn>.<fn>
+  
+00:00 +61 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 完整块只产生一个槽位并保留前后正文
+00:00 +62 -1: test\reader_code_golden_test.dart: R0 金样记录 st-remote 0.1.26 词法器来源
+00:00 +63 -1: test\reader_code_golden_test.dart: R0 金样记录 st-remote 0.1.26 词法器来源
+00:00 +64 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +65 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +66 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +67 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +68 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +69 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +70 -1: test\image_prompt_projection_test.dart: Issue #8 BBI 提示词结构投影 围栏、行内代码、注释与转义示例保持原样且不生成槽位
+00:00 +71 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_indented_code_then_real_body
+00:00 +72 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_indented_code_then_real_body
+00:00 +73 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_indented_code_then_real_body
+00:00 +74 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 属性选择器参与 specificity、!important 与 visibility visible 恢复
+00:00 +75 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_quote_tilde_fence_then_real_body
+00:00 +76 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 属性选择器遵守实体解码、大小写属性名、引号内空格与首次属性语义
+00:00 +77 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_crlf_indented_code
+00:00 +78 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 选择器列表中的引号逗号不拆分属性值，隐藏与保留正文均正确
+00:00 +79 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 选择器列表中的引号逗号不拆分属性值，隐藏与保留正文均正确
+00:00 +80 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_nested_quote_fence
+00:00 +81 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_nested_quote_fence
+00:00 +82 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息样式表屏幕媒体查询隐藏正文不泄漏，打印媒体不误隐藏
+00:00 +83 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_list_fence
+00:00 +84 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 嵌套媒体查询按有效屏幕分支递归，被打印块丢弃的内层不生效
+00:00 +85 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 嵌套媒体查询按有效屏幕分支递归，被打印块丢弃的内层不生效
+00:00 +86 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_unclosed_quote_fence_ends_with_container
+00:00 +87 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息 :is() / :where() / :not() 选择器隐藏正文不泄漏
+00:00 +88 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_unclosed_top_fence_hides_to_eof
+00:00 +89 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 逻辑伪类 specificity 按 :where=0 与 :is/:not 最大参数计算
+00:00 +90 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 逻辑伪类 specificity 按 :where=0 与 :is/:not 最大参数计算
+00:00 +91 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 逻辑伪类 specificity 按 :where=0 与 :is/:not 最大参数计算
+00:00 +92 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_only_indented_example_is_missing
+00:00 +93 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息相邻与通用兄弟组合符隐藏正文不泄漏，跨节点只比较元素兄弟
+00:00 +94 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息相邻与通用兄弟组合符隐藏正文不泄漏，跨节点只比较元素兄弟
+00:00 +95 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_list_relative_indent_is_body
+00:00 +96 -1: test\html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 不支持的动态伪类与残缺逻辑伪类保守跳过，不误隐藏正文
+00:00 +97 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_list_relative_six_indent_is_code
+00:00 +98 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_quote_indented_code
+00:00 +99 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_quote_paragraph_continuation_is_not_code
+00:00 +100 -1: test\reader_code_golden_test.dart: R0 Markdown 代码字面与正文投影跨语言金样一致 r0_raw_script_wins_over_indented_code
+00:00 +101 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +102 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +103 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +104 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +105 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +106 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +107 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 解析空值/重复/大小写、拒绝非法与内置标签
+00:00 +108 -1: test\reader_markdown_code_test.dart: Issue #9 R0 Markdown 容器、缩进与段落延续边界 顶层围栏不闭合时仍隐藏到末尾，不把后续标签当真正文
+00:00 +109 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +110 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +111 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +112 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +113 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +114 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:00 +115 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 正文内与顶层自定义隐藏标签连同嵌套内容移除
+00:01 +116 -1: test\reader_mixed_html_test.dart: Issue #9 R2 混排 Markdown 与 HTML 保真 同一楼混排 Markdown 与 HTML 使用 Markdown 模式并保留块引用
+00:01 +117 -1: test\reader_mixed_html_test.dart: Issue #9 R2 混排 Markdown 与 HTML 保真 同一楼混排 Markdown 与 HTML 使用 Markdown 模式并保留块引用
+00:01 +118 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 代码围栏/行内代码/注释/转义中的示例标签不被误删
+00:01 +119 -1: test\reader_excluded_tags_test.dart: Issue #9 R0 可配置额外隐藏标签 代码围栏/行内代码/注释/转义中的示例标签不被误删
+00:01 +120 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:01 +121 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:01 +122 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:01 +123 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:01 +124 -1: test\render_cache_test.dart: RenderCache hit returns the same rendered result without recomputing
+00:01 +125 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +126 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +127 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +128 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +129 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +130 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +131 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +132 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +133 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整父标签遇未闭合子标签时保留父与后续兄弟，不吞正文
+00:01 +134 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:01 +135 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:01 +136 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:01 +137 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:01 +138 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:01 +139 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_broken_child
+00:01 +140 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:01 +141 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:01 +142 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:01 +143 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 行内代码与围栏示例中的伪标签不会成为正文
+00:01 +144 -1: test\render_cache_test.dart: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key
+00:01 +145 -1: test\render_cache_test.dart: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key
+00:01 +146 -1: test\render_cache_test.dart: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key
+00:01 +147 -1: test\render_cache_test.dart: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key
+00:01 +148 -1: test\render_cache_test.dart: RenderCache 显示正则替换文本与 trimStrings 的边界不得产生相同请求 key
+00:01 +149 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 示例和真实标签混合时只输出真实正文
+00:01 +150 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 示例和真实标签混合时只输出真实正文
+00:01 +151 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_normal_nested
+00:01 +152 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 完整嵌套标签与正常思考外壳保持兼容，未闭合正文仍拒绝
+00:01 +153 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_unclosed_body
+00:01 +154 -1: test\reader_tags_regression_test.dart: Issue #1 正文标签投影回归 raw style 内的伪闭合标签不提前结束正文，且 style 仍按既有契约过滤
+00:01 +155 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 issue_hidden_example
+00:01 +156 -1: test\reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 不同选中标签相邻时保留正文分隔，代码里的标记不被移除
+00:01 +157 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_prex_scaffold
+00:01 +158 -1: test\reader_tags_regression_test.dart: Issue #1 unwrap 与缺失提示回归 默认缺失提示保持兼容，自定义标签提示不回显原正文或默认标签
+00:01 +159 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +160 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +161 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +162 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +163 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +164 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +165 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +166 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +167 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +168 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +169 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +170 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 (setUpAll)
+00:01 +170 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_long_fence_nested
+00:01 +171 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:01 +172 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:01 +173 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:01 +174 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 逐标签清洗与属性处理函数体内不构造 RegExp
+00:01 +175 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_empty_after_hidden
+00:01 +176 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 文档识别/围栏投影与配图提示替换不逐次编译静态正则
+00:01 +177 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 文档识别/围栏投影与配图提示替换不逐次编译静态正则
+00:01 +178 -1: test\reader_tags_golden_test.dart: 正文标签投影与 st-remote 0.1.23 跨语言金样一致 reference_unwrap_preserve_code_marks
+00:01 +179 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +180 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +181 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +182 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +183 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +184 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +185 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +186 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +187 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +188 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +189 -1: test\render_hotpath_hygiene_test.dart: 渲染清洗热路径正则预编译 无属性标签快路径保持清洗结果与关闭标签补齐
+00:01 +190 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +191 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +192 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +193 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +194 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +195 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +196 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +197 -1: test\render_test.dart: parseReaderTags accepts common separators and angle brackets
+00:01 +198 -1: test\render_test.dart: parseReaderTags rejects empty, dangerous and malformed names
+00:01 +199 -1: test\render_test.dart: projectReaderText projects selected tags and drops thought blocks
+00:01 +200 -1: test\render_test.dart: projectReaderText keeps scaffold only at top level for thought tags
+00:01 +201 -1: test\render_test.dart: projectReaderText returns null when selected body is missing or empty
+00:01 +202 -1: test\render_test.dart: projectReaderText ignores tags inside fenced code, inline code and comments
+00:01 +203 -1: test\render_test.dart: projectReaderText supports nested selected tags and custom tags
+00:01 +204 -1: test\render_test.dart: projectReaderText drops script/style/iframe raw content
+00:01 +205 -1: test\render_test.dart: projectReaderText unwraps tags and separates adjacent selected tags
+00:01 +206 -1: test\render_test.dart: projectReaderText handles unclosed selected tag at end of input
+00:01 +207 -1: test\render_test.dart: projectReaderText unwrap 复用标签模式并跨 LRU 容量保持结果一致
+00:01 +208 -1: test\render_test.dart: DisplayRegexConfig parses ST settings shapes and disabledExtensions
+00:01 +209 -1: test\render_test.dart: DisplayRegexConfig filters markdownOnly, promptOnly, placement and depth
+00:01 +210 -1: test\render_test.dart: DisplayRegexConfig replaces captures, trims strings and substitutes macros
+00:01 +211 -1: test\render_test.dart: DisplayRegexConfig supports named groups and {{match}}; keeps $$ literal
+00:01 +212 -1: test\render_test.dart: DisplayRegexConfig substituteRegex=2 escapes regex metacharacters in names
+00:01 +213 -1: test\render_test.dart: DisplayRegexConfig invalid regex is skipped safely
+00:01 +214 -1: test\render_test.dart: DisplayRegexConfig global flag controls single vs all replacement
+00:01 +215 -1: test\render_test.dart: HTML sanitizer removes scripts, event handlers and forms while keeping safe inline presentation
+00:01 +216 -1: test\render_test.dart: HTML sanitizer escapes stray markup and auto-closes open tags
+00:01 +217 -1: test\render_test.dart: HTML sanitizer drops dangerous containers including nested content
+00:01 +218 -1: test\render_test.dart: HTML sanitizer documents projection isolates interactive and preserves static body
+00:01 +219 -1: test\render_test.dart: renderDisplay projects body, applies regex and unwraps reader tags
+00:01 +220 -1: test\render_test.dart: renderDisplay missing content returns neutral hint without raw fallback
+00:01 +221 -1: test\render_test.dart: renderDisplay user messages are not body-projected
+00:01 +222 -1: test\render_test.dart: renderDisplay hides bbi image prompts and leaves slot
+00:01 +223 -1: test\render_test.dart: renderDisplay hides mixed-case bbi image prompts and leaves slot
+00:01 +224 -1: test\render_test.dart: renderDisplay renders HTML message safely and drops script
+00:01 +225 -1: test\render_test.dart: renderDisplay CRLF 交互文档围栏经真实渲染入口被隔离而非执行
+00:01 +226 -1: test\render_test.dart: renderDisplay markdown without HTML keeps formatting
+00:01 +227 -1: test\render_test.dart: renderDisplay render key changes with content, swipe, tags, regex and keeps stable
+00:01 +228 -1: test\render_test.dart: renderDisplay computes depths only for non-system messages
+00:01 +229 -1: test\render_test.dart: renderDisplay render cache reuses entries, bounds LRU and prunes off-window
+00:01 +230 -1: test\render_test.dart: renderDisplay depth only enters cache key when an effective regex filters depth
+00:01 +231 -1: test\render_test.dart: renderDisplay minDepth 0/-1 filters nothing on floor depths and stays out of cache keys
+00:01 +232 -1: Some tests failed.
+
+Failing tests:
+  test\fnv64_test.dart: fnv1a64 原生 64 位实现 10k 正文哈希与缓存命中不退化为逐字符 BigInt
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

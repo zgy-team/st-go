@@ -294,11 +294,13 @@ String _sanitizeHtmlWithSheet(
   String input,
   _CssSheet sheet, {
   List<_CssElement> ancestors = const <_CssElement>[],
+  List<_CssElement>? rootSiblings,
 }) {
   if (input.isEmpty) return '';
   final out = StringBuffer();
   final stack = <String>[];
   final elementStack = <_CssElement>[];
+  final childLists = <List<_CssElement>>[rootSiblings ?? <_CssElement>[]];
   List<_CssElement> ancestry() => sheet.rules.isEmpty
       ? const <_CssElement>[]
       : <_CssElement>[...ancestors, ...elementStack];
@@ -361,6 +363,7 @@ String _sanitizeHtmlWithSheet(
       final elementIndex = elementStack.lastIndexWhere((e) => e.tag == name);
       if (elementIndex >= 0) {
         elementStack.removeRange(elementIndex, elementStack.length);
+        childLists.removeRange(elementIndex + 1, childLists.length);
       }
       if (_removeWithContent.contains(name) || !_allowedTags.contains(name)) {
         continue;
@@ -387,7 +390,25 @@ String _sanitizeHtmlWithSheet(
     // `<dialog/>正文</dialog>` 后代降级成可见正文。
     final selfClosing =
         _htmlVoidTags.contains(name) && attrsRaw.trimRight().endsWith('/');
-    final style = _resolveElementStyle(name, attrsRaw, sheet, ancestry());
+    final parentChildren = childLists.last;
+    final siblingIndex = parentChildren.length;
+    final style = _resolveElementStyle(
+      name,
+      attrsRaw,
+      sheet,
+      ancestry(),
+      siblings: parentChildren,
+      siblingIndex: siblingIndex,
+    );
+    final elementIdentity = _cssElementIdentity(
+      name,
+      attrsRaw,
+      parentChildren,
+      siblingIndex,
+    );
+    // 浏览器 DOM 中该元素已占据一个兄弟位置；即使随后被清洗或隐藏，
+    // 后续兄弟选择器仍必须把它算作元素节点。
+    parentChildren.add(elementIdentity);
     final hidden = _isHiddenWithStyle(name, style);
 
     if (hidden && !_voidTags.contains(name)) {
@@ -399,10 +420,7 @@ String _sanitizeHtmlWithSheet(
             _visibleDescendants(
               input.substring(i, bodyEnd),
               sheet,
-              ancestors: <_CssElement>[
-                ...ancestry(),
-                _cssElementIdentity(name, attrsRaw),
-              ],
+              ancestors: <_CssElement>[...ancestry(), elementIdentity],
             ),
           );
           i = bounds.end;
@@ -424,7 +442,8 @@ String _sanitizeHtmlWithSheet(
     }
     if (!_allowedTags.contains(name)) {
       if (!selfClosing && !_htmlVoidTags.contains(name)) {
-        elementStack.add(_cssElementIdentity(name, attrsRaw));
+        elementStack.add(elementIdentity);
+        childLists.add(<_CssElement>[]);
       }
       continue;
     }
@@ -436,17 +455,24 @@ String _sanitizeHtmlWithSheet(
       final summary = _leadingSummary(input, i, bodyEnd);
       if (summary.found) {
         final detailsStyle = style;
-        final detailsIdentity = _cssElementIdentity('details', attrsRaw);
+        final detailsIdentity = elementIdentity;
+        final summaryChildren = <_CssElement>[];
+        final summaryIndex = summaryChildren.length;
         final summaryIdentity = _cssElementIdentity(
           'summary',
           summary.attrsRaw,
+          summaryChildren,
+          summaryIndex,
         );
         final summaryStyle = _resolveElementStyle(
           'summary',
           summary.attrsRaw,
           sheet,
           <_CssElement>[...ancestry(), detailsIdentity],
+          siblings: summaryChildren,
+          siblingIndex: summaryIndex,
         );
+        summaryChildren.add(summaryIdentity);
         out.write(
           '<details${_sanitizeAttrs('details', attrsRaw, presentationStyle: detailsStyle.presentationStyle)}>'
           '<summary${_sanitizeAttrs('summary', summary.attrsRaw, presentationStyle: summaryStyle.presentationStyle)}>'
@@ -469,7 +495,8 @@ String _sanitizeHtmlWithSheet(
     out.write('<$name$attrs>');
     if (!selfClosing) {
       stack.add(name);
-      elementStack.add(_cssElementIdentity(name, attrsRaw));
+      elementStack.add(elementIdentity);
+      childLists.add(<_CssElement>[]);
     } else if (!_voidTags.contains(name)) {
       out.write('</$name>');
     }
@@ -778,7 +805,7 @@ class _CssSelector {
       pseudos.fold<int>(0, (total, pseudo) => total + pseudo.specificity);
 }
 
-enum _CssCombinator { descendant, child }
+enum _CssCombinator { descendant, child, adjacentSibling, generalSibling }
 
 class _CssComplexSelector {
   const _CssComplexSelector(this.parts, this.combinators);
@@ -801,12 +828,19 @@ class _CssElement {
     this.id,
     this.classes, [
     this.attributes = const {},
+    this.siblings = const [],
+    this.siblingIndex = 0,
   ]);
 
   final String tag;
   final String? id;
   final List<String> classes;
   final Map<String, String> attributes;
+
+  // 同一父元素下的子元素顺序列表（与解析器共享引用）与当前元素下标；
+  // 兄弟组合符只比较元素节点，文本与注释不计入。
+  final List<_CssElement> siblings;
+  final int siblingIndex;
 }
 
 class _CssRule {
@@ -1420,10 +1454,10 @@ int _findCssParenClose(String s, int openIndex) {
   return (_CssAttributeSelector(name, operator, value, ignoreCase), i + 1);
 }
 
-/// 接受后代（空白）与直接子代（`>`）组合的 compound 选择器。
-/// 属性选择器支持存在、精确、空白词、连字符、前后缀和包含匹配及
-/// 可选 `i`/`s` 大小写标志；支持 :is()/:where()/:not() 逻辑伪类，
-/// 其他伪类、兄弟组合符、命名空间等保守跳过整条规则。
+/// 接受后代（空白）、直接子代（`>`）、相邻兄弟（`+`）与通用兄弟（`~`）
+/// 组合的 compound 选择器。属性选择器支持存在、精确、空白词、连字符、
+/// 前后缀和包含匹配及可选 `i`/`s` 大小写标志；支持 :is()/:where()/:not()
+/// 逻辑伪类，其他动态伪类、列组合符、命名空间等保守跳过整条规则。
 _CssComplexSelector? _parseCssSelector(String raw, [int depth = 0]) {
   if (depth > 8) return null;
   final s = raw.trim();
@@ -1475,7 +1509,7 @@ _CssComplexSelector? _parseCssSelector(String raw, [int depth = 0]) {
       }
       if (bracketDepth == 0 &&
           parenDepth == 0 &&
-          (_isCssWhitespace(c) || c == 62)) {
+          (_isCssWhitespace(c) || c == 62 || c == 43 || c == 126)) {
         break;
       }
       i++;
@@ -1493,8 +1527,13 @@ _CssComplexSelector? _parseCssSelector(String raw, [int depth = 0]) {
       i++;
     }
     if (i >= s.length) break;
-    if (s.codeUnitAt(i) == 62) {
-      combinators.add(_CssCombinator.child);
+    final combinatorCode = s.codeUnitAt(i);
+    if (combinatorCode == 62 || combinatorCode == 43 || combinatorCode == 126) {
+      combinators.add(switch (combinatorCode) {
+        62 => _CssCombinator.child,
+        43 => _CssCombinator.adjacentSibling,
+        _ => _CssCombinator.generalSibling,
+      });
       i++;
       while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
         i++;
@@ -1597,6 +1636,33 @@ bool _complexSelectorMatches(
       ancestor - 1,
     );
   }
+  if (combinator == _CssCombinator.adjacentSibling) {
+    final previous = element.siblingIndex - 1;
+    if (previous < 0 || previous >= element.siblings.length) return false;
+    return _complexSelectorMatches(
+      selector,
+      element.siblings[previous],
+      ancestors,
+      part - 1,
+      ancestor,
+    );
+  }
+  if (combinator == _CssCombinator.generalSibling) {
+    final start = element.siblingIndex - 1;
+    if (start < 0 || start >= element.siblings.length) return false;
+    for (var i = start; i >= 0; i--) {
+      if (_complexSelectorMatches(
+        selector,
+        element.siblings[i],
+        ancestors,
+        part - 1,
+        ancestor,
+      )) {
+        return true;
+      }
+    }
+    return false;
+  }
   for (var i = ancestor; i >= 0; i--) {
     if (_complexSelectorMatches(
       selector,
@@ -1611,7 +1677,12 @@ bool _complexSelectorMatches(
   return false;
 }
 
-_CssElement _cssElementIdentity(String tag, String attrsRaw) {
+_CssElement _cssElementIdentity(
+  String tag,
+  String attrsRaw, [
+  List<_CssElement> siblings = const [],
+  int? siblingIndex,
+]) {
   final attributes = <String, String>{};
   String? id;
   var classes = const <String>[];
@@ -1629,7 +1700,14 @@ _CssElement _cssElementIdentity(String tag, String attrsRaw) {
       id = value;
     }
   }
-  return _CssElement(tag, id, classes, attributes);
+  return _CssElement(
+    tag,
+    id,
+    classes,
+    attributes,
+    siblings,
+    siblingIndex ?? siblings.length,
+  );
 }
 
 String _decodeCssAttributeValue(String raw) {
@@ -1693,8 +1771,10 @@ _ElementStyle _resolveElementStyle(
   String tag,
   String attrsRaw,
   _CssSheet sheet,
-  List<_CssElement> ancestors,
-) {
+  List<_CssElement> ancestors, {
+  List<_CssElement> siblings = const [],
+  int? siblingIndex,
+}) {
   if (attrsRaw.isEmpty && sheet.rules.isEmpty) return _ElementStyle.empty;
   String? id;
   String? hidden;
@@ -1725,7 +1805,14 @@ _ElementStyle _resolveElementStyle(
     return hidden == null ? _ElementStyle.empty : _ElementStyle(hidden: hidden);
   }
   final winners = <String, _CssWinner>{};
-  final element = _CssElement(tag, id, classes, attributes);
+  final element = _CssElement(
+    tag,
+    id,
+    classes,
+    attributes,
+    siblings,
+    siblingIndex ?? siblings.length,
+  );
   for (final rule in sheet.rules) {
     if (!_complexSelectorMatches(rule.selector, element, ancestors)) continue;
     final specificity = rule.selector.specificity;
@@ -2440,6 +2527,7 @@ String _visibleDescendants(
 }) {
   final out = StringBuffer();
   final elementStack = <_CssElement>[];
+  final childLists = <List<_CssElement>>[<_CssElement>[]];
   List<_CssElement> ancestry() => sheet.rules.isEmpty
       ? const <_CssElement>[]
       : <_CssElement>[...ancestors, ...elementStack];
@@ -2468,6 +2556,7 @@ String _visibleDescendants(
         final index = elementStack.lastIndexWhere((e) => e.tag == closeName);
         if (index >= 0) {
           elementStack.removeRange(index, elementStack.length);
+          childLists.removeRange(index + 1, childLists.length);
         }
       }
       i = gt + 1;
@@ -2480,12 +2569,28 @@ String _visibleDescendants(
     }
     final name = open.group(1)!.toLowerCase();
     final attrs = open.group(2) ?? '';
-    final style = _resolveElementStyle(name, attrs, sheet, ancestry());
+    final parentChildren = childLists.last;
+    final siblingIndex = parentChildren.length;
+    final style = _resolveElementStyle(
+      name,
+      attrs,
+      sheet,
+      ancestry(),
+      siblings: parentChildren,
+      siblingIndex: siblingIndex,
+    );
+    final identity = _cssElementIdentity(
+      name,
+      attrs,
+      parentChildren,
+      siblingIndex,
+    );
     final selfClosing =
         _htmlVoidTags.contains(name) && attrs.trimRight().endsWith('/');
     if (_removeWithContent.contains(name) ||
         _rawTextTags.contains(name) ||
         _foreignContentTags.contains(name)) {
+      parentChildren.add(identity);
       if (!selfClosing && !_htmlVoidTags.contains(name)) {
         i = _skipElement(input, gt + 1, name);
       } else {
@@ -2497,12 +2602,14 @@ String _visibleDescendants(
         !selfClosing &&
         !_htmlVoidTags.contains(name) &&
         !_hasOpenAttribute(attrs)) {
+      parentChildren.add(identity);
       i = _skipElement(input, gt + 1, name);
       continue;
     }
     if (_isHiddenWithStyle(name, style) &&
         !_isVisibilityOnlyHidden(name, style) &&
         !_htmlVoidTags.contains(name)) {
+      parentChildren.add(identity);
       if (!selfClosing) {
         i = _skipElement(input, gt + 1, name);
       } else {
@@ -2511,8 +2618,17 @@ String _visibleDescendants(
       continue;
     }
     if (_isExplicitlyVisible(name, style)) {
+      // 交给正常清洗路径；它会把可见根加入同一个 parentChildren 列表，
+      // 后续兄弟继续看到正确的元素顺序。
       if (_htmlVoidTags.contains(name)) {
-        out.write(_sanitizeHtmlWithSheet(raw, sheet, ancestors: ancestry()));
+        out.write(
+          _sanitizeHtmlWithSheet(
+            raw,
+            sheet,
+            ancestors: ancestry(),
+            rootSiblings: parentChildren,
+          ),
+        );
         i = gt + 1;
         continue;
       }
@@ -2522,13 +2638,16 @@ String _visibleDescendants(
           input.substring(lt, bounds.end),
           sheet,
           ancestors: ancestry(),
+          rootSiblings: parentChildren,
         ),
       );
       i = bounds.end;
       continue;
     }
+    parentChildren.add(identity);
     if (!selfClosing && !_htmlVoidTags.contains(name)) {
-      elementStack.add(_cssElementIdentity(name, attrs));
+      elementStack.add(identity);
+      childLists.add(<_CssElement>[]);
     }
     i = gt + 1;
   }

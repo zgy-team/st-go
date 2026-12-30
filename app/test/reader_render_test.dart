@@ -2755,6 +2755,86 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：同消息兄弟组合符选择器隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_SIBLING**\n\n'
+        '<style>'
+        '.lead + .adjacent { display: none; }'
+        '.lead ~ .following { visibility: hidden; }'
+        '.vis ~ .vis-target { visibility: hidden; }'
+        '.restore + .restore-sibling { display: none; }'
+        '</style>\n\n'
+        '<div class="lead">LEAD</div>'
+        '<div class="adjacent">HIDE_ADJACENT</div>\n'
+        '<div class="following">HIDE_FOLLOWING</div>\n'
+        '<div class="vis">VIS</div>'
+        '<div class="vis-target">VIS_PARENT'
+        '<span class="restore" style="visibility:visible">SHOW_RESTORE</span> '
+        '<span class="restore-sibling">HIDE_RESTORE_SIBLING</span>'
+        '</div>\n'
+        '<div class="tail">SHOW_TAIL</div>'
+        '</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-sibling-hide-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_TAIL', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '兄弟组合符隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_TAIL'));
+      for (final marker in ['LEAD', 'SHOW_RESTORE', 'SHOW_TAIL']) {
+        expect(rendered.data, contains(marker), reason: marker);
+      }
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('VIS_PARENT')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: '兄弟组合符隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文', (tester) async {
     tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;

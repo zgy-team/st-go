@@ -3006,6 +3006,87 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：同消息 nth-child(An+B of S) 隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_NTH_OF**\n\n'
+        '<style>'
+        '.rows > li:nth-child(2n of .hot) { display: none; }'
+        '.mix > p:nth-child(odd of p.a, p.b) { display: none; }'
+        '</style>\n\n'
+        '<ul class="rows"><li class="hot">SHOW_HOT1</li>'
+        '<li>SHOW_COLD</li><li class="hot">HIDE_HOT2</li>'
+        '<li class="hot">SHOW_HOT3</li><li class="hot">HIDE_HOT4</li></ul>\n\n'
+        '<div class="mix"><p class="a">HIDE_MIX_A1</p>'
+        '<span class="a">SHOW_MIX_SPAN</span><p class="b">SHOW_MIX_B2</p>'
+        '<p class="a">HIDE_MIX_A3</p><p class="b">SHOW_MIX_B4</p></div>'
+        '</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-nth-of-hide-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_MIX_B4', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'nth-child of 过滤隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_MIX_B4'));
+      for (final marker in [
+        'SHOW_HOT1',
+        'SHOW_COLD',
+        'SHOW_HOT3',
+        'SHOW_MIX_SPAN',
+        'SHOW_MIX_B2',
+        'SHOW_MIX_B4',
+      ]) {
+        expect(rendered.data, contains(marker), reason: marker);
+      }
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: 'nth-child of 隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #9 R3：同消息 CSS 转义选择器隐藏不泄漏正文', (tester) async {
     tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;

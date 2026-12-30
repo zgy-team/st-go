@@ -1,0 +1,94 @@
+===== st_protocol pub get
+===== st_protocol analyze
+Analyzing st_protocol...
+No issues found!
+===== st_protocol test round 1
+00:00 +24: All tests passed!
+===== st_protocol test round 2
+00:00 +24: All tests passed!
+===== st_protocol test round 3
+00:00 +24: All tests passed!
+===== st_client pub get
+===== st_client analyze
+Analyzing st_client...
+No issues found!
+===== st_client test round 1
+00:02 +52: All tests passed!
+===== st_client test round 2
+00:02 +52: All tests passed!
+===== st_client test round 3
+00:02 +52: All tests passed!
+===== st_render_assets pub get
+===== st_render_assets analyze
+Analyzing st_render_assets...
+No issues found!
+===== st_render_assets test round 1
+00:00 +237: All tests passed!
+===== st_render_assets test round 2
+00:00 +237: All tests passed!
+===== st_render_assets test round 3
+00:00 +237: All tests passed!
+===== app flutter pub get
+===== app flutter analyze
+Analyzing app...                                                
+No issues found! (ran in 2.5s)
+===== app flutter test round 1
+02:06 +452: All tests passed!
+===== app flutter test round 2
+02:33 +452: All tests passed!
+===== app flutter test round 3
+01:55 +452: All tests passed!
+===== format
+Formatted 171 files (0 changed) in 0.94 seconds.
+===== version/contract/tooling
+PASS: version 1.150.0+155 matches pubspec.yaml, config.dart and Android Gradle wiring
+PASS: CI workflow contains all 14 required format/analyze/test/version checks
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.017s
+
+OK
+===== runner
+npm warn Unknown user config "disturl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "nodejs_org_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "electron_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "electron_builder_binaries_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "puppeteer_download_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "chromedriver_cdnurl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "operadriver_cdnurl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sass_binary_site". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sharp_binary_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sharp_libvips_binary_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "canvas_binary_host_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "python_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> st-go-cloud-runner@0.1.0 test
+> node --test test/config.test.mjs test/gateway.test.mjs test/journal.test.mjs test/service.test.mjs test/st-worker-readiness.test.mjs
+
+✔ loadConfig applies loopback S1 defaults (1.0618ms)
+✔ loadConfig rejects missing secrets, remote hosts and unsafe URLs without echoing values (0.8825ms)
+✔ health is public and every v1 route requires the bearer token (76.7817ms)
+✔ POST creates, deduplicates and rejects conflicts without duplicate wakeups (25.7657ms)
+✔ GET returns jobs, validates ids and limits, and methods are bounded (26.9752ms)
+✔ body parsing errors are explicit and never echo the request or token (121.5732ms)
+✔ enqueue is idempotent by requestId and rejects payload conflicts (16.2643ms)
+✔ request validation rejects unsafe identifiers, targets and payloads (3.7208ms)
+✔ claim, complete and reload are durable and ordered by creation time (24.9108ms)
+✔ restart turns an interrupted claim into unknown and never retries it (27.9111ms)
+✔ corrupt journal files fail startup instead of being silently reassigned (4.6755ms)
+✔ blocked and unknown transitions are terminal and retain safe reasons (122.0646ms)
+✔ service executes claimed jobs serially and preserves order (203.8289ms)
+✔ blocked, unknown and internal failures are terminal with safe reasons (90.3449ms)
+✔ gateway wakeup runs a queued job and polling exposes its terminal result (81.9685ms)
+✔ worker start waits until SillyTavern has removed its initialization loader (1379.2683ms)
+✔ composer fill retries a transient overwrite before the Send side effect (842.3603ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2727.1831
+===== lockfile diff check
+VALIDATION_OK

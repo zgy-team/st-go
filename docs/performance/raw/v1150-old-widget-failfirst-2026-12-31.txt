@@ -1,0 +1,53 @@
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dio 5.11.1 (5.12.0 available)
+  dio_web_adapter 2.2.2 (2.2.3 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  petitparser 7.3.0 (7.4.0 available)
+  test_api 0.7.14 (0.7.16 available)
+  xml 7.2.0 (7.4.0 available)
+Got dependencies!
+8 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go-wt-v1150/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：同消息 nth-child(An+B of S) 隐藏不泄漏正文
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not contains 'HIDE_'
+  Actual: '**CSS_NTH_OF**\n'
+            '\n'
+            '\n'
+            '\n'
+            '<ul class="rows"><li class="hot">SHOW_HOT1</li><li>SHOW_COLD</li><li
+class="hot">HIDE_HOT2</li><li class="hot">SHOW_HOT3</li><li class="hot">HIDE_HOT4</li></ul>\n'
+            '\n'
+            '<div class="mix"><p class="a">HIDE_MIX_A1</p><span class="a">SHOW_MIX_SPAN</span><p
+class="b">SHOW_MIX_B2</p><p class="a">HIDE_MIX_A3</p><p class="b">SHOW_MIX_B4</p></div>'
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go-wt-v1150/app/test/reader_render_test.dart:3079:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go-wt-v1150/app/test/reader_render_test.dart line 3079
+The test description was:
+  Issue #9 R3：同消息 nth-child(An+B of S) 隐藏不泄漏正文
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: Issue #9 R3：同消息 nth-child(An+B of S) 隐藏不泄漏正文 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：同消息 nth-child(An+B of S) 隐藏不泄漏正文
+  
+00:01 +0 -1: (tearDownAll)
+00:01 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go-wt-v1150/app/test/reader_render_test.dart: Issue #9 R3：同消息 nth-child(An+B of S) 隐藏不泄漏正文

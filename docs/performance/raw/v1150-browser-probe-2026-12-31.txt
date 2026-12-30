@@ -1,0 +1,117 @@
+[
+  {
+    "marker": "SHOW_HOT1",
+    "display": "list-item",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_COLD",
+    "display": "list-item",
+    "visibility": "visible"
+  },
+  {
+    "marker": "HIDE_HOT2",
+    "display": "none",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_HOT3",
+    "display": "list-item",
+    "visibility": "visible"
+  },
+  {
+    "marker": "HIDE_HOT4",
+    "display": "none",
+    "visibility": "visible"
+  },
+  {
+    "marker": "HIDE_MIX_A1",
+    "display": "none",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_MIX_SPAN",
+    "display": "inline",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_MIX_B2",
+    "display": "block",
+    "visibility": "visible"
+  },
+  {
+    "marker": "HIDE_MIX_A3",
+    "display": "none",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_MIX_B4",
+    "display": "block",
+    "visibility": "visible"
+  },
+  {
+    "marker": "HIDE_ATTR_OF1",
+    "display": "none",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_ATTR_OF2",
+    "display": "inline",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_CASE1",
+    "display": "inline",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_CASE2_UPPER",
+    "display": "inline",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_CASE3",
+    "display": "inline",
+    "visibility": "visible"
+  },
+  {
+    "marker": "HIDE_SPEC1",
+    "display": "none",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_SPEC2",
+    "display": "list-item",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_BAD_EMPTY1",
+    "display": "block",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_BAD_EMPTY2",
+    "display": "block",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_BAD_HOVER",
+    "display": "block",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_BAD_TYPE",
+    "display": "block",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_BAD_MALFORMED1",
+    "display": "block",
+    "visibility": "visible"
+  },
+  {
+    "marker": "SHOW_BAD_MALFORMED2",
+    "display": "block",
+    "visibility": "visible"
+  }
+]

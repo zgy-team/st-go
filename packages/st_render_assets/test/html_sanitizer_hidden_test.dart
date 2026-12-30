@@ -1105,21 +1105,19 @@ void main() {
       expect(html, isNot(contains('<style')));
     });
 
-    test('逆向/过滤结构伪类、动态伪类与畸形 nth 参数保守跳过，不误隐藏', () {
+    test('逆向结构伪类、动态伪类与畸形 nth 参数保守跳过，不误隐藏', () {
       final html = sanitizeHtml(
         '<style>'
         'li:last-child { display: none; }'
         'li:only-child { display: none; }'
         'i:nth-last-child(1) { display: none; }'
         'i:nth-last-of-type(1) { display: none; }'
-        'div:nth-child(2n+1 of .x) { display: none; }'
         'p:nth-child(2n++1) { display: none; }'
         'b:empty { display: none; }'
         'b:hover:first-child { display: none; }'
         '</style>'
         '<ul><li>SHOW_LAST1</li><li>SHOW_LAST2</li></ul>'
         '<div><i>SHOW_NLAST1</i><i>SHOW_NLAST2</i></div>'
-        '<div><div class="x">SHOW_OF1</div><div>SHOW_OF2</div></div>'
         '<div><p>SHOW_BAD1</p><p>SHOW_BAD2</p></div>'
         '<div><b>SHOW_EMPTY</b><b>SHOW_HOVER</b></div>',
       );
@@ -1128,14 +1126,80 @@ void main() {
         'SHOW_LAST2',
         'SHOW_NLAST1',
         'SHOW_NLAST2',
-        'SHOW_OF1',
-        'SHOW_OF2',
         'SHOW_BAD1',
         'SHOW_BAD2',
         'SHOW_EMPTY',
         'SHOW_HOVER',
       ]) {
         expect(html, contains(marker), reason: marker);
+      }
+      expect(html, isNot(contains('<style')));
+    });
+
+    test('同消息 nth-child(An+B of S) 过滤选择器隐藏正文不泄漏', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.rows > li:nth-child(2n of .hot) { display: none; }'
+        '.mix > p:nth-child(odd of p.a, p.b) { display: none; }'
+        '.attr > i:nth-child(1 of [data-label="of"]) { display: none; }'
+        '.case > b:nth-child(2 OF .x) { display: none; }'
+        '.target > li.b.c { display: block; }'
+        '.target > li:nth-child(1 of .keep) { display: none; }'
+        '.bad-empty > div:nth-child(2n+1 of ) { display: none; }'
+        '.bad-hover > p:nth-child(2n+1 of .x:hover) { display: none; }'
+        '.bad-type > p:nth-of-type(1 of .x) { display: none; }'
+        '.bad-malformed > p:nth-child(2 of [data-x="oops) { display: none; }'
+        '</style>'
+        '<ul class="rows"><li class="hot">SHOW_HOT1</li>'
+        '<li>SHOW_COLD</li><li class="hot">HIDE_HOT2</li>'
+        '<li class="hot">SHOW_HOT3</li><li class="hot">HIDE_HOT4</li></ul>'
+        '<div class="mix"><p class="a">HIDE_MIX_A1</p>'
+        '<span class="a">SHOW_MIX_SPAN</span><p class="b">SHOW_MIX_B2</p>'
+        '<p class="a">HIDE_MIX_A3</p><p class="b">SHOW_MIX_B4</p></div>'
+        '<div class="attr"><i data-label="of">HIDE_ATTR_OF1</i>'
+        '<i data-label="of">SHOW_ATTR_OF2</i></div>'
+        '<div class="case"><b class="x">SHOW_CASE1</b>'
+        '<b class="x">SHOW_CASE2_UPPER</b>'
+        '<b class="x">SHOW_CASE3</b></div>'
+        '<ul class="target"><li class="keep b c">HIDE_SPEC1</li>'
+        '<li>SHOW_SPEC2</li></ul>'
+        '<div class="bad-empty"><div>SHOW_BAD_EMPTY1</div>'
+        '<div>SHOW_BAD_EMPTY2</div></div>'
+        '<div class="bad-hover"><p class="x">SHOW_BAD_HOVER</p></div>'
+        '<div class="bad-type"><p class="x">SHOW_BAD_TYPE</p></div>'
+        '<div class="bad-malformed"><p>SHOW_BAD_MALFORMED1</p>'
+        '<p>SHOW_BAD_MALFORMED2</p></div>',
+      );
+      for (final marker in [
+        'SHOW_HOT1',
+        'SHOW_COLD',
+        'SHOW_HOT3',
+        'SHOW_MIX_SPAN',
+        'SHOW_MIX_B2',
+        'SHOW_MIX_B4',
+        'SHOW_ATTR_OF2',
+        'SHOW_CASE1',
+        'SHOW_CASE2_UPPER',
+        'SHOW_CASE3',
+        'SHOW_SPEC2',
+        'SHOW_BAD_EMPTY1',
+        'SHOW_BAD_EMPTY2',
+        'SHOW_BAD_HOVER',
+        'SHOW_BAD_TYPE',
+        'SHOW_BAD_MALFORMED1',
+        'SHOW_BAD_MALFORMED2',
+      ]) {
+        expect(html, contains(marker), reason: marker);
+      }
+      for (final marker in [
+        'HIDE_HOT2',
+        'HIDE_HOT4',
+        'HIDE_MIX_A1',
+        'HIDE_MIX_A3',
+        'HIDE_ATTR_OF1',
+        'HIDE_SPEC1',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
       }
       expect(html, isNot(contains('<style')));
     });

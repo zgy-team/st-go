@@ -246,6 +246,7 @@ final RegExp _plainDocumentPattern = RegExp(
 final RegExp _cssCommentPattern = RegExp(r'/\*[\s\S]*?\*/');
 final RegExp _importantSuffixPattern = RegExp(r'!\s*important\s*$');
 final RegExp _cssWhitespacePattern = RegExp(r'\s+');
+final RegExp _cssNthOfPattern = RegExp(r'^(.+?)\s+of\s+(.+)$', dotAll: true);
 final RegExp _cssHexColorPattern = RegExp(
   r'^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$',
 );
@@ -773,6 +774,7 @@ class _CssPseudoClass {
     this.kind,
     this.selectors, {
     this.structural,
+    this.filter = const [],
     this.step = 0,
     this.offset = 0,
   });
@@ -780,12 +782,20 @@ class _CssPseudoClass {
   final _CssPseudoKind kind;
   final List<_CssComplexSelector> selectors;
   final _CssStructuralPseudo? structural;
+  final List<_CssComplexSelector> filter;
   final int step;
   final int offset;
 
   int get specificity {
     if (kind == _CssPseudoKind.whereKind) return 0;
-    if (kind == _CssPseudoKind.structuralKind) return 10;
+    if (kind == _CssPseudoKind.structuralKind) {
+      var maxArgument = 0;
+      for (final selector in filter) {
+        final argument = selector.specificity;
+        if (argument > maxArgument) maxArgument = argument;
+      }
+      return 10 + maxArgument;
+    }
     var max = 0;
     for (final selector in selectors) {
       final value = selector.specificity;
@@ -1408,7 +1418,23 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
     if (i >= s.length || s.codeUnitAt(i) != 40) return null;
     final close = _findCssParenClose(s, i);
     if (close < 0) return null;
-    final formula = _parseCssAnPlusB(s.substring(i + 1, close));
+    final rawFormula = s.substring(i + 1, close);
+    if (structural == _CssStructuralPseudo.nthChild) {
+      final parsed = _parseCssNthChildFormula(rawFormula, depth + 1);
+      if (parsed == null) return null;
+      return (
+        _CssPseudoClass(
+          _CssPseudoKind.structuralKind,
+          const [],
+          structural: structural,
+          filter: parsed.$3,
+          step: parsed.$1,
+          offset: parsed.$2,
+        ),
+        close + 1,
+      );
+    }
+    final formula = _parseCssAnPlusB(rawFormula);
     if (formula == null) return null;
     return (
       _CssPseudoClass(
@@ -1444,7 +1470,33 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
   return (_CssPseudoClass(kind, selectors), close + 1);
 }
 
-// 解析 An+B（odd/even/纯整数/An+B）；拒绝 of 过滤子句、畸形符号或空白。
+// 解析 nth-child(An+B of S) 的过滤子句；S 为复杂选择器列表，按同级元素
+// 中匹配 S 的兄弟计数（当前元素也必须匹配 S）。逆向结构伪类仍需后续兄弟，
+// 流式清洗保守跳过。
+(int, int, List<_CssComplexSelector>)? _parseCssNthChildFormula(
+  String raw,
+  int depth,
+) {
+  final s = raw.trim();
+  final match = _cssNthOfPattern.firstMatch(s);
+  final formula = _parseCssAnPlusB(match == null ? s : match.group(1)!);
+  if (formula == null) return null;
+  if (match == null) return (formula.$1, formula.$2, const []);
+  final filterRaw = match.group(2)!.trim();
+  if (filterRaw.isEmpty) return null;
+  final parts = _splitCssSelectorList(filterRaw);
+  if (parts == null || parts.isEmpty) return null;
+  final filter = <_CssComplexSelector>[];
+  for (final part in parts) {
+    if (part.trim().isEmpty) return null;
+    final selector = _parseCssSelector(part, depth);
+    if (selector == null) return null;
+    filter.add(selector);
+  }
+  return (formula.$1, formula.$2, filter);
+}
+
+// 解析 An+B（odd/even/纯整数/An+B）；拒绝畸形符号或空白。
 // 正向结构伪类只需已处理的兄弟，流式清洗无需回扫未来元素。
 (int, int)? _parseCssAnPlusB(String raw) {
   final s = raw.trim().toLowerCase();
@@ -1519,6 +1571,57 @@ int _cssTypePosition(_CssElement element) {
     if (siblings[i].tag == element.tag) position++;
   }
   return position;
+}
+
+bool _cssFilterMatches(
+  List<_CssComplexSelector> filter,
+  _CssElement element,
+  List<_CssElement> ancestors,
+  int ancestorIndex,
+) {
+  for (final argument in filter) {
+    if (_complexSelectorMatches(
+      argument,
+      element,
+      ancestors,
+      argument.parts.length - 1,
+      ancestorIndex,
+    )) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool _cssNthChildMatches(
+  _CssPseudoClass pseudo,
+  _CssElement element,
+  List<_CssElement> ancestors,
+  int ancestorIndex,
+) {
+  var position = element.siblingIndex + 1;
+  if (pseudo.filter.isNotEmpty) {
+    if (!_cssFilterMatches(pseudo.filter, element, ancestors, ancestorIndex)) {
+      return false;
+    }
+    var matchedBefore = 0;
+    final siblings = element.siblings;
+    final limit = element.siblingIndex < siblings.length
+        ? element.siblingIndex
+        : siblings.length;
+    for (var i = 0; i < limit; i++) {
+      if (_cssFilterMatches(
+        pseudo.filter,
+        siblings[i],
+        ancestors,
+        ancestorIndex,
+      )) {
+        matchedBefore++;
+      }
+    }
+    position = matchedBefore + 1;
+  }
+  return _matchesCssAnPlusB(pseudo.step, pseudo.offset, position);
 }
 
 int _findCssParenClose(String s, int openIndex) {
@@ -1792,10 +1895,11 @@ bool _compoundSelectorMatches(
         final matched = switch (pseudo.structural!) {
           _CssStructuralPseudo.firstChild => position == 1,
           _CssStructuralPseudo.firstOfType => _cssTypePosition(element) == 1,
-          _CssStructuralPseudo.nthChild => _matchesCssAnPlusB(
-            pseudo.step,
-            pseudo.offset,
-            position,
+          _CssStructuralPseudo.nthChild => _cssNthChildMatches(
+            pseudo,
+            element,
+            ancestors,
+            ancestorIndex,
           ),
           _CssStructuralPseudo.nthOfType => _matchesCssAnPlusB(
             pseudo.step,

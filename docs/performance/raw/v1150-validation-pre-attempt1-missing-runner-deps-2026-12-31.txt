@@ -1,0 +1,116 @@
+===== st_protocol pub get
+===== st_protocol analyze
+Analyzing st_protocol...
+No issues found!
+===== st_protocol test round 1
+00:00 +24: All tests passed!
+===== st_protocol test round 2
+00:00 +24: All tests passed!
+===== st_protocol test round 3
+00:00 +24: All tests passed!
+===== st_client pub get
+===== st_client analyze
+Analyzing st_client...
+No issues found!
+===== st_client test round 1
+00:02 +52: All tests passed!
+===== st_client test round 2
+00:02 +52: All tests passed!
+===== st_client test round 3
+00:02 +52: All tests passed!
+===== st_render_assets pub get
+===== st_render_assets analyze
+Analyzing st_render_assets...
+No issues found!
+===== st_render_assets test round 1
+00:00 +237: All tests passed!
+===== st_render_assets test round 2
+00:00 +237: All tests passed!
+===== st_render_assets test round 3
+00:00 +237: All tests passed!
+===== app flutter pub get
+===== app flutter analyze
+Analyzing app...                                                
+No issues found! (ran in 2.9s)
+===== app flutter test round 1
+01:47 +452: All tests passed!
+===== app flutter test round 2
+01:57 +452: All tests passed!
+===== app flutter test round 3
+02:01 +452: All tests passed!
+===== format
+Formatted 171 files (0 changed) in 0.97 seconds.
+===== version/contract/tooling
+PASS: version 1.150.0+155 matches pubspec.yaml, config.dart and Android Gradle wiring
+PASS: CI workflow contains all 14 required format/analyze/test/version checks
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.015s
+
+OK
+===== runner
+npm warn Unknown user config "disturl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "nodejs_org_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "electron_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "electron_builder_binaries_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "puppeteer_download_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "chromedriver_cdnurl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "operadriver_cdnurl". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sass_binary_site". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sharp_binary_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "sharp_libvips_binary_host". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "canvas_binary_host_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "python_mirror". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> st-go-cloud-runner@0.1.0 test
+> node --test test/config.test.mjs test/gateway.test.mjs test/journal.test.mjs test/service.test.mjs test/st-worker-readiness.test.mjs
+
+✔ loadConfig applies loopback S1 defaults (1.674ms)
+✔ loadConfig rejects missing secrets, remote hosts and unsafe URLs without echoing values (1.1139ms)
+✔ health is public and every v1 route requires the bearer token (71.5333ms)
+✔ POST creates, deduplicates and rejects conflicts without duplicate wakeups (24.1428ms)
+✔ GET returns jobs, validates ids and limits, and methods are bounded (24.5186ms)
+✔ body parsing errors are explicit and never echo the request or token (10.8022ms)
+✔ enqueue is idempotent by requestId and rejects payload conflicts (16.971ms)
+✔ request validation rejects unsafe identifiers, targets and payloads (4.0999ms)
+✔ claim, complete and reload are durable and ordered by creation time (21.2407ms)
+✔ restart turns an interrupted claim into unknown and never retries it (17.757ms)
+✔ corrupt journal files fail startup instead of being silently reassigned (5.9449ms)
+✔ blocked and unknown transitions are terminal and retain safe reasons (9.5529ms)
+✔ service executes claimed jobs serially and preserves order (100.2554ms)
+✔ blocked, unknown and internal failures are terminal with safe reasons (74.3956ms)
+✔ gateway wakeup runs a queued job and polling exposes its terminal result (65.7686ms)
+node:internal/modules/package_json_reader:331
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright' imported from T:\Github\SillyTavern\APP\st-go-wt-v1150\runner\src\st-worker.mjs
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:331:9)
+    at packageResolve (node:internal/modules/esm/resolve:784:25)
+    at moduleResolve (node:internal/modules/esm/resolve:873:18)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v24.21.0
+✖ test\st-worker-readiness.test.mjs (105.6524ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 432.618
+
+✖ failing tests:
+
+test at test\st-worker-readiness.test.mjs:1:1
+✖ test\st-worker-readiness.test.mjs (105.6524ms)
+  'test failed'

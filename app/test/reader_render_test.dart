@@ -3005,4 +3005,83 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：同消息 CSS 转义选择器隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody = r'''<content>**CSS_ESCAPES**
+
+<style>
+.hidden\:block { display: none; }
+.hex\31 23 { display: none; }
+.hover\:bg-\[red\] { display: none; }
+[data-key=foo\:bar] { display: none; }
+[data-key="x\:y"] { display: none; }
+[data\-role="escaped"] { display: none; }
+</style>
+
+<div class="hidden:block">HIDE_ESC_COLON</div>
+<div class="hidden">SHOW_ESC_PLAIN</div>
+<div class="hex123">HIDE_ESC_HEX</div>
+<div class="hover:bg-[red]">HIDE_ESC_ARBITRARY</div>
+<div data-key="foo:bar">HIDE_ESC_ATTR_PLAIN</div>
+<div data-key="x:y">HIDE_ESC_ATTR_QUOTED</div>
+<div data-role="escaped">HIDE_ESC_ATTR_NAME</div></content>''';
+    final tempDir = Directory.systemTemp.createTempSync(
+      'stgo-css-escape-hide-',
+    );
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_ESC_PLAIN', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'CSS 转义隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_ESC_PLAIN'));
+      expect(rendered.data, contains('SHOW_ESC_PLAIN'));
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: 'CSS 转义隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

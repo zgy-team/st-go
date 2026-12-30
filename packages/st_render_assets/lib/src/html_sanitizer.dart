@@ -1228,6 +1228,87 @@ bool _isCssNameCode(int c) => _isCssNameStart(c) || (c >= 48 && c <= 57);
 
 bool _isCssWhitespace(int c) => c == 32 || c == 9 || c == 10 || c == 13;
 
+// CSS 标识符允许反斜杠转义（例如 Tailwind 的 `.hover\:bg-\[red\]`、`.w-1\/2`）。
+// 浏览器会先解码再匹配；若这里不解码，整条声明会被保守跳过，隐藏正文就会泄漏。
+(String, int)? _parseCssIdentifier(String s, int start) {
+  if (start >= s.length) return null;
+  final buffer = StringBuffer();
+  var i = start;
+  var hasCodePoint = false;
+  while (i < s.length) {
+    final c = s.codeUnitAt(i);
+    if (c == 92) {
+      final escaped = _parseCssEscape(s, i);
+      if (escaped == null) return null;
+      buffer.write(escaped.$1);
+      i = escaped.$2;
+      hasCodePoint = true;
+      continue;
+    }
+    final valid = hasCodePoint ? _isCssNameCode(c) : _isCssNameStart(c);
+    if (!valid) break;
+    buffer.writeCharCode(c);
+    i++;
+    hasCodePoint = true;
+  }
+  if (!hasCodePoint) return null;
+  return (buffer.toString(), i);
+}
+
+// 解码一个 CSS 转义序列（start 指向反斜杠）。支持最多 6 位十六进制与单字符转义；
+// 无效码点按 CSS Syntax 变为 U+FFFD。字符串里的反斜杠换行按规范删除。
+(String, int)? _parseCssEscape(String s, int start, {bool inString = false}) {
+  if (start + 1 >= s.length) return null;
+  final next = s.codeUnitAt(start + 1);
+  if (next == 10 || next == 12 || next == 13) {
+    if (!inString) return null;
+    if (next == 13 && start + 2 < s.length && s.codeUnitAt(start + 2) == 10) {
+      return ('', start + 3);
+    }
+    return ('', start + 2);
+  }
+  int? hexValue;
+  var i = start + 1;
+  while (i < s.length && i < start + 7) {
+    final c = s.codeUnitAt(i);
+    final digit = c >= 48 && c <= 57
+        ? c - 48
+        : c >= 65 && c <= 70
+        ? c - 65 + 10
+        : c >= 97 && c <= 102
+        ? c - 97 + 10
+        : -1;
+    if (digit < 0) break;
+    hexValue = (hexValue ?? 0) * 16 + digit;
+    i++;
+  }
+  if (hexValue != null) {
+    if (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
+      if (s.codeUnitAt(i) == 13 &&
+          i + 1 < s.length &&
+          s.codeUnitAt(i + 1) == 10) {
+        i++;
+      }
+      i++;
+    }
+    var codePoint = hexValue;
+    if (codePoint == 0 ||
+        codePoint > 0x10FFFF ||
+        (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+      codePoint = 0xFFFD;
+    }
+    return (String.fromCharCode(codePoint), i);
+  }
+  final first = s.codeUnitAt(start + 1);
+  if (first >= 0xD800 && first <= 0xDBFF && start + 2 < s.length) {
+    final second = s.codeUnitAt(start + 2);
+    if (second >= 0xDC00 && second <= 0xDFFF) {
+      return (s.substring(start + 1, start + 3), start + 3);
+    }
+  }
+  return (s.substring(start + 1, start + 2), start + 2);
+}
+
 _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
   if (s.isEmpty || depth > 8) return null;
   var i = 0;
@@ -1238,13 +1319,11 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
   final pseudos = <_CssPseudoClass>[];
   if (s.codeUnitAt(i) == 42) {
     i++;
-  } else if (_isCssNameStart(s.codeUnitAt(i))) {
-    final start = i;
-    i++;
-    while (i < s.length && _isCssNameCode(s.codeUnitAt(i))) {
-      i++;
-    }
-    tag = s.substring(start, i).toLowerCase();
+  } else if (_isCssNameStart(s.codeUnitAt(i)) || s.codeUnitAt(i) == 92) {
+    final parsed = _parseCssIdentifier(s, i);
+    if (parsed == null) return null;
+    tag = parsed.$1.toLowerCase();
+    i = parsed.$2;
   } else if (s.codeUnitAt(i) != 46 &&
       s.codeUnitAt(i) != 35 &&
       s.codeUnitAt(i) != 91 &&
@@ -1269,13 +1348,10 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
     }
     if (marker != 46 && marker != 35) return null;
     i++;
-    if (i >= s.length || !_isCssNameStart(s.codeUnitAt(i))) return null;
-    final start = i;
-    i++;
-    while (i < s.length && _isCssNameCode(s.codeUnitAt(i))) {
-      i++;
-    }
-    final name = s.substring(start, i);
+    final parsed = _parseCssIdentifier(s, i);
+    if (parsed == null) return null;
+    final name = parsed.$1;
+    i = parsed.$2;
     if (marker == 35) {
       if (id != null) return null;
       id = name;
@@ -1479,13 +1555,10 @@ int _findCssParenClose(String s, int openIndex) {
   while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
     i++;
   }
-  if (i >= s.length || !_isCssNameStart(s.codeUnitAt(i))) return null;
-  final nameStart = i;
-  i++;
-  while (i < s.length && _isCssNameCode(s.codeUnitAt(i))) {
-    i++;
-  }
-  final name = s.substring(nameStart, i).toLowerCase();
+  final parsedName = _parseCssIdentifier(s, i);
+  if (parsedName == null) return null;
+  final name = parsedName.$1.toLowerCase();
+  i = parsedName.$2;
   while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
     i++;
   }
@@ -1523,10 +1596,10 @@ int _findCssParenClose(String s, int openIndex) {
     while (i < s.length) {
       final c = s.codeUnitAt(i);
       if (c == 92) {
-        i++;
-        if (i >= s.length) return null;
-        buffer.writeCharCode(s.codeUnitAt(i));
-        i++;
+        final escaped = _parseCssEscape(s, i, inString: true);
+        if (escaped == null) return null;
+        buffer.write(escaped.$1);
+        i = escaped.$2;
       } else if (c == quote) {
         closed = true;
         i++;
@@ -1539,19 +1612,23 @@ int _findCssParenClose(String s, int openIndex) {
     if (!closed) return null;
     value = buffer.toString();
   } else {
-    final valueStart = i;
+    final buffer = StringBuffer();
     while (i < s.length) {
       final c = s.codeUnitAt(i);
       if (_isCssWhitespace(c) || c == 93) break;
       if (c == 34 || c == 39 || c == 91 || c == 61) return null;
       if (c == 92) {
-        i++;
-        if (i >= s.length) return null;
+        final escaped = _parseCssEscape(s, i);
+        if (escaped == null) return null;
+        buffer.write(escaped.$1);
+        i = escaped.$2;
+        continue;
       }
+      buffer.writeCharCode(c);
       i++;
     }
-    if (i == valueStart) return null;
-    value = s.substring(valueStart, i);
+    if (buffer.isEmpty) return null;
+    value = buffer.toString();
   }
   while (i < s.length && _isCssWhitespace(s.codeUnitAt(i))) {
     i++;
@@ -1594,7 +1671,10 @@ _CssComplexSelector? _parseCssSelector(String raw, [int depth = 0]) {
     while (i < s.length) {
       final c = s.codeUnitAt(i);
       if (c == 92) {
-        i += 2;
+        // 十六进制转义后的终止空白属于转义本身，不能当成后代组合符拆分。
+        final escaped = _parseCssEscape(s, i);
+        if (escaped == null) return null;
+        i = escaped.$2;
         continue;
       }
       if (quote != 0) {

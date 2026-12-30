@@ -1139,5 +1139,41 @@ void main() {
       }
       expect(html, isNot(contains('<style')));
     });
+
+    test('同消息 CSS 标识符、属性与字符串转义选择器隐藏正文不泄漏', () {
+      final html = sanitizeHtml(
+        '<style>'
+        r'.hidden\:block { display: none; }'
+        r'.hex\31 23 { display: none; }'
+        r'.hover\:bg-\[red\] { display: none; }'
+        r'[data-key=foo\:bar] { display: none; }'
+        r'[data-key="x\:y"] { display: none; }'
+        r'[data\-role="escaped"] { display: none; }'
+        '.broken\\'
+        '</style>'
+        '<div class="hidden:block">HIDE_ESC_COLON</div>'
+        '<div class="hidden">SHOW_ESC_PLAIN</div>'
+        '<div class="hex123">HIDE_ESC_HEX</div>'
+        '<div class="hover:bg-[red]">HIDE_ESC_ARBITRARY</div>'
+        '<div data-key="foo:bar">HIDE_ESC_ATTR_PLAIN</div>'
+        '<div data-key="x:y">HIDE_ESC_ATTR_QUOTED</div>'
+        '<div data-role="escaped">HIDE_ESC_ATTR_NAME</div>'
+        '<div class="broken">SHOW_ESC_MALFORMED</div>',
+      );
+      for (final marker in ['SHOW_ESC_PLAIN', 'SHOW_ESC_MALFORMED']) {
+        expect(html, contains(marker), reason: marker);
+      }
+      for (final marker in [
+        'HIDE_ESC_COLON',
+        'HIDE_ESC_HEX',
+        'HIDE_ESC_ARBITRARY',
+        'HIDE_ESC_ATTR_PLAIN',
+        'HIDE_ESC_ATTR_QUOTED',
+        'HIDE_ESC_ATTR_NAME',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+      expect(html, isNot(contains('<style')));
+    });
   });
 }

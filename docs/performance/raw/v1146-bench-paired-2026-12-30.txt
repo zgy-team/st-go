@@ -1,0 +1,84 @@
+=== pair 1 base
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.28.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=818.3ms p50=0.330ms p95=1.099ms p99=1.523ms max=32.710ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=548.4ms p50=0.243ms p95=0.684ms p99=1.086ms max=1.364ms
+window_hits: n=1984 total=21.6ms p50=0.007ms p95=0.029ms p99=0.052ms max=0.212ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=44.4ms p50=0.007ms p95=0.029ms p99=0.050ms max=0.288ms hits=4000 misses=20
+append_shift_updates(12floors x10): n=10 total=2.6ms p50=0.234ms p95=0.487ms p99=0.487ms max=0.487ms
+append_shift_total: misses=22 hits=110 retained=12
+long_body(16025chars): n=20 total=13.1ms p50=0.605ms p95=0.818ms p99=1.012ms max=1.012ms
+request_key_all: n=2000 total=17.6ms p50=0.006ms p95=0.030ms p99=0.032ms max=0.104ms
+=== pair 1 after
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.29.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=628.3ms p50=0.258ms p95=0.708ms p99=1.102ms max=34.698ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=437.6ms p50=0.215ms p95=0.588ms p99=0.746ms max=1.102ms
+window_hits: n=1984 total=17.6ms p50=0.006ms p95=0.026ms p99=0.035ms max=0.674ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=30.9ms p50=0.005ms p95=0.026ms p99=0.028ms max=0.191ms hits=4000 misses=20
+append_shift_updates(12floors x10): n=10 total=2.4ms p50=0.200ms p95=0.567ms p99=0.567ms max=0.567ms
+append_shift_total: misses=22 hits=110 retained=12
+long_body(16025chars): n=20 total=10.8ms p50=0.533ms p95=0.582ms p99=0.620ms max=0.620ms
+request_key_all: n=2000 total=21.5ms p50=0.010ms p95=0.042ms p99=0.047ms max=0.055ms
+=== pair 2 base
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.28.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=574.0ms p50=0.246ms p95=0.667ms p99=0.990ms max=27.323ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=510.0ms p50=0.231ms p95=0.652ms p99=1.023ms max=1.177ms
+window_hits: n=1984 total=20.1ms p50=0.006ms p95=0.028ms p99=0.045ms max=0.223ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=35.2ms p50=0.006ms p95=0.027ms p99=0.036ms max=0.178ms hits=4000 misses=20
+append_shift_updates(12floors x10): n=10 total=2.5ms p50=0.214ms p95=0.492ms p99=0.492ms max=0.492ms
+append_shift_total: misses=22 hits=110 retained=12
+long_body(16025chars): n=20 total=12.6ms p50=0.587ms p95=0.860ms p99=0.972ms max=0.972ms
+request_key_all: n=2000 total=17.4ms p50=0.006ms p95=0.028ms p99=0.037ms max=0.056ms
+=== pair 2 after
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.29.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=553.3ms p50=0.237ms p95=0.627ms p99=0.933ms max=25.723ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=415.5ms p50=0.207ms p95=0.562ms p99=0.652ms max=1.266ms
+window_hits: n=1984 total=16.2ms p50=0.005ms p95=0.025ms p99=0.033ms max=0.308ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=29.3ms p50=0.005ms p95=0.024ms p99=0.025ms max=0.283ms hits=4000 misses=20
+append_shift_updates(12floors x10): n=10 total=2.2ms p50=0.193ms p95=0.420ms p99=0.420ms max=0.420ms
+append_shift_total: misses=22 hits=110 retained=12
+long_body(16025chars): n=20 total=10.7ms p50=0.524ms p95=0.591ms p99=0.676ms max=0.676ms
+request_key_all: n=2000 total=14.8ms p50=0.005ms p95=0.026ms p99=0.027ms max=0.055ms
+=== pair 3 base
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.28.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=544.5ms p50=0.230ms p95=0.603ms p99=0.900ms max=28.352ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=398.0ms p50=0.201ms p95=0.541ms p99=0.593ms max=0.960ms
+window_hits: n=1984 total=14.8ms p50=0.005ms p95=0.024ms p99=0.027ms max=0.052ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=30.6ms p50=0.005ms p95=0.024ms p99=0.035ms max=0.157ms hits=4000 misses=20
+append_shift_updates(12floors x10): n=10 total=2.2ms p50=0.192ms p95=0.434ms p99=0.434ms max=0.434ms
+append_shift_total: misses=22 hits=110 retained=12
+long_body(16025chars): n=20 total=10.5ms p50=0.517ms p95=0.572ms p99=0.608ms max=0.608ms
+request_key_all: n=2000 total=14.6ms p50=0.005ms p95=0.025ms p99=0.029ms max=0.036ms
+=== pair 3 after
+# M1.5 host microbenchmark
+floors=2000 renderer=m1.29.0
+device=windows dart=3.14.4
+cold_all: n=2000 total=551.9ms p50=0.232ms p95=0.607ms p99=0.844ms max=29.029ms
+cold_all: misses=2000 hits=0 retained=160 totalChars=3410490
+window_misses: n=2000 total=431.6ms p50=0.206ms p95=0.557ms p99=0.795ms max=1.337ms
+window_hits: n=1984 total=16.4ms p50=0.005ms p95=0.025ms p99=0.038ms max=0.103ms
+window_total: misses=2000 hits=1984 retainCalls=249 retained=16
+reuse_20floors_x200: n=4000 total=29.8ms p50=0.005ms p95=0.025ms p99=0.027ms max=0.202ms hits=4000 misses=20
+append_shift_updates(12floors x10): n=10 total=2.3ms p50=0.201ms p95=0.449ms p99=0.449ms max=0.449ms
+append_shift_total: misses=22 hits=110 retained=12
+long_body(16025chars): n=20 total=11.0ms p50=0.539ms p95=0.624ms p99=0.629ms max=0.629ms
+request_key_all: n=2000 total=14.9ms p50=0.005ms p95=0.026ms p99=0.028ms max=0.039ms

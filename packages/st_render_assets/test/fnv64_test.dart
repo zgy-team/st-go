@@ -74,9 +74,10 @@ void main() {
       // v1.143 选择器列表引号逗号不拆分属性值升至 m1.26.0；
       // v1.144 visibility hidden 祖先内硬隐藏子树不再因 visible 后代恢复，升至 m1.27.0，
       // v1.145 屏幕媒体查询隐藏语义升至 m1.28.0，
+      // v1.146 :is()/:where()/:not() 逻辑伪类隐藏语义升至 m1.29.0，
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), '6dd88d768cc13101');
-      expect(result.cacheKey, '4f47148dbc764f62');
+      expect(computeRequestKey(request), 'b0fcbc498de88d3e');
+      expect(result.cacheKey, '0db9941c46ab56ff');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

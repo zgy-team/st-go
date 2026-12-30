@@ -2754,4 +2754,89 @@ void main() {
       tempDir.deleteSync(recursive: true);
     }
   });
+
+  testWidgets('Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_PSEUDO**\n\n'
+        '<style>'
+        '.note:not(.open) { display: none; }'
+        ':where(.legacy-hidden) { display: none; }'
+        ':is(.card .secret, .alt-secret) { display: none; }'
+        '.card:not(.closed) .body { visibility: hidden; }'
+        '</style>\n\n'
+        '<div class="note">HIDE_NOTE_CLOSED</div>'
+        '<div class="note open">SHOW_NOTE_OPEN</div>'
+        '<div class="legacy-hidden">HIDE_WHERE</div>'
+        '<div class="card"><div class="secret">HIDE_IS_DESC</div>'
+        '<div class="ok">SHOW_CARD_OK</div></div>'
+        '<div class="alt-secret">HIDE_IS_LIST</div>'
+        '<div class="secret">SHOW_SECRET_OUTSIDE_CARD</div>'
+        '<div class="card closed"><div class="body">SHOW_CLOSED_NOT</div>'
+        '</div>'
+        '<div class="card"><div class="body">HIDE_CARD_OPEN_BODY</div></div>'
+        '</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-pseudo-hide-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_CLOSED_NOT', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '逻辑伪类隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_CLOSED_NOT'));
+      for (final marker in [
+        'SHOW_NOTE_OPEN',
+        'SHOW_CARD_OK',
+        'SHOW_SECRET_OUTSIDE_CARD',
+        'SHOW_CLOSED_NOT',
+      ]) {
+        expect(rendered.data, contains(marker), reason: marker);
+      }
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: '逻辑伪类隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
 }

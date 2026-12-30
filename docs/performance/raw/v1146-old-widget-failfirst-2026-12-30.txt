@@ -1,0 +1,41 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: not contains 'HIDE_'
+  Actual: '**CSS_PSEUDO**\n'
+            '\n'
+            '\n'
+            '\n'
+            '<div class="note">HIDE_NOTE_CLOSED</div><div class="note open">SHOW_NOTE_OPEN</div><div
+class="legacy-hidden">HIDE_WHERE</div><div class="card"><div class="secret">HIDE_IS_DESC</div><div
+class="ok">SHOW_CARD_OK</div></div><div class="alt-secret">HIDE_IS_LIST</div><div
+class="secret">SHOW_SECRET_OUTSIDE_CARD</div><div class="card closed"><div
+class="body">SHOW_CLOSED_NOT</div></div><div class="card"><div
+class="body">HIDE_CARD_OPEN_BODY</div></div>'
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart:2828:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart line 2828
+The test description was:
+  Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +0 -1: Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文 [E]
+  Test failed. See exception logs above.
+  The test description was: Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文
+  
+00:03 +0 -1: (tearDownAll)
+00:03 +0 -1: Some tests failed.
+
+Failing tests:
+  T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart: Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文

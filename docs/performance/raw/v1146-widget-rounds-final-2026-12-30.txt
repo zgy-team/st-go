@@ -1,0 +1,80 @@
+﻿
+=== widget final round 1
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dio 5.11.1 (5.12.0 available)
+  dio_web_adapter 2.2.2 (2.2.3 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  petitparser 7.3.0 (7.4.0 available)
+  test_api 0.7.14 (0.7.16 available)
+  xml 7.2.0 (7.4.0 available)
+Got dependencies!
+8 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：内联隐藏样式与 hidden 正文不在阅读器显示
+00:04 +1: Issue #9 R3：内联样式级联覆盖不会被阅读器误隐藏
+00:04 +2: Issue #9 R3：未展开 details 的正文不在阅读器显示
+00:04 +3: Issue #9 R3：未展开 dialog 的正文不在阅读器显示
+00:05 +4: Issue #9 R3：非 void 自闭合隐藏容器不在阅读器泄漏正文
+00:05 +5: Issue #9 R3：浏览器隐藏容器不在阅读器泄漏正文
+00:05 +6: Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏
+00:05 +7: Issue #9 R3：hidden 属性被显式 display 覆盖后的正文在阅读器可见
+00:05 +8: Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留
+00:05 +9: Issue #9 R3：同消息样式表 class 隐藏不在阅读器泄漏正文
+00:05 +10: Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除
+00:06 +11: Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文
+00:06 +12: Issue #9 R3：同消息属性选择器隐藏不泄漏正文
+00:06 +13: Issue #9 R3：选择器列表引号逗号不破坏属性隐藏
+00:06 +14: Issue #9 R3：可见后代不能恢复嵌套硬隐藏子树
+00:06 +15: Issue #9 R3：同消息屏幕媒体查询隐藏不泄漏正文
+00:06 +16: Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文
+00:07 +17: (tearDownAll)
+00:07 +17: All tests passed!
+=== widget final round 2
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：内联隐藏样式与 hidden 正文不在阅读器显示
+00:01 +1: Issue #9 R3：内联样式级联覆盖不会被阅读器误隐藏
+00:01 +2: Issue #9 R3：未展开 details 的正文不在阅读器显示
+00:01 +3: Issue #9 R3：未展开 dialog 的正文不在阅读器显示
+00:02 +4: Issue #9 R3：非 void 自闭合隐藏容器不在阅读器泄漏正文
+00:02 +5: Issue #9 R3：浏览器隐藏容器不在阅读器泄漏正文
+00:02 +6: Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏
+00:02 +7: Issue #9 R3：hidden 属性被显式 display 覆盖后的正文在阅读器可见
+00:02 +8: Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留
+00:02 +9: Issue #9 R3：同消息样式表 class 隐藏不在阅读器泄漏正文
+00:02 +10: Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除
+00:03 +11: Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文
+00:03 +12: Issue #9 R3：同消息属性选择器隐藏不泄漏正文
+00:06 +13: Issue #9 R3：选择器列表引号逗号不破坏属性隐藏
+00:07 +14: Issue #9 R3：可见后代不能恢复嵌套硬隐藏子树
+00:07 +15: Issue #9 R3：同消息屏幕媒体查询隐藏不泄漏正文
+00:08 +16: Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文
+00:08 +17: (tearDownAll)
+00:08 +17: All tests passed!
+=== widget final round 3
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：内联隐藏样式与 hidden 正文不在阅读器显示
+00:01 +1: Issue #9 R3：内联样式级联覆盖不会被阅读器误隐藏
+00:01 +2: Issue #9 R3：未展开 details 的正文不在阅读器显示
+00:01 +3: Issue #9 R3：未展开 dialog 的正文不在阅读器显示
+00:01 +4: Issue #9 R3：非 void 自闭合隐藏容器不在阅读器泄漏正文
+00:02 +5: Issue #9 R3：浏览器隐藏容器不在阅读器泄漏正文
+00:02 +6: Issue #9 R3：content-visibility hidden 块级正文不在阅读器泄漏
+00:02 +7: Issue #9 R3：hidden 属性被显式 display 覆盖后的正文在阅读器可见
+00:02 +8: Issue #9 R3：opacity:0 隐藏子树不在阅读器显示，可见正文保留
+00:02 +9: Issue #9 R3：同消息样式表 class 隐藏不在阅读器泄漏正文
+00:02 +10: Issue #9 R3：安全呈现样式经真实 ReaderPage 保留且危险声明被清除
+00:03 +11: Issue #9 R3：同消息后代与子代选择器隐藏不泄漏正文
+00:03 +12: Issue #9 R3：同消息属性选择器隐藏不泄漏正文
+00:03 +13: Issue #9 R3：选择器列表引号逗号不破坏属性隐藏
+00:03 +14: Issue #9 R3：可见后代不能恢复嵌套硬隐藏子树
+00:03 +15: Issue #9 R3：同消息屏幕媒体查询隐藏不泄漏正文
+00:03 +16: Issue #9 R3：同消息逻辑伪类选择器隐藏不泄漏正文
+00:03 +17: (tearDownAll)
+00:03 +17: All tests passed!

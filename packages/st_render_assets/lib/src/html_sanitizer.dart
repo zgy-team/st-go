@@ -737,23 +737,45 @@ class _CssAttributeSelector {
   final bool ignoreCase;
 }
 
+enum _CssPseudoKind { isKind, whereKind, notKind }
+
+class _CssPseudoClass {
+  const _CssPseudoClass(this.kind, this.selectors);
+
+  final _CssPseudoKind kind;
+  final List<_CssComplexSelector> selectors;
+
+  int get specificity {
+    if (kind == _CssPseudoKind.whereKind) return 0;
+    var max = 0;
+    for (final selector in selectors) {
+      final value = selector.specificity;
+      if (value > max) max = value;
+    }
+    return max;
+  }
+}
+
 class _CssSelector {
   const _CssSelector({
     this.tag,
     this.id,
     this.classes = const [],
     this.attributes = const [],
+    this.pseudos = const [],
   });
 
   final String? tag;
   final String? id;
   final List<String> classes;
   final List<_CssAttributeSelector> attributes;
+  final List<_CssPseudoClass> pseudos;
 
   int get specificity =>
       (id == null ? 0 : 100) +
       (classes.length + attributes.length) * 10 +
-      (tag == null ? 0 : 1);
+      (tag == null ? 0 : 1) +
+      pseudos.fold<int>(0, (total, pseudo) => total + pseudo.specificity);
 }
 
 enum _CssCombinator { descendant, child }
@@ -1160,13 +1182,14 @@ bool _isCssNameCode(int c) => _isCssNameStart(c) || (c >= 48 && c <= 57);
 
 bool _isCssWhitespace(int c) => c == 32 || c == 9 || c == 10 || c == 13;
 
-_CssSelector? _parseCssCompoundSelector(String s) {
-  if (s.isEmpty) return null;
+_CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
+  if (s.isEmpty || depth > 8) return null;
   var i = 0;
   String? tag;
   String? id;
   var classes = const <String>[];
   final attributes = <_CssAttributeSelector>[];
+  final pseudos = <_CssPseudoClass>[];
   if (s.codeUnitAt(i) == 42) {
     i++;
   } else if (_isCssNameStart(s.codeUnitAt(i))) {
@@ -1178,11 +1201,19 @@ _CssSelector? _parseCssCompoundSelector(String s) {
     tag = s.substring(start, i).toLowerCase();
   } else if (s.codeUnitAt(i) != 46 &&
       s.codeUnitAt(i) != 35 &&
-      s.codeUnitAt(i) != 91) {
+      s.codeUnitAt(i) != 91 &&
+      s.codeUnitAt(i) != 58) {
     return null;
   }
   while (i < s.length) {
     final marker = s.codeUnitAt(i);
+    if (marker == 58) {
+      final parsed = _parseCssFunctionalPseudo(s, i + 1, depth);
+      if (parsed == null) return null;
+      pseudos.add(parsed.$1);
+      i = parsed.$2;
+      continue;
+    }
     if (marker == 91) {
       final parsed = _parseCssAttributeSelector(s, i + 1);
       if (parsed == null) return null;
@@ -1211,6 +1242,7 @@ _CssSelector? _parseCssCompoundSelector(String s) {
       id == null &&
       classes.isEmpty &&
       attributes.isEmpty &&
+      pseudos.isEmpty &&
       s != '*') {
     return null;
   }
@@ -1219,7 +1251,72 @@ _CssSelector? _parseCssCompoundSelector(String s) {
     id: id,
     classes: classes,
     attributes: attributes,
+    pseudos: pseudos,
   );
+}
+
+(_CssPseudoClass, int)? _parseCssFunctionalPseudo(
+  String s,
+  int start,
+  int depth,
+) {
+  if (start >= s.length || s.codeUnitAt(start) == 58) return null;
+  if (!_isCssNameStart(s.codeUnitAt(start))) return null;
+  var i = start + 1;
+  while (i < s.length && _isCssNameCode(s.codeUnitAt(i))) {
+    i++;
+  }
+  final name = s.substring(start, i).toLowerCase();
+  final kind = switch (name) {
+    'is' => _CssPseudoKind.isKind,
+    'where' => _CssPseudoKind.whereKind,
+    'not' => _CssPseudoKind.notKind,
+    _ => null,
+  };
+  if (kind == null || i >= s.length || s.codeUnitAt(i) != 40) return null;
+  final close = _findCssParenClose(s, i);
+  if (close < 0) return null;
+  final inner = s.substring(i + 1, close);
+  if (inner.trim().isEmpty) return null;
+  final parts = _splitCssSelectorList(inner);
+  if (parts == null || parts.isEmpty) return null;
+  final selectors = <_CssComplexSelector>[];
+  for (final part in parts) {
+    if (part.trim().isEmpty) return null;
+    final selector = _parseCssSelector(part, depth + 1);
+    if (selector == null) return null;
+    selectors.add(selector);
+  }
+  return (_CssPseudoClass(kind, selectors), close + 1);
+}
+
+int _findCssParenClose(String s, int openIndex) {
+  var depth = 0;
+  var quote = 0;
+  for (var i = openIndex; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    if (quote != 0) {
+      if (c == 92) {
+        i++;
+        if (i >= s.length) return -1;
+      } else if (c == quote) {
+        quote = 0;
+      }
+      continue;
+    }
+    if (c == 92) {
+      i++;
+      if (i >= s.length) return -1;
+    } else if (c == 34 || c == 39) {
+      quote = c;
+    } else if (c == 40) {
+      depth++;
+    } else if (c == 41) {
+      depth--;
+      if (depth == 0) return i;
+    }
+  }
+  return -1;
 }
 
 (_CssAttributeSelector, int)? _parseCssAttributeSelector(String s, int start) {
@@ -1323,10 +1420,12 @@ _CssSelector? _parseCssCompoundSelector(String s) {
   return (_CssAttributeSelector(name, operator, value, ignoreCase), i + 1);
 }
 
-/// 只接受后代（空白）与直接子代（`>`）组合的简单 compound 选择器。
+/// 接受后代（空白）与直接子代（`>`）组合的 compound 选择器。
 /// 属性选择器支持存在、精确、空白词、连字符、前后缀和包含匹配及
-/// 可选 `i`/`s` 大小写标志；伪类、兄弟组合符、命名空间等仍整体拒绝。
-_CssComplexSelector? _parseCssSelector(String raw) {
+/// 可选 `i`/`s` 大小写标志；支持 :is()/:where()/:not() 逻辑伪类，
+/// 其他伪类、兄弟组合符、命名空间等保守跳过整条规则。
+_CssComplexSelector? _parseCssSelector(String raw, [int depth = 0]) {
+  if (depth > 8) return null;
   final s = raw.trim();
   if (s.isEmpty) return null;
   final parts = <_CssSelector>[];
@@ -1335,6 +1434,7 @@ _CssComplexSelector? _parseCssSelector(String raw) {
   while (i < s.length) {
     final start = i;
     var bracketDepth = 0;
+    var parenDepth = 0;
     var quote = 0;
     while (i < s.length) {
       final c = s.codeUnitAt(i);
@@ -1362,12 +1462,29 @@ _CssComplexSelector? _parseCssSelector(String raw) {
         i++;
         continue;
       }
-      if (bracketDepth == 0 && (_isCssWhitespace(c) || c == 62)) break;
+      if (c == 40) {
+        parenDepth++;
+        i++;
+        continue;
+      }
+      if (c == 41) {
+        if (parenDepth == 0) return null;
+        parenDepth--;
+        i++;
+        continue;
+      }
+      if (bracketDepth == 0 &&
+          parenDepth == 0 &&
+          (_isCssWhitespace(c) || c == 62)) {
+        break;
+      }
       i++;
     }
-    if (i > s.length || quote != 0 || bracketDepth != 0) return null;
+    if (i > s.length || quote != 0 || bracketDepth != 0 || parenDepth != 0) {
+      return null;
+    }
     if (i == start) return null;
-    final compound = _parseCssCompoundSelector(s.substring(start, i));
+    final compound = _parseCssCompoundSelector(s.substring(start, i), depth);
     if (compound == null) return null;
     parts.add(compound);
     var sawWhitespace = false;
@@ -1393,7 +1510,12 @@ _CssComplexSelector? _parseCssSelector(String raw) {
   return _CssComplexSelector(parts, combinators);
 }
 
-bool _compoundSelectorMatches(_CssSelector selector, _CssElement element) {
+bool _compoundSelectorMatches(
+  _CssSelector selector,
+  _CssElement element,
+  List<_CssElement> ancestors,
+  int ancestorIndex,
+) {
   if (selector.tag != null && selector.tag != element.tag) return false;
   if (selector.id != null && selector.id != element.id) return false;
   for (final name in selector.classes) {
@@ -1423,6 +1545,26 @@ bool _compoundSelectorMatches(_CssSelector selector, _CssElement element) {
     };
     if (!matches) return false;
   }
+  if (selector.pseudos.isNotEmpty) {
+    for (final pseudo in selector.pseudos) {
+      var matched = false;
+      for (final argument in pseudo.selectors) {
+        if (_complexSelectorMatches(
+          argument,
+          element,
+          ancestors,
+          argument.parts.length - 1,
+          ancestorIndex,
+        )) {
+          matched = true;
+          break;
+        }
+      }
+      if (pseudo.kind == _CssPseudoKind.notKind ? matched : !matched) {
+        return false;
+      }
+    }
+  }
   return true;
 }
 
@@ -1435,7 +1577,14 @@ bool _complexSelectorMatches(
 ]) {
   final part = partIndex ?? selector.parts.length - 1;
   final ancestor = ancestorIndex ?? ancestors.length - 1;
-  if (!_compoundSelectorMatches(selector.parts[part], element)) return false;
+  if (!_compoundSelectorMatches(
+    selector.parts[part],
+    element,
+    ancestors,
+    ancestor,
+  )) {
+    return false;
+  }
   if (part == 0) return true;
   final combinator = selector.combinators[part - 1];
   if (combinator == _CssCombinator.child) {

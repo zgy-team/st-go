@@ -875,5 +875,85 @@ void main() {
       expect(html, isNot(contains('HIDE_NESTED_ALL')));
       expect(html, isNot(contains('HIDE_AFTER')));
     });
+
+    test('同消息 :is() / :where() / :not() 选择器隐藏正文不泄漏', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.note:not(.open) { display: none; }'
+        ':where(.legacy-hidden) { display: none; }'
+        ':is(.card .secret, .alt-secret) { display: none; }'
+        '.card:not(.closed) .body { visibility: hidden; }'
+        ':is(.panel:not(.active)) { display: none; }'
+        '</style>'
+        '<div class="note">HIDE_NOTE_CLOSED</div>'
+        '<div class="note open">SHOW_NOTE_OPEN</div>'
+        '<div class="legacy-hidden">HIDE_WHERE</div>'
+        '<div class="card"><div class="secret">HIDE_IS_DESC</div>'
+        '<div class="ok">SHOW_CARD_OK</div></div>'
+        '<div class="alt-secret">HIDE_IS_LIST</div>'
+        '<div class="secret">SHOW_SECRET_OUTSIDE_CARD</div>'
+        '<div class="card closed"><div class="body">SHOW_CLOSED_NOT</div>'
+        '</div>'
+        '<div class="card"><div class="body">HIDE_CARD_OPEN_BODY</div></div>'
+        '<div class="panel">HIDE_PANEL_INACTIVE</div>'
+        '<div class="panel active">SHOW_PANEL_ACTIVE</div>',
+      );
+      for (final marker in [
+        'SHOW_NOTE_OPEN',
+        'SHOW_CARD_OK',
+        'SHOW_SECRET_OUTSIDE_CARD',
+        'SHOW_CLOSED_NOT',
+        'SHOW_PANEL_ACTIVE',
+      ]) {
+        expect(html, contains(marker), reason: marker);
+      }
+      for (final marker in [
+        'HIDE_NOTE_CLOSED',
+        'HIDE_WHERE',
+        'HIDE_IS_DESC',
+        'HIDE_IS_LIST',
+        'HIDE_CARD_OPEN_BODY',
+        'HIDE_PANEL_INACTIVE',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+      expect(html, isNot(contains('<style')));
+    });
+
+    test('逻辑伪类 specificity 按 :where=0 与 :is/:not 最大参数计算', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.spec.hidden { display: block; }'
+        '.spec:where(.hidden) { display: none; }'
+        '.is-target:is(.match, #unmatched-id) { display: none; }'
+        '.is-target.match { display: block; }'
+        '.not-target:not(.never, #never) { display: none; }'
+        '.not-target { display: block; }'
+        '</style>'
+        '<div class="spec hidden">SHOW_WHERE_ZERO</div>'
+        '<div class="is-target match">HIDE_IS_SPEC</div>'
+        '<div class="not-target">HIDE_NOT_SPEC</div>',
+      );
+      expect(html, contains('SHOW_WHERE_ZERO'));
+      expect(html, isNot(contains('HIDE_IS_SPEC')));
+      expect(html, isNot(contains('HIDE_NOT_SPEC')));
+    });
+
+    test('不支持的动态伪类与残缺逻辑伪类保守跳过，不误隐藏正文', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.hover-button:hover { display: none; }'
+        '.tab:checked + .panel { display: none; }'
+        ':is(.broken { display: none; }'
+        '.after { display: none; }'
+        '</style>'
+        '<div class="hover-button">SHOW_HOVER</div>'
+        '<div class="panel">SHOW_SIBLING</div>'
+        '<div class="after">HIDE_AFTER</div>',
+      );
+      expect(html, contains('SHOW_HOVER'));
+      expect(html, contains('SHOW_SIBLING'));
+      expect(html, isNot(contains('HIDE_AFTER')));
+    });
   });
 }

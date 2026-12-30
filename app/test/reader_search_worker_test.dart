@@ -204,7 +204,7 @@ void main() {
       );
       expect(searchField, findsOneWidget);
       await tester.enterText(searchField, '苹果');
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(executor.requests.length, 1);
       expect(executor.requests.single.query, '苹果');
       expect(loading, findsOneWidget);
@@ -264,10 +264,10 @@ void main() {
         (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
       );
       await tester.enterText(searchField, '苹果');
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(executor.requests.length, 1);
       await tester.enterText(searchField, '香蕉');
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(executor.requests.length, 2);
       expect(executor.cancels, greaterThanOrEqualTo(1));
       expect(loading, findsOneWidget);
@@ -335,7 +335,7 @@ void main() {
         (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
       );
       await tester.enterText(searchField, '苹果');
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(executor.requests.length, 1);
       expect(loading, findsOneWidget);
 
@@ -364,6 +364,70 @@ void main() {
         reason: '重试结果展示',
       );
       expect(find.text('搜索失败，请重试'), findsNothing);
+    } finally {
+      await closeHarness(tester, h);
+    }
+  });
+
+  testWidgets('真实 ReaderPage：连续输入只在 debounce 后发一次搜索，清空立即取消', (tester) async {
+    final h = await openHarness(tester, [_floor(0, '苹果派'), _floor(1, '香蕉奶昔')]);
+    final executor = _PendingSearchExecutor();
+    final loading = find.byKey(const ValueKey('reader-search-loading'));
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(
+              StRepository(client: h.client, db: h.db, account: 'alice'),
+            ),
+            syncCoordinatorProvider.overrideWithValue(h.coordinator),
+          ],
+          child: MaterialApp(
+            home: ReaderPage(
+              avatar: 'alice.png',
+              chat: 'chat1',
+              searchExecutor: executor,
+            ),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('苹果派', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏正文加载',
+      );
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pumpAndSettle();
+      final searchField = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
+      );
+
+      // 连续输入：旧实现会在每次 onChanged 后立即启动 isolate；
+      // 新实现必须等 180ms 静默期结束，只提交最终查询。
+      await tester.enterText(searchField, '苹');
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(executor.requests, isEmpty);
+      await tester.enterText(searchField, '苹果');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(executor.requests, isEmpty);
+      expect(loading, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(executor.requests.length, 1);
+      expect(executor.requests.single.query, '苹果');
+      expect(loading, findsOneWidget);
+
+      // 未到 debounce 就清空查询：不启动任何搜索，定时器也必须取消。
+      await tester.enterText(searchField, '香蕉');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(executor.requests.length, 1);
+      await tester.enterText(searchField, '');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(executor.requests.length, 1);
+      expect(loading, findsNothing);
     } finally {
       await closeHarness(tester, h);
     }

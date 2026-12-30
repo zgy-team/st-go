@@ -177,6 +177,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   List<MessageMatch>? _searchResults;
   bool _searchFailed = false;
 
+  /// Issue #5：生产 isolate 搜索会在启动时复制整段聊天，连续输入时等停顿
+  /// 180ms 再提交最终查询，避免每个字符都取消并重建 worker。
+  static const _searchDebounceDelay = Duration(milliseconds: 180);
+  Timer? _searchDebounce;
+
   /// 缓存窗口：只常驻最新一页，[_windowStart] 指向最旧已加载楼层的下标。
   /// 在线快照仍全量替换；旧楼层只在用户向上滚动、搜索、导出或深链时按需补齐。
   int _windowStart = 0;
@@ -2852,6 +2857,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   }
 
   void _clearSearchMemo() {
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
     _searchGeneration++;
     _searchExecutor.cancel();
     _searchInputMessages = null;
@@ -2895,6 +2902,22 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     return true;
   }
 
+  void _onSearchChanged(String value) {
+    if (value.trim().isEmpty) {
+      _clearSearchMemo();
+    } else if (!_searchExecutor.isSynchronous) {
+      // 立即取消上一轮异步任务并清掉旧结果，但在静默期内保持加载骨架，
+      // 不向 isolate 提交中间查询。
+      _clearSearchMemo();
+      _searchDebounce = Timer(_searchDebounceDelay, () {
+        if (!mounted || _disposed) return;
+        _searchDebounce = null;
+        setState(() {});
+      });
+    }
+    setState(() {});
+  }
+
   ReaderSearchRequest _searchRequestFor(
     List<ChatMessage> messages,
     List<String> tags,
@@ -2923,6 +2946,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   ) {
     final query = _search.text.trim();
     final chatKey = '${widget.avatar}|${widget.chat}';
+    if (_searchDebounce != null) return null;
     if (_searchInputsMatch(
       messages,
       tags,
@@ -3413,10 +3437,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
                                     },
                                   ),
                           ),
-                          onChanged: (value) {
-                            if (value.trim().isEmpty) _clearSearchMemo();
-                            setState(() {});
-                          },
+                          onChanged: _onSearchChanged,
                         ),
                       ),
                     Expanded(

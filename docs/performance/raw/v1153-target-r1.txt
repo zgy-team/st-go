@@ -1,0 +1,21 @@
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.1 available)
+  cupertino_icons 1.0.9 (2.0.0 available)
+  dio 5.11.1 (5.12.0 available)
+  dio_web_adapter 2.2.2 (2.2.3 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  petitparser 7.3.0 (7.4.0 available)
+  test_api 0.7.14 (0.7.16 available)
+  xml 7.2.0 (7.4.0 available)
+Got dependencies!
+8 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go-wt-v1153/app/test/reader_search_worker_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 真实 ReaderPage：异步搜索先显示加载，结果返回后展示摘要
+00:01 +1: 真实 ReaderPage：新查询取消旧任务，迟到旧结果不能覆盖当前结果
+00:01 +2: 真实 ReaderPage：搜索失败显示中性错误并可手动重试
+00:02 +3: 真实 ReaderPage：连续输入只在 debounce 后发一次搜索，清空立即取消
+00:02 +4: (tearDownAll)
+00:02 +4: All tests passed!

@@ -1,0 +1,8 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go-wt-v1153/app/test/reader_search_worker_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: 真实 ReaderPage：异步搜索先显示加载，结果返回后展示摘要
+00:01 +1: 真实 ReaderPage：新查询取消旧任务，迟到旧结果不能覆盖当前结果
+00:01 +2: 真实 ReaderPage：搜索失败显示中性错误并可手动重试
+00:02 +3: 真实 ReaderPage：连续输入只在 debounce 后发一次搜索，清空立即取消
+00:02 +4: (tearDownAll)
+00:02 +4: All tests passed!

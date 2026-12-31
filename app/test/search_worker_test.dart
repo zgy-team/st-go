@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:st_go/features/reader/search.dart';
 import 'package:st_go/features/reader/search_worker.dart';
@@ -86,6 +88,45 @@ void main() {
     expect(fromWorker.single.snippet, direct.single.snippet);
     expect(fromWorker.single.matchStart, direct.single.matchStart);
     expect(fromWorker.single.matchLength, direct.single.matchLength);
+  });
+
+  test('searchMessages 按批回调当前可见命中且最终结果一致', () {
+    final messages = [
+      for (var i = 0; i < 6; i++)
+        _msg(
+          i,
+          i == 1 || i == 4
+              ? '<content>命中 KEY</content>'
+              : '<content>普通正文</content>',
+        ),
+    ];
+    final batches = <List<MessageMatch>>[];
+    final hits = searchMessages(
+      messages,
+      'KEY',
+      batchSize: 2,
+      onBatch: batches.add,
+    );
+    expect(batches.map((b) => b.map((m) => m.index).toList()), [
+      [1],
+      [4],
+    ]);
+    expect(hits.map((m) => m.index), [1, 4]);
+    expect(
+      batches.expand((b) => b).map((m) => m.index),
+      hits.map((m) => m.index),
+    );
+  });
+
+  test('searchMessages 拒绝非正 batchSize 以避免边界语义不明', () {
+    expect(
+      () => searchMessages(const [], 'KEY', batchSize: 0),
+      throwsArgumentError,
+    );
+    expect(
+      () => searchMessages(const [], 'KEY', batchSize: -1),
+      throwsArgumentError,
+    );
   });
 
   test('真实 isolate 搜索：返回可见命中且不依赖 UI isolate 同步结果', () async {
@@ -187,6 +228,42 @@ void main() {
     await expectLater(
       executor.search(request),
       throwsA(isA<ReaderSearchCancelled>()),
+    );
+  });
+
+  test('真实 isolate 搜索分批回调，并在完成前返回聚合结果', () async {
+    final executor = IsolateReaderSearchExecutor(
+      jobTimeout: const Duration(seconds: 10),
+    );
+    addTearDown(executor.dispose);
+    final messages = [
+      for (var i = 0; i < 300; i++) _msg(i, '<content>正文 $i KEY</content>'),
+    ];
+    final batches = <List<MessageMatch>>[];
+    var done = false;
+    var firstBatchBeforeDone = false;
+    final firstBatch = Completer<void>();
+    final future = executor
+        .search(
+          _request(messages, 'KEY'),
+          onBatch: (batch) {
+            batches.add(batch);
+            if (!firstBatch.isCompleted) {
+              firstBatchBeforeDone = !done;
+              firstBatch.complete();
+            }
+          },
+        )
+        .whenComplete(() => done = true);
+    await firstBatch.future.timeout(const Duration(seconds: 5));
+    expect(firstBatchBeforeDone, isTrue);
+    final hits = await future;
+    expect(batches.map((b) => b.length), [128, 128, 44]);
+    expect(hits.length, 300);
+    expect(hits.map((m) => m.index), List<int>.generate(300, (i) => i));
+    expect(
+      batches.expand((b) => b).map((m) => m.index),
+      hits.map((m) => m.index),
     );
   });
 }

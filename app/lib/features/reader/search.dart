@@ -93,7 +93,12 @@ List<MessageMatch> searchMessages(
   List<ChatMessage> messages,
   String query, {
   String? Function(ChatMessage message)? displayText,
+  int? batchSize,
+  void Function(List<MessageMatch> batch)? onBatch,
 }) {
+  if (batchSize != null && batchSize <= 0) {
+    throw ArgumentError.value(batchSize, 'batchSize', 'must be positive');
+  }
   final needle = query.trim();
   if (needle.isEmpty) return const [];
   final parts = [
@@ -101,59 +106,81 @@ List<MessageMatch> searchMessages(
   ];
   final whitespace = RegExp(r'\s');
   final results = <MessageMatch>[];
+  final pending = <MessageMatch>[];
   for (var i = 0; i < messages.length; i++) {
-    final m = messages[i];
-    final String flat;
-    final int at;
-    final int matchLength;
-    if (displayText == null) {
-      if (m.mes.isEmpty) continue;
-      // 换行等空白一律变成单个空格：长度不变，命中下标仍对得上。
-      flat = m.mes.replaceAll(whitespace, ' ');
-      final lowerFlat = flat.toLowerCase();
-      if (parts.length == 1) {
-        at = lowerFlat.indexOf(parts.first);
-        matchLength = parts.first.length;
-      } else {
-        final match = _findSpacedQuery(lowerFlat, parts);
-        at = match?.$1 ?? -1;
-        matchLength = match?.$2 ?? 0;
-      }
-      if (at < 0) continue;
-    } else {
-      final shown = displayText(m);
-      if (shown == null || shown.isEmpty) continue;
-      flat = shown.replaceAll(whitespace, ' ');
-      final lowerFlat = flat.toLowerCase();
-      if (parts.length == 1) {
-        at = lowerFlat.indexOf(parts.first);
-        matchLength = parts.first.length;
-      } else {
-        final match = _findSpacedQuery(lowerFlat, parts);
-        at = match?.$1 ?? -1;
-        matchLength = match?.$2 ?? 0;
-      }
-      if (at < 0) continue;
-    }
-    var start = at - _snippetRadius;
-    if (start < 0) start = 0;
-    start = _alignStart(flat, start, at);
-    var end = at + matchLength + _snippetRadius;
-    if (end > flat.length) end = flat.length;
-    end = _alignEnd(flat, end, at + matchLength);
-    final prefix = start > 0 ? '…' : '';
-    final suffix = end < flat.length ? '…' : '';
-    final snippet = '$prefix${flat.substring(start, end)}$suffix';
-    final name = m.name.isEmpty ? (m.isUser ? '用户' : '角色') : m.name;
-    results.add(
-      MessageMatch(
-        index: i,
-        name: name,
-        snippet: snippet,
-        matchStart: at - start + prefix.length,
-        matchLength: matchLength,
-      ),
+    final match = _searchMessageMatch(
+      messages[i],
+      i,
+      parts,
+      whitespace,
+      displayText,
     );
+    if (match != null) {
+      results.add(match);
+      if (onBatch != null) pending.add(match);
+    }
+    if (onBatch != null && batchSize != null && (i + 1) % batchSize == 0) {
+      _flushSearchBatch(pending, onBatch);
+    }
   }
+  _flushSearchBatch(pending, onBatch);
   return results;
+}
+
+void _flushSearchBatch(
+  List<MessageMatch> pending,
+  void Function(List<MessageMatch> batch)? onBatch,
+) {
+  if (pending.isEmpty || onBatch == null) return;
+  final batch = List<MessageMatch>.unmodifiable(pending);
+  pending.clear();
+  onBatch(batch);
+}
+
+MessageMatch? _searchMessageMatch(
+  ChatMessage m,
+  int index,
+  List<String> parts,
+  RegExp whitespace,
+  String? Function(ChatMessage message)? displayText,
+) {
+  final String flat;
+  final int at;
+  final int matchLength;
+  if (displayText == null) {
+    if (m.mes.isEmpty) return null;
+    // 换行等空白一律变成单个空格：长度不变，命中下标仍对得上。
+    flat = m.mes.replaceAll(whitespace, ' ');
+  } else {
+    final shown = displayText(m);
+    if (shown == null || shown.isEmpty) return null;
+    flat = shown.replaceAll(whitespace, ' ');
+  }
+  final lowerFlat = flat.toLowerCase();
+  if (parts.length == 1) {
+    at = lowerFlat.indexOf(parts.first);
+    matchLength = parts.first.length;
+  } else {
+    final match = _findSpacedQuery(lowerFlat, parts);
+    at = match?.$1 ?? -1;
+    matchLength = match?.$2 ?? 0;
+  }
+  if (at < 0) return null;
+  var start = at - _snippetRadius;
+  if (start < 0) start = 0;
+  start = _alignStart(flat, start, at);
+  var end = at + matchLength + _snippetRadius;
+  if (end > flat.length) end = flat.length;
+  end = _alignEnd(flat, end, at + matchLength);
+  final prefix = start > 0 ? '…' : '';
+  final suffix = end < flat.length ? '…' : '';
+  final snippet = '$prefix${flat.substring(start, end)}$suffix';
+  final name = m.name.isEmpty ? (m.isUser ? '用户' : '角色') : m.name;
+  return MessageMatch(
+    index: index,
+    name: name,
+    snippet: snippet,
+    matchStart: at - start + prefix.length,
+    matchLength: matchLength,
+  );
 }

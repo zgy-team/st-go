@@ -176,6 +176,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
   int _searchGeneration = 0;
   List<MessageMatch>? _searchResults;
   bool _searchFailed = false;
+  bool _searchIncomplete = false;
 
   /// Issue #5：生产 isolate 搜索会在启动时复制整段聊天，连续输入时等停顿
   /// 180ms 再提交最终查询，避免每个字符都取消并重建 worker。
@@ -2872,6 +2873,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _searchInputCharacterName = '';
     _searchResults = null;
     _searchFailed = false;
+    _searchIncomplete = false;
   }
 
   bool _searchInputsMatch(
@@ -2971,6 +2973,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
     _searchInputCharacterName = _characterName;
     _searchResults = null;
     _searchFailed = false;
+    _searchIncomplete = false;
     final request = _searchRequestFor(messages, tags, regex, query);
     if (_searchExecutor.isSynchronous) {
       try {
@@ -2992,11 +2995,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
 
   Future<void> _runSearch(ReaderSearchRequest request, int generation) async {
     try {
-      final results = await _searchExecutor.search(request);
+      final results = await _searchExecutor.search(
+        request,
+        onBatch: (batch) {
+          if (!mounted || _disposed || generation != _searchGeneration) return;
+          if (batch.isEmpty) return;
+          setState(() {
+            _searchResults = <MessageMatch>[...?_searchResults, ...batch];
+            _searchIncomplete = true;
+            _searchFailed = false;
+          });
+        },
+      );
       if (!mounted || _disposed || generation != _searchGeneration) return;
       setState(() {
         _searchResults = results;
         _searchFailed = false;
+        _searchIncomplete = false;
       });
     } on ReaderSearchCancelled {
       // 用户继续输入、关闭搜索或离页时旧代次被取消，忽略即可。
@@ -3005,6 +3020,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       setState(() {
         _searchResults = null;
         _searchFailed = true;
+        _searchIncomplete = false;
       });
     }
   }
@@ -3042,7 +3058,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
       return const EmptyHint('本地快照里没有找到这个词');
     }
     final scheme = Theme.of(context).colorScheme;
-    return ListView.separated(
+    final list = ListView.separated(
       itemCount: matches.length,
       separatorBuilder: (context, i) => const Divider(height: 1),
       itemBuilder: (context, i) {
@@ -3075,6 +3091,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage>
           onTap: () => _jumpToFloor(m.index),
         );
       },
+    );
+    if (!_searchIncomplete) return list;
+    return Column(
+      children: [
+        const LinearProgressIndicator(
+          key: ValueKey('reader-search-partial-progress'),
+        ),
+        Expanded(child: list),
+      ],
     );
   }
 

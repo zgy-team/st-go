@@ -54,7 +54,11 @@ String searchDisplayTextFor(DisplayRequest request) {
 }
 
 /// 纯 Dart 搜索执行体，可在 UI isolate 的同步测试适配器或后台 isolate 内运行。
-List<MessageMatch> searchReaderMessages(ReaderSearchRequest request) {
+List<MessageMatch> searchReaderMessages(
+  ReaderSearchRequest request, {
+  int? batchSize,
+  void Function(List<MessageMatch> batch)? onBatch,
+}) {
   return searchMessages(
     request.messages,
     request.query,
@@ -76,6 +80,8 @@ List<MessageMatch> searchReaderMessages(ReaderSearchRequest request) {
       );
       return searchDisplayTextFor(display);
     },
+    batchSize: batchSize,
+    onBatch: onBatch,
   );
 }
 
@@ -93,7 +99,10 @@ abstract class ReaderSearchExecutor {
   /// 仅同步测试适配器返回确定结果；生产 isolate 返回 null。
   List<MessageMatch>? searchSync(ReaderSearchRequest request);
 
-  Future<List<MessageMatch>> search(ReaderSearchRequest request);
+  Future<List<MessageMatch>> search(
+    ReaderSearchRequest request, {
+    void Function(List<MessageMatch> batch)? onBatch,
+  });
 
   void cancel();
 
@@ -112,8 +121,10 @@ class SynchronousReaderSearchExecutor implements ReaderSearchExecutor {
       searchReaderMessages(request);
 
   @override
-  Future<List<MessageMatch>> search(ReaderSearchRequest request) async =>
-      searchReaderMessages(request);
+  Future<List<MessageMatch>> search(
+    ReaderSearchRequest request, {
+    void Function(List<MessageMatch> batch)? onBatch,
+  }) async => searchReaderMessages(request, onBatch: onBatch);
 
   @override
   void cancel() {}
@@ -167,7 +178,10 @@ class IsolateReaderSearchExecutor implements ReaderSearchExecutor {
   List<MessageMatch>? searchSync(ReaderSearchRequest request) => null;
 
   @override
-  Future<List<MessageMatch>> search(ReaderSearchRequest request) {
+  Future<List<MessageMatch>> search(
+    ReaderSearchRequest request, {
+    void Function(List<MessageMatch> batch)? onBatch,
+  }) {
     if (_disposed) {
       return Future<List<MessageMatch>>.error(
         const ReaderSearchCancelled(),
@@ -180,17 +194,36 @@ class IsolateReaderSearchExecutor implements ReaderSearchExecutor {
     _active = completer;
     final receive = ReceivePort();
     _receivePort = receive;
+    final received = <MessageMatch>[];
     debugStartedSearches++;
     receive.listen((Object? message) {
       if (_disposed || generation != _generation) return;
-      if (message is List &&
-          message.length == 2 &&
-          message[0] == true &&
-          message[1] is List<MessageMatch>) {
-        _finish(generation, completer, message[1] as List<MessageMatch>);
-      } else {
-        _finishError(generation, completer, const ReaderSearchFailed());
+      if (message is List && message.isNotEmpty) {
+        if (message[0] == _searchBatchMessage &&
+            message.length == 2 &&
+            message[1] is List<MessageMatch>) {
+          final batch = message[1] as List<MessageMatch>;
+          if (batch.isEmpty) return;
+          received.addAll(batch);
+          if (onBatch != null) {
+            try {
+              onBatch(List<MessageMatch>.unmodifiable(batch));
+            } on Object {
+              _finishError(generation, completer, const ReaderSearchFailed());
+            }
+          }
+          return;
+        }
+        if (message[0] == _searchDoneMessage && message.length == 1) {
+          _finish(
+            generation,
+            completer,
+            List<MessageMatch>.unmodifiable(received),
+          );
+          return;
+        }
       }
+      _finishError(generation, completer, const ReaderSearchFailed());
     });
     _timer = Timer(jobTimeout, () {
       if (_disposed || generation != _generation) return;
@@ -269,12 +302,30 @@ class IsolateReaderSearchExecutor implements ReaderSearchExecutor {
   }
 }
 
+const int _searchBatchMessage = 0;
+const int _searchDoneMessage = 1;
+const int _searchErrorMessage = 2;
+const int _searchWorkerBatchSize = 128;
+
 void _searchWorkerMain(List<Object?> args) {
   final port = args[0] as SendPort;
   final request = args[1] as ReaderSearchRequest;
   try {
-    port.send(<Object>[true, searchReaderMessages(request)]);
+    searchReaderMessages(
+      request,
+      batchSize: _searchWorkerBatchSize,
+      onBatch: (batch) {
+        if (batch.isNotEmpty) {
+          port.send(<Object>[_searchBatchMessage, batch]);
+        }
+      },
+    );
+    port.send(const <Object>[_searchDoneMessage]);
   } on Object {
-    port.send(<Object>[false, '']);
+    try {
+      port.send(const <Object>[_searchErrorMessage]);
+    } on Object {
+      // 接收端已关闭时忽略错误回传失败。
+    }
   }
 }

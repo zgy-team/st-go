@@ -48,6 +48,8 @@ class _PendingSearchExecutor implements ReaderSearchExecutor {
   final List<ReaderSearchRequest> requests = <ReaderSearchRequest>[];
   final List<Completer<List<MessageMatch>>> completions =
       <Completer<List<MessageMatch>>>[];
+  final List<void Function(List<MessageMatch> batch)?> batchCallbacks =
+      <void Function(List<MessageMatch> batch)?>[];
   int cancels = 0;
   bool disposed = false;
 
@@ -58,11 +60,19 @@ class _PendingSearchExecutor implements ReaderSearchExecutor {
   List<MessageMatch>? searchSync(ReaderSearchRequest request) => null;
 
   @override
-  Future<List<MessageMatch>> search(ReaderSearchRequest request) {
+  Future<List<MessageMatch>> search(
+    ReaderSearchRequest request, {
+    void Function(List<MessageMatch> batch)? onBatch,
+  }) {
     requests.add(request);
+    batchCallbacks.add(onBatch);
     final completer = Completer<List<MessageMatch>>();
     completions.add(completer);
     return completer.future;
+  }
+
+  void emitBatch(int requestIndex, List<MessageMatch> batch) {
+    batchCallbacks[requestIndex]?.call(batch);
   }
 
   @override
@@ -232,6 +242,9 @@ void main() {
     final h = await openHarness(tester, [_floor(0, '苹果派'), _floor(1, '香蕉奶昔')]);
     final executor = _PendingSearchExecutor();
     final loading = find.byKey(const ValueKey('reader-search-loading'));
+    final progress = find.byKey(
+      const ValueKey('reader-search-partial-progress'),
+    );
     try {
       await tester.pumpWidget(
         ProviderScope(
@@ -266,11 +279,30 @@ void main() {
       await tester.enterText(searchField, '苹果');
       await tester.pump(const Duration(milliseconds: 200));
       expect(executor.requests.length, 1);
+      executor.emitBatch(0, searchReaderMessages(executor.requests.first));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('苹果派', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '旧查询先展示部分结果',
+      );
+      expect(progress, findsOneWidget);
       await tester.enterText(searchField, '香蕉');
       await tester.pump(const Duration(milliseconds: 200));
       expect(executor.requests.length, 2);
       expect(executor.cancels, greaterThanOrEqualTo(1));
       expect(loading, findsOneWidget);
+      expect(progress, findsNothing);
+      expect(find.textContaining('苹果派', findRichText: true), findsNothing);
+
+      // 旧查询的迟到批次也不能覆盖新查询的加载态。
+      executor.emitBatch(0, searchReaderMessages(executor.requests[0]));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(loading, findsOneWidget);
+      expect(find.textContaining('苹果派', findRichText: true), findsNothing);
 
       // 旧查询迟到：generation 已失效，结果必须被丢弃。
       executor.completions[0].complete(
@@ -299,10 +331,101 @@ void main() {
     }
   });
 
+  testWidgets('真实 ReaderPage：后台分批结果渐进展示，完成前保留进度提示', (tester) async {
+    final h = await openHarness(tester, [
+      _floor(0, '苹果派'),
+      _floor(1, '香蕉奶昔'),
+      _floor(2, '苹果布丁'),
+    ]);
+    final executor = _PendingSearchExecutor();
+    final loading = find.byKey(const ValueKey('reader-search-loading'));
+    final progress = find.byKey(
+      const ValueKey('reader-search-partial-progress'),
+    );
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(
+              StRepository(client: h.client, db: h.db, account: 'alice'),
+            ),
+            syncCoordinatorProvider.overrideWithValue(h.coordinator),
+          ],
+          child: MaterialApp(
+            home: ReaderPage(
+              avatar: 'alice.png',
+              chat: 'chat1',
+              searchExecutor: executor,
+            ),
+          ),
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('苹果派', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首屏正文加载',
+      );
+      await tester.tap(find.byTooltip('搜索消息'));
+      await tester.pumpAndSettle();
+      final searchField = find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == '搜索消息…',
+      );
+      await tester.enterText(searchField, '苹果');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(executor.requests.length, 1);
+      expect(loading, findsOneWidget);
+      final all = searchReaderMessages(executor.requests.first);
+      expect(all.map((m) => m.index), [0, 2]);
+
+      executor.emitBatch(0, [all.first]);
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('苹果派', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '首批命中渐进展示',
+      );
+      expect(find.textContaining('苹果布丁', findRichText: true), findsNothing);
+      expect(loading, findsNothing);
+      expect(progress, findsOneWidget);
+
+      executor.emitBatch(0, [all.last]);
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('苹果布丁', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '后续批次渐进展示',
+      );
+      expect(find.textContaining('苹果派', findRichText: true), findsOneWidget);
+      expect(progress, findsOneWidget);
+
+      executor.completions.first.complete(all);
+      await _pumpUntil(
+        tester,
+        () => progress.evaluate().isEmpty,
+        reason: '终态完成提示消失',
+      );
+      expect(loading, findsNothing);
+      expect(find.textContaining('苹果派', findRichText: true), findsOneWidget);
+      expect(find.textContaining('苹果布丁', findRichText: true), findsOneWidget);
+    } finally {
+      await closeHarness(tester, h);
+    }
+  });
+
   testWidgets('真实 ReaderPage：搜索失败显示中性错误并可手动重试', (tester) async {
     final h = await openHarness(tester, [_floor(0, '苹果派')]);
     final executor = _PendingSearchExecutor();
     final loading = find.byKey(const ValueKey('reader-search-loading'));
+    final progress = find.byKey(
+      const ValueKey('reader-search-partial-progress'),
+    );
     try {
       await tester.pumpWidget(
         ProviderScope(
@@ -339,6 +462,16 @@ void main() {
       expect(executor.requests.length, 1);
       expect(loading, findsOneWidget);
 
+      executor.emitBatch(0, searchReaderMessages(executor.requests.first));
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('苹果派', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '失败前的部分结果',
+      );
+      expect(progress, findsOneWidget);
       executor.completions.first.completeError(StateError('boom'));
       await _pumpUntil(
         tester,
@@ -347,6 +480,8 @@ void main() {
       );
       expect(find.text('搜索失败，请重试'), findsOneWidget);
       expect(find.textContaining('boom'), findsNothing);
+      expect(find.textContaining('苹果派', findRichText: true), findsNothing);
+      expect(progress, findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('reader-search-retry')));
       await tester.pump();

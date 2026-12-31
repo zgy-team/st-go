@@ -765,7 +765,7 @@ class _CssAttributeSelector {
   final bool ignoreCase;
 }
 
-enum _CssPseudoKind { isKind, whereKind, notKind, structuralKind }
+enum _CssPseudoKind { isKind, whereKind, notKind, structuralKind, openKind }
 
 enum _CssStructuralPseudo { firstChild, firstOfType, nthChild, nthOfType }
 
@@ -788,6 +788,7 @@ class _CssPseudoClass {
 
   int get specificity {
     if (kind == _CssPseudoKind.whereKind) return 0;
+    if (kind == _CssPseudoKind.openKind) return 10;
     if (kind == _CssPseudoKind.structuralKind) {
       var maxArgument = 0;
       for (final selector in filter) {
@@ -1447,6 +1448,12 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
       close + 1,
     );
   }
+  if (name == 'open') {
+    // `:open` 是静态的展开状态：只匹配带 open 布尔属性的 details/dialog。
+    // 它不接受函数参数；`details:open()` 整条 selector 无效，保守跳过。
+    if (i < s.length && s.codeUnitAt(i) == 40) return null;
+    return (const _CssPseudoClass(_CssPseudoKind.openKind, []), i);
+  }
   final kind = switch (name) {
     'is' => _CssPseudoKind.isKind,
     'where' => _CssPseudoKind.whereKind,
@@ -1937,6 +1944,13 @@ bool _compoundSelectorMatches(
   }
   if (selector.pseudos.isNotEmpty) {
     for (final pseudo in selector.pseudos) {
+      if (pseudo.kind == _CssPseudoKind.openKind) {
+        if ((element.tag != 'details' && element.tag != 'dialog') ||
+            !element.attributes.containsKey('open')) {
+          return false;
+        }
+        continue;
+      }
       if (pseudo.kind == _CssPseudoKind.structuralKind) {
         final position = element.siblingIndex + 1;
         final matched = switch (pseudo.structural!) {

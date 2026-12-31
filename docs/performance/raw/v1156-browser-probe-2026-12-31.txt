@@ -1,0 +1,18 @@
+rules=5
+details:open > .spoiler => none
+details:not(:open) > .visible => none
+.fake:open > .panel => none
+details:open > .spec => none
+details.keep:open > .spec => block
+sum:list-item
+spoiler:none
+visible:block
+spec:none
+bad:block
+sum2:list-item
+spec2:block
+sum3:list-item
+closed:block
+fake:block
+panel:block
+supports details:open=true fake=true empty=false

@@ -3334,6 +3334,79 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：同消息 :open 状态伪类隐藏不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody = '''<content>**OPEN_PSEUDO**
+
+<style>
+details:open > .spoiler { display: none; }
+details:not(:open) > .visible { display: none; }
+.fake:open > .panel { display: none; }
+</style>
+
+<details open><summary>OPEN_SUMMARY</summary>
+<div class="spoiler">HIDE_OPEN_SPOILER</div>
+<div class="visible">SHOW_OPEN_VISIBLE</div>
+</details>
+<div class="fake" open><div class="panel">SHOW_FAKE_OPEN</div></div></content>''';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-open-pseudo-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_OPEN_VISIBLE', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: ':open 隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_OPEN_VISIBLE'));
+      expect(rendered.data, contains('SHOW_OPEN_VISIBLE'));
+      expect(rendered.data, contains('SHOW_FAKE_OPEN'));
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: ':open 隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #5：真实 ReaderPage 接入 isolate 渲染并显示清洗后正文', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

@@ -1269,5 +1269,49 @@ void main() {
       }
       expect(html, isNot(contains('<style')));
     });
+
+    test('同消息 :open 状态伪类仅匹配展开 details，隐藏正文不泄漏', () {
+      final html = sanitizeHtml(
+        '<style>'
+        'details:open > .spoiler { display: none; }'
+        'details:not(:open) > .visible { display: none; }'
+        '.fake:open > .panel { display: none; }'
+        'details:open > .spec { display: none; }'
+        'details.keep:open > .spec { display: block; }'
+        'details:open() > .bad { display: none; }'
+        '</style>'
+        '<details open><summary>OPEN_SUMMARY</summary>'
+        '<div class="spoiler">HIDE_OPEN_SPOILER</div>'
+        '<div class="visible">SHOW_OPEN_VISIBLE</div>'
+        '<div class="spec">HIDE_SPEC_OPEN</div>'
+        '<div class="bad">SHOW_BAD_OPEN</div>'
+        '</details>'
+        '<details open class="keep"><summary>KEEP_SUMMARY</summary>'
+        '<div class="spec">SHOW_KEEP_SPEC</div></details>'
+        '<details><summary>CLOSED_SUMMARY</summary>'
+        '<div class="spoiler">SHOW_CLOSED_BODY_NOT_RENDERED</div>'
+        '</details>'
+        '<div class="fake" open><div class="panel">SHOW_FAKE_DIV_OPEN</div></div>',
+      );
+      for (final marker in [
+        'OPEN_SUMMARY',
+        'SHOW_OPEN_VISIBLE',
+        'SHOW_BAD_OPEN',
+        'KEEP_SUMMARY',
+        'SHOW_KEEP_SPEC',
+        'CLOSED_SUMMARY',
+        'SHOW_FAKE_DIV_OPEN',
+      ]) {
+        expect(html, contains(marker), reason: marker);
+      }
+      for (final marker in [
+        'HIDE_OPEN_SPOILER',
+        'HIDE_SPEC_OPEN',
+        'SHOW_CLOSED_BODY_NOT_RENDERED',
+      ]) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+      expect(html, isNot(contains('<style')));
+    });
   });
 }

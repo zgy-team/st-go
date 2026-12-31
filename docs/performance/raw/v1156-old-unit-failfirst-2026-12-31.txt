@@ -1,0 +1,17 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: sanitizeHtml 同消息样式表简单选择器 同消息 :open 状态伪类仅匹配展开 details，隐藏正文不泄漏
+00:00 +0 -1: sanitizeHtml 同消息样式表简单选择器 同消息 :open 状态伪类仅匹配展开 details，隐藏正文不泄漏 [E]
+  Expected: not contains 'HIDE_OPEN_SPOILER'
+    Actual: '<details open><summary>OPEN_SUMMARY</summary><div class="spoiler">HIDE_OPEN_SPOILER</div><div class="visible">SHOW_OPEN_VISIBLE</div><div class="spec">HIDE_SPEC_OPEN</div><div class="bad">SHOW_BAD_OPEN</div></details><details open class="keep"><summary>KEEP_SUMMARY</summary><div class="spec">SHOW_KEEP_SPEC</div></details><details><summary>CLOSED_SUMMARY</summary></details><div class="fake"><div class="panel">SHOW_FAKE_DIV_OPEN</div></div>'
+  HIDE_OPEN_SPOILER
+  
+  package:matcher                              expect
+  test\html_sanitizer_hidden_test.dart 1312:9  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息 :open 状态伪类仅匹配展开 details，隐藏正文不泄漏
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.

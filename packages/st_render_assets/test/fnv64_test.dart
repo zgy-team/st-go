@@ -78,9 +78,10 @@ void main() {
       // v1.148 同消息正向结构伪类隐藏语义升至 m1.31.0，
       // v1.149 CSS 标识符/属性/字符串转义隐藏语义升至 m1.32.0，
       // v1.150 nth-child(An+B of S) 过滤结构伪类隐藏语义升至 m1.33.0，
+      // v1.155 :is()/:where() 宽容选择器列表隐藏语义升至 m1.34.0；
       // 旧派生 key 失效重建。
-      expect(computeRequestKey(request), 'f80686c7b9ab33e9');
-      expect(result.cacheKey, '8defc4c265f822ba');
+      expect(computeRequestKey(request), 'c68b5ebdb62f0624');
+      expect(result.cacheKey, '9a42324d93df62ad');
       expect(result.mode, DisplayRenderMode.markdown);
       expect(result.text, 'Hello **world**');
     });

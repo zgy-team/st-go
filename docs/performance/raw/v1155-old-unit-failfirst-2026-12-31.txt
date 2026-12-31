@@ -1,0 +1,18 @@
+00:00 +0: loading test/html_sanitizer_hidden_test.dart
+00:00 +0: sanitizeHtml 同消息样式表简单选择器 同消息 :is()/:where() 对未知伪类宽容丢弃，:not() 不宽容且错误结构保守跳过
+00:00 +0 -1: sanitizeHtml 同消息样式表简单选择器 同消息 :is()/:where() 对未知伪类宽容丢弃，:not() 不宽容且错误结构保守跳过 [E]
+  Expected: not contains 'HIDE_IS_FORGIVE'
+    Actual: '<div class="forgive-is hot">HIDE_IS_FORGIVE</div><div class="forgive-is">SHOW_IS_NOT_HOT</div><div class="forgive-where hot">HIDE_WHERE_FORGIVE</div><div class="all-bogus">SHOW_IS_ALL_BOGUS</div><div class="not-strict">SHOW_NOT_STRICT</div><div class="syntax-guard hot">SHOW_SYNTAX_GUARD</div>'
+  HIDE_IS_FORGIVE
+  
+  package:matcher                             expect
+  test\html_sanitizer_hidden_test.dart 948:9  main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  test/html_sanitizer_hidden_test.dart: sanitizeHtml 同消息样式表简单选择器 同消息 :is()/:where() 对未知伪类宽容丢弃，:not() 不宽容且错误结构保守跳过
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.
+EXIT=1

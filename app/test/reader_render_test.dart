@@ -3006,6 +3006,88 @@ void main() {
     }
   });
 
+  testWidgets('Issue #9 R3：同消息 :is()/:where() 宽容丢弃未知伪类且不泄漏正文', (tester) async {
+    tester.view.physicalSize = const Size(390, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    databaseFactory = databaseFactoryFfiNoIsolate;
+
+    const rawBody =
+        '<content>**CSS_FORGIVE**\n\n'
+        '<style>'
+        '.forgive-is:is(.hot, :bogus) { display: none; }'
+        '.forgive-where:where(:unknown-pseudo, .hot) { display: none; }'
+        '.all-bogus:is(:bogus) { display: none; }'
+        '.not-strict:not(.hot, :bogus) { display: none; }'
+        '.syntax-guard:is(.hot, .wrong[) { display: none; }'
+        '</style>\n\n'
+        '<div class="forgive-is hot">HIDE_IS_FORGIVE</div>'
+        '<div class="forgive-is">SHOW_IS_NOT_HOT</div>'
+        '<div class="forgive-where hot">HIDE_WHERE_FORGIVE</div>'
+        '<div class="all-bogus">SHOW_IS_ALL_BOGUS</div>'
+        '<div class="not-strict">SHOW_NOT_STRICT</div>'
+        '<div class="syntax-guard hot">SHOW_SYNTAX_GUARD</div>'
+        '</content>';
+    final tempDir = Directory.systemTemp.createTempSync('stgo-forgive-');
+    late AppDb db;
+    await tester.runAsync(() async {
+      db = await AppDb.open(path: p.join(tempDir.path, 'state.db'));
+    });
+    final client = _RenderFakeClient()..messages = [_msg(0, false, rawBody)];
+    final repo = StRepository(client: client, db: db, account: 'alice');
+    final coordinator = SyncCoordinator(
+      repo: repo,
+      idleInterval: const Duration(milliseconds: 25),
+      backgroundInterval: const Duration(milliseconds: 20),
+      queuePollInterval: const Duration(milliseconds: 15),
+      repliedPollInterval: const Duration(milliseconds: 15),
+    );
+
+    try {
+      await tester.pumpWidget(
+        await _scope(
+          client: client,
+          repo: repo,
+          db: db,
+          coordinator: coordinator,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () => find
+            .textContaining('SHOW_SYNTAX_GUARD', findRichText: true)
+            .evaluate()
+            .isNotEmpty,
+        reason: '宽容逻辑伪类隐藏完成渲染',
+      );
+
+      final rendered = tester
+          .widgetList<SafeMarkdown>(find.byType(SafeMarkdown))
+          .singleWhere((w) => w.data.contains('SHOW_SYNTAX_GUARD'));
+      for (final marker in [
+        'SHOW_IS_NOT_HOT',
+        'SHOW_IS_ALL_BOGUS',
+        'SHOW_NOT_STRICT',
+        'SHOW_SYNTAX_GUARD',
+      ]) {
+        expect(rendered.data, contains(marker), reason: marker);
+      }
+      expect(rendered.data, isNot(contains('HIDE_')));
+      expect(rendered.data, isNot(contains('<style')));
+      expect(
+        find.textContaining('HIDE_', findRichText: true),
+        findsNothing,
+        reason: '宽容逻辑伪类隐藏正文不得泄漏',
+      );
+      expect(client.messages.single.mes, rawBody, reason: '不改写服务器原始正文');
+    } finally {
+      coordinator.dispose();
+      await db.close();
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+
   testWidgets('Issue #9 R3：同消息结构伪类选择器隐藏不泄漏正文', (tester) async {
     tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;

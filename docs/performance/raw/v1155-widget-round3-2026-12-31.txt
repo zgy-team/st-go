@@ -1,0 +1,6 @@
+00:00 +0: loading T:/Github/SillyTavern/APP/st-go-wt-v1155/app/test/reader_render_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: Issue #9 R3：同消息 :is()/:where() 宽容丢弃未知伪类且不泄漏正文
+00:01 +1: (tearDownAll)
+00:01 +1: All tests passed!
+EXIT=0

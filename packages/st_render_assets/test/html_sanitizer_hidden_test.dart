@@ -920,6 +920,36 @@ void main() {
       expect(html, isNot(contains('<style')));
     });
 
+    test('同消息 :is()/:where() 对未知伪类宽容丢弃，:not() 不宽容且错误结构保守跳过', () {
+      final html = sanitizeHtml(
+        '<style>'
+        '.forgive-is:is(.hot, :bogus) { display: none; }'
+        '.forgive-where:where(:unknown-pseudo, .hot) { display: none; }'
+        '.all-bogus:is(:bogus) { display: none; }'
+        '.not-strict:not(.hot, :bogus) { display: none; }'
+        '.syntax-guard:is(.hot, .wrong[) { display: none; }'
+        '</style>'
+        '<div class="forgive-is hot">HIDE_IS_FORGIVE</div>'
+        '<div class="forgive-is">SHOW_IS_NOT_HOT</div>'
+        '<div class="forgive-where hot">HIDE_WHERE_FORGIVE</div>'
+        '<div class="all-bogus">SHOW_IS_ALL_BOGUS</div>'
+        '<div class="not-strict">SHOW_NOT_STRICT</div>'
+        '<div class="syntax-guard hot">SHOW_SYNTAX_GUARD</div>',
+      );
+      for (final marker in [
+        'SHOW_IS_NOT_HOT',
+        'SHOW_IS_ALL_BOGUS',
+        'SHOW_NOT_STRICT',
+        'SHOW_SYNTAX_GUARD',
+      ]) {
+        expect(html, contains(marker), reason: marker);
+      }
+      for (final marker in ['HIDE_IS_FORGIVE', 'HIDE_WHERE_FORGIVE']) {
+        expect(html, isNot(contains(marker)), reason: marker);
+      }
+      expect(html, isNot(contains('<style')));
+    });
+
     test('逻辑伪类 specificity 按 :where=0 与 :is/:not 最大参数计算', () {
       final html = sanitizeHtml(
         '<style>'

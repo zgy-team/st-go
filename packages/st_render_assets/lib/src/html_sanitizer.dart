@@ -1458,16 +1458,63 @@ _CssSelector? _parseCssCompoundSelector(String s, [int depth = 0]) {
   if (close < 0) return null;
   final inner = s.substring(i + 1, close);
   if (inner.trim().isEmpty) return null;
+  if (!_cssSelectorListStructureBalanced(inner)) return null;
   final parts = _splitCssSelectorList(inner);
   if (parts == null || parts.isEmpty) return null;
+  // Selectors 4：:is()/:where() 是 forgiving-selector-list，未知伪类等
+  // 不可解析的独立参数应被丢弃；:not() 仍不宽容。残缺括号/引号等
+  // 结构错误不能在这里忽略，否则会把浏览器整体丢弃的规则误当成命中。
+  final forgiving = kind != _CssPseudoKind.notKind;
   final selectors = <_CssComplexSelector>[];
   for (final part in parts) {
-    if (part.trim().isEmpty) return null;
+    if (part.trim().isEmpty) {
+      if (!forgiving) return null;
+      continue;
+    }
     final selector = _parseCssSelector(part, depth + 1);
-    if (selector == null) return null;
+    if (selector == null) {
+      if (!forgiving) return null;
+      continue;
+    }
     selectors.add(selector);
   }
   return (_CssPseudoClass(kind, selectors), close + 1);
+}
+
+bool _cssSelectorListStructureBalanced(String s) {
+  var quote = 0;
+  var brackets = 0;
+  var parens = 0;
+  for (var i = 0; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    if (c == 92) {
+      i++;
+      if (i >= s.length) return false;
+      continue;
+    }
+    if (quote != 0) {
+      if (c == quote) quote = 0;
+      continue;
+    }
+    if (c == 39 || c == 34) {
+      quote = c;
+      continue;
+    }
+    if (c == 91) {
+      brackets++;
+    } else if (c == 93) {
+      brackets--;
+      if (brackets < 0) return false;
+    } else if (c == 40) {
+      parens++;
+    } else if (c == 41) {
+      parens--;
+      if (parens < 0) return false;
+    } else if (c == 123 || c == 125) {
+      return false;
+    }
+  }
+  return quote == 0 && brackets == 0 && parens == 0;
 }
 
 // 解析 nth-child(An+B of S) 的过滤子句；S 为复杂选择器列表，按同级元素

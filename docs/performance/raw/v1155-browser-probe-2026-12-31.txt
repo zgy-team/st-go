@@ -1,0 +1,25 @@
+# Chrome 145 headless dump-dom probe (2026-12-31)
+== v1155_forgiving_probe2.html ==
+rules=7
+.is-forgive:is(.hot) => none
+.where-forgive:where(.hot) => none
+.where-forgive2:where(.hot) => none
+.where-plain:where(.hot, .other) => none
+.is-specific:is(.hot, #x) => none
+.is-specific.hot => block
+.is-specific2:is(.hot, #x) => none
+a:none
+f:none
+f2:none
+f3:none
+g:none
+g2:none
+supports where=false is=false whereorder=false
+== v1155_forgiving_probe3.html ==
+rules=1
+.not-forgive-other:not(.hot, :first-child) => none
+e:block
+e2:block
+n2:block
+d:block
+c:block

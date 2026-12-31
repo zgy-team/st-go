@@ -1,0 +1,3 @@
+Analyzing st_render_assets...
+No issues found!
+EXIT=0
